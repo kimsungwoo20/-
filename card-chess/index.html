@@ -2701,6 +2701,7 @@ function attach(code, me, t, doc, seat) {
   try { localStorage.setItem('cc-online', JSON.stringify({ code, me, seat })); } catch (e) {}
   NET.unsub = t.subscribe(code, onNet);
   NET.rm = {}; NET.seenX = {};
+  NET.lastDoc = doc; NET.sentV = doc.v; NET.pushAt = Date.now(); NET.acked = 0; // 방 만들기·참가 기록도 도착을 확인합니다
   NET.unsubX = t.subscribeX ? t.subscribeX(code, onX) : null;
   ui.modal = false; ui.screen = 'game'; $('#title').hidden = true; ui.revealed = true; ui.slotKey = null;
   evaluate(); render();
@@ -2708,17 +2709,25 @@ function attach(code, me, t, doc, seat) {
 function onNet(d) {
   if (!NET || !d || !d.seats) return;
   NET.lastMsg = Date.now(); NET.link = true;
-  if (NET.seat && d.seats.w && d.seats.b) {
-    const nm = d.seats.w === NET.seat ? W : d.seats.b === NET.seat ? BL : null;
+  if (d.v < NET.ver) return; // 늦게 도착한 옛 판은 무시
+  // 같은 판 번호끼리는 자리 정보를 합칩니다(참가 기록과 방 기록이 엇갈려 도착해도 자리가 지워지지 않게).
+  const seats = d.v === NET.ver ? { w: d.seats.w || NET.seats.w, b: d.seats.b || NET.seats.b } : d.seats;
+  if (NET.seat && seats.w && seats.b) {
+    const nm = seats.w === NET.seat ? W : seats.b === NET.seat ? BL : null;
     if (!nm) { const c = NET.code; netLeave(); showTitle(); toast('방 ' + c + '의 내 자리가 다른 기기로 넘어갔어요'); return; }
     if (nm !== NET.me) { NET.me = nm; try { localStorage.setItem('cc-online', JSON.stringify({ code: NET.code, me: nm, seat: NET.seat })); } catch (e) {} }
-  } else if (NET.seat && d.seats[NET.me] && d.seats[NET.me] !== NET.seat) { const c = NET.code; netLeave(); showTitle(); toast('방 ' + c + '의 내 자리가 다른 기기로 넘어갔어요'); return; }
+  } else if (NET.seat && seats[NET.me] && seats[NET.me] !== NET.seat) { const c = NET.code; netLeave(); showTitle(); toast('방 ' + c + '의 내 자리가 다른 기기로 넘어갔어요'); return; }
   const was = NET.started;
-  NET.seats = d.seats;
-  NET.started = !!(d.seats.w && d.seats.b);
+  NET.seats = seats;
+  NET.started = !!(seats.w && seats.b);
   if (NET.started && !was) { toast(NET.me === W ? '친구가 들어왔어요! 대전 시작' : '대전 시작!'); SFX.play('hatch'); }
+  const L = NET.lastDoc;
+  if (L && d.v === L.v && d.stateJson === L.stateJson) {
+    L.seats = seats; // 다시 보낼 때도 합친 자리 정보로
+    if (d.seats.w === seats.w && d.seats.b === seats.b) NET.acked = d.v; else NET.sentV = null;
+  }
   if (d.v > NET.ver) {
-    NET.ver = d.v;
+    NET.ver = d.v; NET.acked = d.v;
     const wasOver = !!(G && G.over);
     G = JSON.parse(d.stateJson); LOG = d.log || []; NET.logMark = LOG.length;
     if (wasOver && !G.over) { NET.rm = {}; ui.slotKey = null; toast('🔁 재대결 시작! 이번엔 내가 ' + COLOR_NAME[NET.me] + '이에요'); SFX.play('hatch'); }
@@ -2728,14 +2737,33 @@ function onNet(d) {
   }
   render();
 }
+// 판 올리기: 가장 최신 판만 보내고(중간 판은 건너뜀), 서버가 되돌려 준 내 판(에코)으로 도착을 확인합니다.
+// 8초 안에 끝나지 않는 전송은 포기하고, 도착 확인이 안 되면 최신 판을 다시 보냅니다.
 function netPush() {
   if (!NET) return;
   NET.ver += 1;
   const note = LOG.slice(NET.logMark).slice(-4).map(l => l.text); NET.logMark = LOG.length;
-  const doc = { seats: NET.seats, v: NET.ver, stateJson: JSON.stringify(G), log: LOG.slice(-60), note, created: NET.created || Date.now() };
-  const t = NET.t, code = NET.code;
-  NET.chain = NET.chain.then(() => t.write(code, doc)).catch(e => toast('보내지 못했어요: ' + netMsg(e)));
+  NET.lastDoc = { seats: NET.seats, v: NET.ver, stateJson: JSON.stringify(G), log: LOG.slice(-60), note, created: NET.created || Date.now() };
+  NET.pushAt = Date.now();
+  netFlush();
 }
+function netFlush() {
+  if (!NET || NET.writing || !NET.lastDoc || NET.sentV === NET.lastDoc.v) return;
+  const doc = NET.lastDoc, t = NET.t, code = NET.code, me = NET;
+  NET.writing = true;
+  const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('전송 시간 초과')), 8000));
+  Promise.race([Promise.resolve().then(() => t.write(code, doc)), timeout])
+    .then(() => { if (NET === me) NET.sentV = doc.v; })
+    .catch(e => { if (NET === me && Date.now() - (NET.errAt || 0) > 10000) { NET.errAt = Date.now(); toast('판을 보내지 못해서 다시 보내는 중… (' + netMsg(e) + ')'); } })
+    .finally(() => { if (NET !== me) return; NET.writing = false; if (NET.lastDoc && NET.sentV !== NET.lastDoc.v) setTimeout(netFlush, NET.lastDoc === doc ? 1500 : 0); });
+}
+// 도착 확인(에코)이 2.5초 넘게 없으면 같은 판을 다시 보내고, 12초 넘게 없으면 연결을 새로 맺습니다.
+setInterval(() => {
+  if (!NET || !NET.lastDoc || (NET.acked || 0) >= NET.lastDoc.v) return;
+  const late = Date.now() - (NET.pushAt || 0);
+  if (late > 2500 && !NET.writing) { NET.sentV = null; NET.pushAt = Date.now() - (late > 12000 ? 0 : late - 2500); netFlush(); }
+  if (late > 12000 && MQ && MQ.client && NET.t === MqT && !NET.reconnAt) { NET.reconnAt = Date.now(); try { MQ.client.reconnect(); } catch (e) {} setTimeout(() => { if (NET) NET.reconnAt = 0; }, 15000); }
+}, 2000);
 function netLeave() {
   if (!NET) return;
   try { NET.unsub && NET.unsub(); } catch (e) {}
