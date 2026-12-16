@@ -1,0 +1,74 @@
+// 온라인 회귀 테스트: 업데이트마다 돌립니다.  node suite.js [html]
+const { chromium } = require('playwright'); const B = require('./broker.js'); const fs = require('fs');
+const LIB = fs.readFileSync(require.resolve('mqtt').replace(/dist.*|build.*/, '') + 'dist/mqtt.min.js', 'utf8');
+const HTML = 'file://' + (process.argv[2] || require('path').resolve(__dirname, '../index.html'));
+const U = p => 'ws://127.0.0.1:' + p + '/mqtt';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let fails = 0;
+async function page(br, ports) {
+  const p = await (await br.newContext()).newPage();
+  p.on('pageerror', e => { console.log('   PAGEERR', e.stack.split('\n').slice(0,4).join(' | ')); });
+  await p.route('https://unpkg.com/**', r => r.fulfill({ body: LIB, contentType: 'application/javascript' }));
+  await p.addInitScript(b => { window.CC_BROKERS = b; }, ports.map(U));
+  p.on('console', m => { if (m.text().startsWith('BADSPR')) console.log('   ', m.text()); });
+  await p.goto(HTML);
+  await p.evaluate(() => { const o = spriteOf; window.spriteOf = function (t, w) { if (!SPRITES[t] && !ICONS[t] && t !== 'giant') console.log('BADSPR ' + t + ' ' + new Error().stack.split('\n').slice(2, 6).join(' | ')); return o(t, w); }; });
+  return p;
+}
+const wait = (p, fn, arg, ms) => p.waitForFunction(fn, arg, { timeout: ms || 8000 }).then(() => true, () => false);
+async function play(A, J, n, label) {
+  // n plies alternating; each must show up on the other side within 3s
+  for (let i = 0; i < n; i++) {
+    const [me, other] = i % 2 ? [J, A] : [A, J];
+    const ply = await me.evaluate(() => G.ply);
+    const moved = await me.evaluate(() => { if (!myTurn() || G.over) return false; const m = LEGAL.find(m => !m.card && !m.promo) || LEGAL[0]; if (!m) return false; doMove(m); return true; });
+    if (!moved) return 'not my turn at ply ' + ply;
+    const t0 = Date.now();
+    if (!(await wait(other, p => G.ply > p, ply, 3000))) return 'ply ' + (ply + 1) + ' did not arrive (' + label + ')';
+    const dt = Date.now() - t0; if (dt > 2500) return 'ply ' + (ply + 1) + ' slow ' + dt + 'ms';
+  }
+  return 'ok';
+}
+async function scenario(name, hostP, joinP, opt = {}) {
+  const br = await chromium.launch(); const res = [];
+  try {
+    const A = await page(br, hostP), J = await page(br, joinP);
+    let t0 = Date.now();
+    await A.evaluate(() => { showOnline(); netCreate(); });
+    if (!(await wait(A, () => NET && NET.code, null, 15000))) throw new Error('create failed: ' + await A.evaluate(() => ($('#netErr') || {}).textContent));
+    res.push('create ' + (Date.now() - t0) + 'ms');
+    const code = await A.evaluate(() => NET.code);
+    if (opt.afterCreate) await opt.afterCreate();
+    t0 = Date.now();
+    await J.evaluate(c => { showOnline(); netJoin(c); }, code);
+    if (!(await wait(J, () => NET && NET.code, null, 15000))) throw new Error('join failed: ' + await J.evaluate(() => ($('#netErr') || {}).textContent));
+    res.push('join ' + (Date.now() - t0) + 'ms');
+    if (!(await wait(A, () => NET.started, null, 6000))) throw new Error('host never saw the joiner');
+    let r = await play(A, J, 6, 'start'); if (r !== 'ok') throw new Error(r); res.push('6 moves ok');
+    // emote
+    await J.evaluate(() => sendX('emo', { e: Object.keys(EMOTES)[0] }));
+    if (!(await wait(A, () => !!document.querySelector('.emote, .emo, [class*=emote]'), null, 3000))) res.push('emote?');
+    if (opt.mid) { await opt.mid(A, J); r = await play(A, J, 4, 'after ' + opt.midName); if (r !== 'ok') throw new Error(r); res.push('after ' + opt.midName + ' ok'); }
+    // background/foreground (visibility) on joiner
+    await J.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    r = await play(A, J, 2, 'after visibility'); if (r !== 'ok') throw new Error(r);
+    // reload joiner: saved room re-entry
+    await J.reload(); await J.evaluate(() => { const o = spriteOf; window.spriteOf = function (t, w) { if (!SPRITES[t] && !ICONS[t] && t !== 'giant') console.log('BADSPR ' + t + ' ' + new Error().stack.split('\n').slice(2, 6).join(' | ')); return o(t, w); }; }); await J.evaluate(() => { const s = savedRoom(); if (s && s.code && !NET) netJoin(s.code, s.seat); });
+    if (!(await wait(J, () => NET && NET.started, null, 15000))) throw new Error('rejoin after reload failed');
+    r = await play(A, J, 2, 'after reload'); if (r !== 'ok') throw new Error(r); res.push('reload ok');
+    console.log('PASS', name.padEnd(36), res.join(', '));
+  } catch (e) { fails++; console.log('FAIL', name.padEnd(36), res.join(', '), '→', e.message); }
+  await br.close();
+}
+(async () => {
+  const a = await B.live(19001), b = await B.live(19002), d = await B.dead(19003);
+  const sa = await B.slow(19011, 19001, 2500), sb = await B.slow(19012, 19002, 2500);
+  if (process.env.ONLY) { await scenario('host A only, join A+B', [19001], [19001, 19002]); process.exit(0); }
+  await scenario('2 live + 1 dead', [19001, 19002, 19003], [19001, 19002, 19003]);
+  await scenario('host fast A/slow B, join slow A/fast B', [19001, 19012], [19011, 19002]);
+  await scenario('host A only, join A+B', [19001], [19001, 19002]);
+  await scenario('host A+B, join B only', [19001, 19002], [19002]);
+  await scenario('drop host connection mid-game', [19011, 19002], [19011, 19002], { midName: 'drop', mid: async () => { sa.drop(); await sleep(500); } });
+  console.log(fails ? fails + ' FAILED' : 'ALL PASS');
+  process.exit(fails ? 1 : 0);
+})();

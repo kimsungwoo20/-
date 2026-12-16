@@ -1,0 +1,9 @@
+// 모든 말·카드 그림이 오류 없이 그려지는지 확인
+const { chromium } = require('playwright');
+(async()=>{const b=await chromium.launch();const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://' + (process.argv[2] || require('path').resolve(__dirname, '../index.html')));
+const r=await p.evaluate(()=>{const bad=[];
+ for (const t of Object.keys(UNITS)) for (const o of ['w','b','n']) { try { if (!SPRITES[t] && !ICONS[t] && t!=='giant' && t!=='gpart') bad.push('no sprite: '+t); spriteSpan(t,o); } catch(e){ bad.push('unit '+t+': '+e.message); } }
+ for (const id of Object.keys(CARDS)) { try { cardArt(id); } catch(e){ bad.push('card '+id+': '+e.message); } }
+ return {units:Object.keys(UNITS).length,cards:Object.keys(CARDS).length,bad};});
+console.log(JSON.stringify(r), errs.slice(0,3)); await b.close(); process.exit(r.bad.length||errs.length?1:0);})();
