@@ -13,8 +13,14 @@ const { chromium } = require('playwright');
     G.board[2][5] = mk(G, 'b', 'Q'); evaluate(); LOG.length = 0;
     const cap = LEGAL.find(m => sqEq(m.from, [5, 2]) && sqEq(m.to, [2, 5])); doMove(cap);
     out.logHidesFox = !LOG.some(l => !l.ev && /구미호|🦊/.test(l.text)); out.log = JSON.stringify(LOG).slice(0, 160);
-    const f = pieceAt(G, [2, 5]); out.foxNowQueen = f && f.type === 'fox' && f.as === 'Q';
-    G.turn = 'w'; evaluate(); out.queenReach = LEGAL.filter(m => sqEq(m.from, [2, 5]) && !m.skill).length;
+    const f = pieceAt(G, [2, 5]); out.foxKeepsSkinOnQueen = f && f.type === 'fox' && f.as === 'B';
+    // 허물 벗기: 잡히면 잡힌 것처럼 보이고, 2칸 안의 내 말로 몰래 도망
+    newGame(); clear(); G.board[5][2] = mk(G, 'w', 'B'); CARDS.fox.apply(G, [[5, 2]], 'w'); G.board[6][3] = mk(G, 'w', 'P', { moved: true }); G.board[1][2] = mk(G, 'b', 'R'); G.turn = 'b'; evaluate(); LOG.length = 0;
+    doMove(LEGAL.find(m => sqEq(m.from, [1, 2]) && sqEq(m.to, [5, 2])));
+    const atk = pieceAt(G, [5, 2]), host = pieceAt(G, [6, 3]);
+    out.shedLog = JSON.stringify(LOG); out.shed = { attackerLanded: !!atk && atk.color === 'b', hostIsFox: !!host && host.type === 'fox' && host.as === 'P', tails: host && host.tails, silent: !LOG.some(l => !l.ev && /구미호|🦊/.test(l.text)) };
+    // ✦ 둔갑: 내 말로도 옮겨 탐
+    newGame(); CARDS.fox.apply(G, [[7, 1]], 'w'); pieceAt(G, [7, 1]).cd = 0; evaluate(); out.possessOwn = LEGAL.some(m => m.kind === 'possess' && pieceAt(G, m.click).color === 'w');
     // 구미호 폰: 처음엔 두 칸 전진 가능(진짜 폰과 똑같이)
     newGame(); CARDS.fox.apply(G, [[6, 3]], 'w'); evaluate(); out.foxPawnDouble = LEGAL.some(m => sqEq(m.from, [6, 3]) && sqEq(m.to, [4, 3]));
     // 운명의 사슬: 떨어진 두 말 안 됨, 붙은 두 말 됨, 퀸 안 됨, 에픽
@@ -31,6 +37,6 @@ const { chromium } = require('playwright');
     return out;
   });
   console.log(JSON.stringify(r, null, 1)); console.log(errs.slice(0, 3));
-  const ok = r.foxMovesLikeBishop && r.logHidesFox && r.foxNowQueen && r.queenReach > 10 && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giant.hp === 5 && r.giant.pawnsLeft === 6 && r.armFirst === 6 && r.armLeft === 4 && !errs.length;
+  const ok = r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giant.hp === 5 && r.giant.pawnsLeft === 6 && r.armFirst === 6 && r.armLeft === 4 && !errs.length;
   console.log(ok ? '카드 조정 확인 통과' : '카드 조정 확인 실패'); await b.close(); process.exit(ok ? 0 : 1);
 })();
