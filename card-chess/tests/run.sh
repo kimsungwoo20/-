@@ -6,6 +6,7 @@ cd "$(dirname "$0")"
 export NODE_PATH="$PWD/node_modules:$(npm root -g)"
 fail=0
 echo '== 그림';     node art.js    || fail=1
+echo '== 카드 조정'; node cards.js || fail=1
 echo '== 무작위 대국'; node smoke.js  || fail=1
 echo '== 온라인';    node online.js || fail=1
 [ $fail = 0 ] && echo '모두 통과' || echo '실패 있음'

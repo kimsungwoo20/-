@@ -473,7 +473,7 @@ const UNITS = {
   B: { name: '비숍', g: '♝', desc: '대각선으로 원하는 만큼 움직입니다.' },
   N: { name: '나이트', g: '♞', desc: 'L자로 뛰어 움직입니다. 다른 말을 뛰어넘을 수 있습니다.' },
   P: { name: '폰', g: '♟', desc: '앞으로 1칸(처음엔 2칸) 가고, 대각선 앞의 말을 잡습니다. 끝 줄에 닿으면 승진합니다.' },
-  giant: { name: '거신병', e: '🗿', desc: '폰 넷이 뭉친 2×2 크기의 거인. 앞으로만 1칸씩(곧장 또는 앞 대각선) 진격하며, 새로 밟는 칸의 상대 말을 전부 짓밟습니다. 4칸 중 어디를 맞아도 거인이 맞은 것이고 체력은 3. 끝 줄에 닿으면 무너지며 그 줄의 상대 말에 모두 1 피해를 줍니다. 카드로는 옮겨지지 않습니다.' },
+  giant: { name: '거신병', e: '🗿', desc: '폰들이 뭉친 2×2 크기의 거인. 앞(곧장·대각선)이나 옆으로 1칸씩 움직이며, 새로 밟는 칸의 상대 말을 전부 짓밟습니다. 뒤로는 못 갑니다. 4칸 중 어디를 맞아도 거인이 맞은 것이고 체력은 5. 끝 줄에 닿으면 무너지며 그 줄의 상대 말에 모두 1 피해를 줍니다. 카드로는 옮겨지지 않습니다.' },
   gpart: { name: '거신병', e: '🗿', desc: '거신병 몸의 일부입니다.' },
   troll: { name: '투척 트롤', e: '🧌', desc: '몽둥이 든 트롤. 8방향으로 1칸 움직이고 잡습니다. ✦ 던지기(2턴 쉼): 바로 옆의 말 하나(내 것이든 상대 것이든, 킹 제외)를 반대쪽으로 최대 3칸 내던집니다. 날아가다 말에 부딪히면 둘 다 1 피해, 판 밖으로 날아가면 사라집니다.' },
   dragon: { name: '용의 여왕', e: '🐉', desc: '날개 단 퀸. 퀸처럼 움직이고, 날개로 나이트처럼 날아오를 수도 있습니다(날아서는 못 잡음). 쓰러지면 고향 줄에 알을 남겨, 내 턴 3번 뒤 다시 태어납니다(한 번만).' },
@@ -489,7 +489,7 @@ const UNITS = {
   vampire: { name: '흡혈 비숍', e: '🧛', desc: '예전 버전의 말. 지금은 카드로 나오지 않고, 비숍처럼 움직이고 잡습니다.' },
   snake: { name: '대왕 뱀', e: '🐍', desc: '여러 칸을 줄줄이 잇는 긴 말(처음 3칸). 머리가 8방향으로 1칸 움직이면 몸이 지나간 길을 따라옵니다. 머리가 들어간 칸의 상대 말을 먹고, 먹을 때마다 1칸씩 자랍니다(최대 5칸). 몸을 맞으면 그 칸부터 꼬리까지 잘리고, 머리를 잡히면 뱀 전체가 쓰러집니다.' },
   spart: { name: '뱀의 몸', e: '🐍', desc: '대왕 뱀의 몸통. 여기를 잡으면 이 칸부터 꼬리까지 잘려 나갑니다.' },
-  fox: { name: '구미호', e: '🦊', desc: '남의 몸에 숨어든 여우. 진짜 움직임은 나이트 점프 + 8방향 1칸입니다. 말을 잡으면 그 말의 가죽을 뒤집어씁니다. ✦ 빙의로 근처 상대 말에 몰래 옮겨 타면, 상대 눈에는 여전히 자기 말로 보입니다. 상대가 그 말을 움직이려 하면 말을 듣지 않고 정체가 드러나며 그 턴이 날아갑니다. 잡히는 순간 꼬리 하나를 내고 잡으려던 말과 자리를 맞바꿉니다(꼬리 2개).' },
+  fox: { name: '구미호', e: '🦊', desc: '남의 몸에 숨어든 여우. 뒤집어쓴 가죽과 똑같이 움직여서 움직임만 봐서는 절대 알아볼 수 없습니다. 말을 잡으면 그 말의 가죽을 뒤집어쓰고 그 말의 움직임을 그대로 얻으며(퀸을 잡으면 퀸처럼), 정체가 드러났어도 다시 숨습니다. ✦ 빙의로 근처 상대 말에 몰래 옮겨 타면, 상대 눈에는 여전히 자기 말로 보입니다. 상대가 그 말을 움직이려 하면 말을 듣지 않고 정체가 드러나며 그 턴이 날아갑니다. 잡히는 순간 꼬리 하나를 내고 잡으려던 말과 자리를 맞바꿉니다(꼬리 2개).' },
   elephant: { name: '전투 코끼리', e: '🐘', desc: '상아 달린 룩. 상하좌우로 최대 2칸 걸어가며, 지나가는 칸과 도착한 칸의 상대 말을 모두 밟아 잡습니다. 내 말이나 체력 있는 말에 막히면 그 앞에서 멈춥니다.' },
   wolfp: { name: '늑대', e: '🐺', desc: '무리 지어 다니는 폰. 8방향으로 움직이고 잡습니다(승진 없음). 혼자면 1칸, 바로 옆에 붙은 늑대 하나당 1칸씩 더 멀리 달립니다.' },
   wyrm: { name: '비룡', e: '🐲', desc: '날개 달린 작은 용(나이트에서 나옴). 2칸 안의 빈칸 어디로든 날아가지만(사이의 말 무시) 내려앉아 잡지는 못합니다. ✦ 불꽃 숨결(2턴 쉼)로 앞으로 곧장 3칸 안의 첫 상대 말을 태웁니다. 체크는 걸 수 없어요.' },
@@ -970,9 +970,9 @@ function conscriptSpots(st, me) { const r = me === W ? 6 : 1; return [3, 4, 2, 5
 function treasureSpots(st) { return allSquares(s => s[0] >= 2 && s[0] <= 5 && !st.board[s[0]][s[1]] && !st.tiles[s[0]][s[1]].treasure); }
 // 판의 절정: 15수(양쪽 합 30수) 이후이거나, 판 위의 말이 20개 이하
 function climax(st) { let n = 0; eachPiece(st, q => { if (q.color !== NEU && q.type !== 'gpart' && q.type !== 'spart') n++; }); return st.ply >= 30 || n <= 20; }
-function armWave(st) { // 판 전체에서 무작위 3칸(이미 예고된 칸 제외)에 다음 턴 끝에 떨어질 운석을 예고
+function armWave(st) { // 판 전체에서 무작위 6칸(이미 예고된 칸 제외)에 다음 턴 끝에 떨어질 운석을 예고
   const cands = shuffle(allSquares(s => !st.meteors.some(m => m.r === s[0] && m.c === s[1])));
-  for (const s of cands.slice(0, 3)) st.meteors.push({ r: s[0], c: s[1], fall: st.ply + 1, arm: true });
+  for (const s of cands.slice(0, 6)) st.meteors.push({ r: s[0], c: s[1], fall: st.ply + 1, arm: true });
 }
 function cavalryTargets(st, me) { // 나이트마다 점프로 잡을 수 있는 가장 비싼 상대 말
   const res = [], used = new Set();
@@ -1502,11 +1502,11 @@ const EXTRA_CARDS = {
     text: '내 진영(내 쪽 4줄)까지 들어온 상대 폰 하나를 설득해서 내 폰으로 만듭니다. 이제 내 쪽 방향으로 움직여요.',
     steps: [{ prompt: '설득할 상대 폰을 고르세요 (내 진영에 들어온 폰만)', ok: (st, p, s, me) => { const q = pieceAt(st, s); return !!q && q.color === opp(me) && q.type === 'P' && ownHalf(me, s[0]); } }],
     apply(st, p, me) { const q = pieceAt(st, p[0]); q.color = me; q.moved = true; delete q.bounty; delete q.curse; delete q.dizzy; unlink(st, q); delete q.rev; delete q.doom; delete q.heir; ev(st, '🏳️ 상대 폰이 우리 편이 됐어요!'); }, fxT: 'spark' },
-  chain: { name: '운명의 사슬', icon: '⛓️', tier: 2, kind: '전술', noSim: true,
-    text: '킹이 아닌 상대 말 둘을 사슬로 묶습니다. 둘 중 하나가 어떤 식으로든 쓰러지면 다른 하나도 끌려가 피해 1을 받아요.',
-    steps: [{ prompt: '묶을 첫 번째 상대 말을 고르세요', ok: (st, p, s, me) => { const q = pieceAt(st, s); return !!q && q.color === opp(me) && q.type !== 'K' && !q.link; } },
-            { prompt: '묶을 두 번째 상대 말을 고르세요', ok: (st, p, s, me) => { const q = pieceAt(st, s); return !!q && q.color === opp(me) && q.type !== 'K' && !q.link && !sqEq(s, p[0]); } }],
-    apply(st, p) { const a = pieceAt(st, p[0]), b = pieceAt(st, p[1]); a.link = b.id; b.link = a.id; ev(st, '⛓️ 두 말이 운명의 사슬로 묶였어요'); }, fxT: 'curse', fxAll: true },
+  chain: { name: '운명의 사슬', icon: '⛓️', tier: 3, kind: '전술', noSim: true,
+    text: '바로 옆에 붙어 있는 상대 말 둘(킹·퀸 제외)을 사슬로 묶습니다. 상대 턴 3번 동안, 둘 중 하나가 쓰러지면 다른 하나도 끌려가 피해 1을 받아요.',
+    steps: [{ prompt: '묶을 첫 번째 상대 말을 고르세요', ok: (st, p, s, me) => { const q = pieceAt(st, s); return !!q && q.color === opp(me) && !'KQ'.includes(q.type) && !isBig(q) && !q.link && D8.some(([dr, dc]) => { const o = at(st, s[0] + dr, s[1] + dc); return o && o.color === q.color && !'KQ'.includes(o.type) && !isBig(o) && !o.link; }); } },
+            { prompt: '바로 옆에 붙은 두 번째 상대 말을 고르세요', ok: (st, p, s, me) => { const q = pieceAt(st, s); return !!q && q.color === opp(me) && !'KQ'.includes(q.type) && !isBig(q) && !q.link && !sqEq(s, p[0]) && Math.max(Math.abs(s[0] - p[0][0]), Math.abs(s[1] - p[0][1])) === 1; } }],
+    apply(st, p) { const a = pieceAt(st, p[0]), b = pieceAt(st, p[1]); a.link = b.id; b.link = a.id; a.linkUntil = b.linkUntil = st.ply + 6; ev(st, '⛓️ 두 말이 운명의 사슬로 묶였어요 (상대 턴 3번 동안)'); }, fxT: 'curse', fxAll: true },
 };
 function newState() {
   const st = { board: [], tiles: [], turn: W, ply: 1, turns: { w: 0, b: 0 }, hands: { w: [], b: [] }, cardUsed: false,
@@ -1589,7 +1589,7 @@ function invulnerable(st, r, c) {
 function skillFoe(st, col, r, c) { const q = at(st, r, c); return !!q && q.type !== 'K' && !isPart(q) && q.color !== col && q.color !== NEU && !invulnerable(st, r, c); }
 const SKILL_INFO = {
   priest: { name: '부활', cd: 0, once: true, desc: '가장 최근에 잡힌 내 말을 사제 옆 빈칸에 되살립니다. 한 판에 한 번.' },
-  fox: { name: '빙의', cd: 3, desc: '나이트 점프나 바로 옆 거리의 상대 폰·나이트·비숍·룩에 몰래 옮겨 탑니다. 판 위에서는 아무것도 바뀌지 않고, 상대 눈에는 여전히 자기 말로 보여요. 떠난 몸은 원래 주인에게 돌아갑니다. 빙의한 몸으로 움직이면 정체가 드러나요.' },
+  fox: { name: '빙의', cd: 2, desc: '나이트 점프나 바로 옆 거리의 상대 폰·나이트·비숍·룩에 몰래 옮겨 탑니다. 판 위에서는 아무것도 바뀌지 않고, 상대 눈에는 여전히 자기 말로 보여요. 떠난 몸은 원래 주인에게 돌아갑니다. 빙의한 몸으로 움직이면 정체가 드러나요.' },
   troll: { name: '던지기', cd: 2, desc: '바로 옆의 말 하나(킹 제외)를 반대쪽으로 최대 3칸 던집니다. 말에 부딪히면 둘 다 1 피해, 판 밖으로 나가면 사라집니다.' },
   sword: { name: '회전베기', cd: 3, desc: '바로 옆 8칸의 상대 말(킹 제외)을 전부 벱니다. 검객도 숨을 고르느라 내 다음 턴에 못 움직입니다.' },
   wyrm: { name: '불꽃 숨결', cd: 2, desc: '앞으로 곧장 3칸 안에서 처음 만나는 말이 상대 말(킹 제외)이면 1 피해를 줍니다. 내 말에 막히면 불이 안 나가요.' },
@@ -1829,6 +1829,8 @@ function genRaw(st, r, c, attack) {
   let t = p.type;
   const sk = !attack && !p.cd; // ✦ 스킬은 쿨타임이 끝났을 때만, 공격 판정에는 넣지 않습니다
   if (st.horse && st.horse.id === p.id && st.horse.ply === st.ply) for (const [dr, dc] of KN) step(r + dr, c + dc, 'both');
+  const foxSk = t === 'fox' && sk;
+  if (t === 'fox') t = 'PNBRQ'.includes(p.as) ? p.as : 'N'; // 구미호: 뒤집어쓴 가죽과 똑같이 움직임(움직임만 봐서는 절대 못 알아봄)
   if (t === 'mirror') t = ({ Q: 'Q', R: 'R', B: 'B', N: 'N', P: 'mP', K: 'K' })[st.lastMoved[opp(col)]] || 'K1';
   switch (t) {
     case 'K': if (p.tyrant) { slide(D8); steps(KN); if (!attack) for (const [dr, dc] of D8) { const q = at(st, r + dr, c + dc); if (q && q.color === col && q.type !== 'wall' && !q.shadow) add(r + dr, c + dc, { caps: [[r + dr, c + dc]], devour: true }); } } else { steps(D8); if (!attack) castles(st, r, c, add); }
@@ -1933,10 +1935,10 @@ function genRaw(st, r, c, attack) {
         else if (last) add(last[0], last[1]);
       }
       break;
-    case 'giant': { // 2×2 진격: 앞으로 곧장, 또는 앞 대각선으로 한 칸. 새로 덮는 칸의 상대 말을 전부 짓밟음
+    case 'giant': { // 2×2 진격: 앞으로 곧장·앞 대각선, 또는 옆으로 한 칸. 새로 덮는 칸의 상대 말을 전부 짓밟음
       const f = fwd(col);
-      for (const dc of [0, -1, 1]) {
-        const na = [r + f, c + dc], cells = [[0, 0]].concat(BIG_OFF).map(([i, j]) => [na[0] + i, na[1] + j]);
+      for (const [df, dc] of [[1, 0], [1, -1], [1, 1], [0, -1], [0, 1]]) {
+        const na = [r + f * df, c + dc], cells = [[0, 0]].concat(BIG_OFF).map(([i, j]) => [na[0] + i, na[1] + j]);
         if (!cells.every(([i, j]) => inB(i, j))) continue;
         const cover = cells.filter(([i, j]) => !(i >= r && i <= r + 1 && j >= c && j <= c + 1)), caps = [];
         let ok = true;
@@ -1967,10 +1969,6 @@ function genRaw(st, r, c, attack) {
     case 'hydra': case 'drake': case 'zed': break;
     case 'rat': for (const [dr, dc] of ORTH) { const tr = r + dr, tc = c + dc; if (!inB(tr, tc)) continue; const q = st.board[tr][tc]; if (!q) { if (!attack || true) add(tr, tc); } else if (hostile(st, col, tr, tc) && PAWNLIKE.has(q.type)) add(tr, tc, { caps: [[tr, tc]] }); } break;
     case 'phoenix': slide(DIAG); break;
-    case 'fox': // 구미호: 겉모습과 상관없이 진짜 움직임은 나이트 점프 + 8방향 1칸
-      steps(KN); steps(D8);
-      if (sk) for (const [dr, dc] of KN.concat(D8)) { const tr = r + dr, tc = c + dc, q = at(st, tr, tc); if (q && q.color !== col && q.color !== NEU && 'PNBR'.includes(q.type) && !q.frog && !q.hp && !invulnerable(st, tr, tc)) add(r, c, { click: [tr, tc], to: [r, c], kind: 'possess', skill: true }); }
-      break;
     case 'elephant': // 코끼리: 상하좌우 최대 2칸, 지나가는 칸의 상대 말을 모두 밟음
       for (const [dr, dc] of ORTH) {
         const path = [], caps = [];
@@ -2024,6 +2022,7 @@ function genRaw(st, r, c, attack) {
       break;
     default: break; // egg, mimic, chicken: 직접 못 움직임
   }
+  if (foxSk) for (const [dr, dc] of KN.concat(D8)) { const tr = r + dr, tc = c + dc, q = at(st, tr, tc); if (q && q.color !== col && q.color !== NEU && 'PNBR'.includes(q.type) && !q.frog && !q.hp && !invulnerable(st, tr, tc)) add(r, c, { click: [tr, tc], to: [r, c], kind: 'possess', skill: true }); }
   return out;
 }
 
@@ -2134,6 +2133,7 @@ function onRemoved(st, q, r, c, by) {
     const sp = D8.map(([dr, dc]) => [r + dr, c + dc]).filter(([a, b]) => inB(a, b) && !st.board[a][b] && !(nt === 'P' && (a === 0 || a === 7)));
     if (sp.length) { const s = sp[rand(sp.length)]; st.board[s[0]][s[1]] = mk(st, q.color, nt, { moved: true }); fx(st, 'hatch', s); ev(st, '🪆 쏙! 안에서 ' + UNITS[nt].name + '이(가) 나왔어요'); } }
   if (t === 'bomber') st.blasts.push([r, c, by && by !== q.color ? by : null]);
+  if (q.link && q.linkUntil && st.ply > q.linkUntil) unlink(st, q); // 사슬이 풀린 뒤
   if (q.link) { const at = findPiece(st, q.link); delete q.link;
     if (at) { const b = pieceAt(st, at); delete b.link; if (b.type !== 'K') { fx(st, 'curse', at); const dead = damage(st, at[0], at[1], by); ev(st, '⛓️ 사슬에 끌려 ' + UNITS[realType(b)].name + (dead ? '도 쓰러졌어요' : '이(가) 다쳤어요')); } } }
   if (t === 'hhead' && by && by !== q.color) { const b = findPiece(st, q.of); if (b) { const bq = pieceAt(st, b); bq.grow = (bq.grow || 0) + 2; ev(st, '🐲 히드라의 머리가 잘렸어요… 다음 턴에 두 개가 자라나요!'); } }
@@ -2294,7 +2294,7 @@ function applyMove(st, m) {
       else if (damage(st, m.to[0], m.to[1], col)) {
         moveTo(st, [fr, fc], m.to); land = m.to;
         const qt = realType(q);
-        if (origType === 'fox' && 'PNBRQ'.includes(qt)) { p.as = qt; p.skinCol = q.color; } // 잡은 말의 가죽을 뒤집어씀
+        if (origType === 'fox' && 'PNBRQ'.includes(qt)) { p.as = qt; p.skinCol = q.color; delete p.revealed; } // 잡은 말의 가죽(과 움직임)을 뒤집어쓰고 다시 숨음
         if (origType === 'thief' && STEALABLE.has(qt)) { p.type = qt; fx(st, 'spark', m.to, { c: '#ffd23f' }); ev(st, '🦹 도둑 기사가 ' + UNITS[qt].name + '의 몸을 훔쳤어요!'); }
       }
     } else {
@@ -2329,13 +2329,14 @@ function applyMove(st, m) {
     land = landing(st, land, p, [fr, fc]);
     if (origType === 'spider') st.tiles[fr][fc].web = { owner: col, until: st.ply + 6 };
     if (p.type === 'P' && land[0] === (col === W ? 0 : 7)) p.type = m.promo || 'Q';
+    if (p.type === 'fox' && p.as === 'P' && land[0] === (col === W ? 0 : 7)) p.as = m.promo || 'Q'; // 폰 가죽의 구미호도 승진한 척
   }
   st.lastMoved[col] = origType;
   processBlasts(st, col);
   normalize(st);
 }
 // ✦ 스킬: 말이 제자리에서 쓰는 고유 능력. 쓰고 나면 쿨타임(내 턴 수) 동안 다시 못 씁니다.
-const SKILL_CD = { spell: 3, whirl: 3, throw: 2, breath: 2, possess: 3 };
+const SKILL_CD = { spell: 3, whirl: 3, throw: 2, breath: 2, possess: 2 };
 function castSkill(st, m, p, col) {
   if (SKILL_CD[m.kind]) p.cd = SKILL_CD[m.kind] + 1; // 다음 내 턴 시작에 1 줄어 '쉬는 턴 수'가 됩니다
   if (m.kind === 'revive') {
@@ -2505,9 +2506,9 @@ const CARDS = {
       ev(st, '🐍 쉬이익… 나이트가 대왕 뱀이 되었어요!');
     }, fxT: 'curse' },
   fox: { name: '구미호', icon: '🦊', tier: 3, kind: '승급', unit: 'fox', quiet: true,
-    text: '내 폰·나이트·비숍·룩 하나에 구미호가 몰래 숨어듭니다. 진짜 움직임은 나이트 점프 + 8방향 1칸! ✦ 빙의: 근처 상대 말에 몰래 옮겨 타면, 상대 눈에는 여전히 자기 말로 보여요. 잡히면 꼬리 하나를 내고 잡으려던 말과 자리를 바꿔요(꼬리 2개).',
+    text: '내 폰·나이트·비숍·룩 하나에 구미호가 몰래 숨어듭니다. 가죽과 똑같이 움직여서 겉으로는 절대 티가 안 나요. 말을 잡으면 그 말의 가죽과 움직임을 빼앗아요(퀸을 잡으면 퀸처럼). ✦ 빙의(2턴 쉼): 근처 상대 말에 몰래 옮겨 타면, 상대 눈에는 여전히 자기 말로 보여요. 잡히면 꼬리 하나를 내고 잡으려던 말과 자리를 바꿔요(꼬리 2개).',
     steps: [{ prompt: '구미호가 숨어들 내 폰·나이트·비숍·룩을 고르세요 (상대에게는 비밀)', ok: (st, p, s, me) => isOwn(st, s, me, ['P', 'N', 'B', 'R']) && !pieceAt(st, s).frog }],
-    apply(st, p) { const q = pieceAt(st, p[0]); q.as = q.type; q.orig = q.type; q.home = q.color; q.type = 'fox'; q.tails = 2; delete q.skinCol; q.moved = true; ev(st, '🦊 구미호가 어딘가에 숨어들었어요…'); }, fxT: 'none' },
+    apply(st, p) { const q = pieceAt(st, p[0]); q.as = q.type; q.orig = q.type; q.home = q.color; q.type = 'fox'; q.tails = 2; delete q.skinCol; ev(st, '🦊 구미호가 어딘가에 숨어들었어요…'); }, fxT: 'none' },
   elephant: Object.assign({ name: '전투 코끼리', icon: '🐘', tier: 3, kind: '승급', unit: 'elephant',
     text: '내 룩이 전투 코끼리가 됩니다. 상하좌우로 최대 2칸 걸어가며, 지나가는 칸과 도착한 칸의 상대 말을 모두 밟아 잡아요. 한 번에 2개까지! 내 말이나 체력 있는 말에 막히면 그 앞에서 멈춰요.' },
     upgrade('R', 'elephant', '코끼리로 만들 내 룩을 고르세요')),
@@ -2598,18 +2599,16 @@ const CARDS = {
     steps: rep(3, mergeStep(['P'], 3, '붙어 있는 내 폰 3개를 차례로 고르세요')),
     apply(st, p, me) { merge(st, p, me, 'golem'); ev(st, '🪨 폰 셋이 굳어 돌 골렘이 됐어요!'); } },
   giant: { name: '거신병', icon: '🗿', tier: 4, kind: '합체', unit: 'giant', unique: 'giant', w: 3,
-    text: '가로로 나란한 내 폰 2개가 일어서서, 그 앞 2칸까지 차지하는 2×2 거인이 됩니다(다른 폰 2개도 제물로 바침). 앞으로만 1칸씩 진격하며 밟는 칸의 상대 말을 전부 짓밟아요. 체력 3. 끝 줄에 닿으면 무너지며 그 줄의 상대 말을 모두 덮칩니다.',
-    canUse: (st, me) => allSquares(s => isOwn(st, s, me, ['P'])).length >= 4 ? true : '폰이 4개 이상 있어야 해요',
+    text: '가로로 나란한 내 폰 2개가 일어서서, 그 앞 2칸까지 차지하는 2×2 거인이 됩니다. 앞(곧장·대각선)이나 옆으로 1칸씩 움직이며 밟는 칸의 상대 말을 전부 짓밟아요. 뒤로는 못 가요. 체력 5. 끝 줄에 닿으면 무너지며 그 줄의 상대 말을 모두 덮칩니다.',
+    canUse: (st, me) => allSquares(s => isOwn(st, s, me, ['P'])).length >= 2 ? true : '폰이 2개 이상 있어야 해요',
     steps: [
       { prompt: '거인이 될 나란한 폰 2개 중 하나를 고르세요', ok: (st, p, s, me) => isOwn(st, s, me, ['P']) && [-1, 1].some(d => giantSpot(st, me, s, [s[0], s[1] + d])) },
       { prompt: '바로 옆에 나란한 폰을 고르세요', ok: (st, p, s, me) => giantSpot(st, me, p[0], s) },
-      { prompt: '제물로 바칠 다른 폰을 고르세요 (1/2)', ok: (st, p, s, me) => isOwn(st, s, me, ['P']) && !p.some(x => sqEq(x, s)) },
-      { prompt: '제물로 바칠 다른 폰을 고르세요 (2/2)', ok: (st, p, s, me) => isOwn(st, s, me, ['P']) && !p.some(x => sqEq(x, s)) },
     ],
     apply(st, p, me) {
       for (const x of p) st.board[x[0]][x[1]] = null;
       const r = p[0][0], c = Math.min(p[0][1], p[1][1]), a = me === W ? [r - 1, c] : [r, c];
-      placeGiant(st, me, a); ev(st, '🗿 폰 넷이 뭉쳐 2×2 거신병이 일어섰어요!');
+      placeGiant(st, me, a, { hp: 5 }); ev(st, '🗿 폰들이 뭉쳐 2×2 거신병이 일어섰어요! (체력 5)');
     }, fxT: 'stomp', fxAll: true },
   troll: Object.assign({ name: '투척 트롤', icon: '🧌', tier: 3, kind: '승급', unit: 'troll',
     text: '내 룩이 몽둥이 든 트롤이 됩니다. 8방향 1칸씩 걷지만, ✦ 던지기(2턴 쉼)로 바로 옆 말(내 것이든 상대 것이든)을 반대쪽으로 최대 3칸 내던져요. 부딪히면 둘 다 1 피해, 판 밖이면 사라져요.' },
@@ -2776,9 +2775,9 @@ const CARDS = {
       ev(st, '☄️ 운석이 다가와요! (' + cands.slice(0, 3).map(sqName).join(', ') + ')');
     } },
   armageddon: { name: '아마겟돈', icon: '☄️', tier: 4, kind: '판 조작', noSim: true,
-    text: '판이 절정에 이르면(15수 이후, 또는 말이 20개 이하) 나오기 시작합니다. 4턴 동안 매 턴 판 전체의 무작위 3칸에 운석이 예고되고, 다음 턴 끝에 떨어집니다. 내 말이든 상대 말이든 맞으면 죽고, 킹도 예외가 아닙니다.',
+    text: '판이 절정에 이르면(15수 이후, 또는 말이 20개 이하) 나오기 시작합니다. 매 턴 판 전체의 무작위 6칸에 운석이 예고되고(모두 5번, 30개), 다음 턴 끝에 떨어집니다. 내 말이든 상대 말이든 맞으면 죽고, 킹도 예외가 아닙니다.',
     steps: [], canUse: (st) => climax(st) || '아직 판이 절정에 이르지 않았어요',
-    apply(st, p, me) { st.armageddon = { left: 3 }; armWave(st); ev(st, '☄️ 아마겟돈! 하늘에서 운석이 쏟아지기 시작해요'); }, fxT: 'magic' },
+    apply(st, p, me) { st.armageddon = { left: 4 }; armWave(st); ev(st, '☄️ 아마겟돈! 하늘에서 운석이 쏟아지기 시작해요'); }, fxT: 'magic' },
   kraken: { name: '크라켄', icon: '🐙', tier: 3, kind: '판 조작',
     text: '판 가장자리(a줄 또는 h줄)에 크라켄이 나타납니다. 내 턴이 끝날 때마다 3번, 그 줄에 있는 가장 비싼 상대 말(킹 제외)을 촉수로 끌고 바다로 사라집니다.',
     steps: [{ prompt: '크라켄이 나타날 a줄이나 h줄의 칸을 고르세요', ok: (st, p, s) => s[1] === 0 || s[1] === 7 }],
@@ -3151,7 +3150,7 @@ function springTrap(me, foe, trap, moverId, hitMine, m) {
   }
 }
 function moveText(st, m) {
-  const p = pieceAt(st, m.from), ic = unitIcon(p);
+  const p0 = pieceAt(st, m.from), p = p0 && p0.type === 'fox' && !p0.revealed ? Object.assign({}, p0, { type: p0.as || 'N' }) : p0, ic = unitIcon(p);
   if (m.kind === 'possess') return '🦊 ✦ 빙의 (어느 말인지는 비밀)';
   if (m.kind === 'betray') return '🦊 ' + sqName(m.from) + ' 배신자 발각!';
   if (m.kind === 'castle') return m.to[1] > m.from[1] ? '킹 캐슬링 O-O' : '킹 캐슬링 O-O-O';
@@ -3435,7 +3434,7 @@ function highlights() {
 function pieceHTML(p) {
   const u = UNITS[p.type], locked = pieceLocked(G, p) && p.color === G.turn;
   let badges = '';
-  const mk2 = (p.bounty && G.ply <= p.bounty.until ? '💰' : '') + (p.curse && G.ply <= p.curse ? '🪆' : '') + (p.link ? '⛓️' : '') + (p.boomer ? '🪃' : '') + (p.grow ? '🌱' + p.grow : '') + (p.dizzy && G.ply <= p.dizzy ? '😵' : '') + (p.heir ? '👑' : '') + (p.doom ? '⏳' + p.doom : '') + (p.anchor && G.ply <= p.anchor ? '⚓' : '') + (p.rev ? '↩️' : '') + (p.nest ? '🪆' : '') + (p.slow && G.ply <= p.slow ? '🐌' : '') + (p.expose && G.ply <= p.expose ? '🎯' : '') + (p.extra ? '🧬' : '') + (p.tether && G.ply <= p.tether.until ? '🪢' : '') + (p.tyrant ? '😈' : '') + (p.type === 'berserker' ? '🪓' + (p.rage || 1) : '') + (p.sub ? '🫧' : '') + (p.plague ? '🦠' : '') + (p.drowsy && G.ply <= p.drowsy ? '😪' : '') + (p.frog && p.frog.orig !== p.type ? '🐱' : '') + (G.nbswap && G.ply <= G.nbswap && (p.type === 'N' || p.type === 'B') ? '🔀' : '');
+  const mk2 = (p.bounty && G.ply <= p.bounty.until ? '💰' : '') + (p.curse && G.ply <= p.curse ? '🪆' : '') + (p.link && !(p.linkUntil && G.ply > p.linkUntil) ? '⛓️' : '') + (p.boomer ? '🪃' : '') + (p.grow ? '🌱' + p.grow : '') + (p.dizzy && G.ply <= p.dizzy ? '😵' : '') + (p.heir ? '👑' : '') + (p.doom ? '⏳' + p.doom : '') + (p.anchor && G.ply <= p.anchor ? '⚓' : '') + (p.rev ? '↩️' : '') + (p.nest ? '🪆' : '') + (p.slow && G.ply <= p.slow ? '🐌' : '') + (p.expose && G.ply <= p.expose ? '🎯' : '') + (p.extra ? '🧬' : '') + (p.tether && G.ply <= p.tether.until ? '🪢' : '') + (p.tyrant ? '😈' : '') + (p.type === 'berserker' ? '🪓' + (p.rage || 1) : '') + (p.sub ? '🫧' : '') + (p.plague ? '🦠' : '') + (p.drowsy && G.ply <= p.drowsy ? '😪' : '') + (p.frog && p.frog.orig !== p.type ? '🐱' : '') + (G.nbswap && G.ply <= G.nbswap && (p.type === 'N' || p.type === 'B') ? '🔀' : '');
   if (mk2) badges += '<span class="marks">' + mk2 + '</span>';
   if (p.type === 'windup' && p.wind) badges += '<span class="badge tr">' + p.wind + '</span>';
   if (p.hp) badges += '<span class="pips">' + '<i></i>'.repeat(p.hp) + '</span>';
@@ -4014,7 +4013,7 @@ const savedRoom = () => { try { return JSON.parse(localStorage.getItem('cc-onlin
 // 같은 계정이나 같은 브라우저로 두 기기(두 탭)에서 들어가도 백과 흑이 따로 잡힙니다.
 const newSeat = () => 's' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 const MQTT_SRC = 'https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js';
-const BUILD = '12.16-3'; // 올릴 때마다 바꿉니다: 온라인 창에 보여서 최신 파일인지 확인할 수 있어요
+const BUILD = '12.16-4'; // 올릴 때마다 바꿉니다: 온라인 창에 보여서 최신 파일인지 확인할 수 있어요
 const BROKERS = window.CC_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const topicOf = code => 'checkandcard/v1/room/' + code;
 

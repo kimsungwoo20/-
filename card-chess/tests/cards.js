@@ -1,0 +1,36 @@
+// 이번 조정 확인: 구미호 숨김·움직임, 운명의 사슬 제약, 거신병, 아마겟돈
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch(); const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('file://' + require('path').resolve(__dirname, '../index.html'));
+  const r = await p.evaluate(() => {
+    const out = {}, clear = () => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) G.board[i][j] = null; G.board[7][4] = mk(G, 'w', 'K', { moved: true }); G.board[0][4] = mk(G, 'b', 'K', { moved: true }); };
+    // 구미호: 비숍 가죽 → 비숍 움직임, 기록에 정체 안 나옴
+    newGame(); clear(); G.board[5][2] = mk(G, 'w', 'B'); CARDS.fox.apply(G, [[5, 2]], 'w'); evaluate();
+    const fm = legalMoves(G, 'w').filter(m => sqEq(m.from, [5, 2]) && !m.skill).map(m => sqName(m.to)).sort();
+    const bm = (() => { const s = clone(G.board); G.board[5][2] = mk(G, 'w', 'B'); const x = legalMoves(G, 'w').filter(m => sqEq(m.from, [5, 2])).map(m => sqName(m.to)).sort(); G.board = s; return x; })();
+    out.foxMovesLikeBishop = JSON.stringify(fm) === JSON.stringify(bm);
+    G.board[2][5] = mk(G, 'b', 'Q'); evaluate(); LOG.length = 0;
+    const cap = LEGAL.find(m => sqEq(m.from, [5, 2]) && sqEq(m.to, [2, 5])); doMove(cap);
+    out.logHidesFox = !LOG.some(l => !l.ev && /구미호|🦊/.test(l.text)); out.log = JSON.stringify(LOG).slice(0, 160);
+    const f = pieceAt(G, [2, 5]); out.foxNowQueen = f && f.type === 'fox' && f.as === 'Q';
+    G.turn = 'w'; evaluate(); out.queenReach = LEGAL.filter(m => sqEq(m.from, [2, 5]) && !m.skill).length;
+    // 구미호 폰: 처음엔 두 칸 전진 가능(진짜 폰과 똑같이)
+    newGame(); CARDS.fox.apply(G, [[6, 3]], 'w'); evaluate(); out.foxPawnDouble = LEGAL.some(m => sqEq(m.from, [6, 3]) && sqEq(m.to, [4, 3]));
+    // 운명의 사슬: 떨어진 두 말 안 됨, 붙은 두 말 됨, 퀸 안 됨, 에픽
+    newGame(); clear(); G.board[2][2] = mk(G, 'b', 'R'); G.board[2][3] = mk(G, 'b', 'N'); G.board[5][5] = mk(G, 'b', 'B'); G.board[3][3] = mk(G, 'b', 'Q');
+    const st = CARDS.chain.steps; out.chainTier = CARDS.chain.tier;
+    out.chainFarFirstOk = st[0].ok(G, [], [5, 5], 'w'); out.chainAdjOk = st[0].ok(G, [], [2, 2], 'w') && st[1].ok(G, [[2, 2]], [2, 3], 'w');
+    out.chainQueen = st[1].ok(G, [[2, 3]], [3, 3], 'w'); out.chainSecondFar = st[1].ok(G, [[2, 2]], [5, 5], 'w');
+    CARDS.chain.apply(G, [[2, 2], [2, 3]], 'w'); G.ply += 8; damage(G, 2, 2, 'w'); out.chainExpired = !!pieceAt(G, [2, 3]);
+    // 거신병: 폰 2개로, 체력 5, 옆으로도
+    newGame(); const okG = CARDS.giant.canUse(G, 'w'); CARDS.giant.apply(G, [[6, 3], [6, 4]], 'w'); const g = pieceAt(G, [5, 3]); evaluate();
+    out.giant = { okG, hp: g && g.hp, side: LEGAL.filter(m => m.kind === 'big').map(m => sqName(m.click)), pawnsLeft: allSquares(s => isOwn(G, s, 'w', ['P'])).length };
+    // 아마겟돈: 한 번에 6개, 모두 5번
+    newGame(); G.ply = 40; CARDS.armageddon.apply(G, [], 'w'); out.armFirst = G.meteors.length; out.armLeft = G.armageddon.left;
+    return out;
+  });
+  console.log(JSON.stringify(r, null, 1)); console.log(errs.slice(0, 3));
+  const ok = r.foxMovesLikeBishop && r.logHidesFox && r.foxNowQueen && r.queenReach > 10 && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giant.hp === 5 && r.giant.pawnsLeft === 6 && r.armFirst === 6 && r.armLeft === 4 && !errs.length;
+  console.log(ok ? '카드 조정 확인 통과' : '카드 조정 확인 실패'); await b.close(); process.exit(ok ? 0 : 1);
+})();
