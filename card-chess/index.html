@@ -154,7 +154,7 @@ input { font-size: 16px; }
 .tile.void { inset: 0; background: radial-gradient(circle at 50% 45%, #000 40%, #140c10 75%, #2a1a14); z-index: 1; }
 .tile.crack { inset: 0; background: repeating-linear-gradient(135deg, rgba(0,0,0,.45) 0 2px, transparent 2px 9px), repeating-linear-gradient(45deg, rgba(0,0,0,.3) 0 1px, transparent 1px 13px); z-index: 1; animation: blink 1s steps(2) infinite; }
 .tile.levi { inset: 0; background: repeating-linear-gradient(0deg, rgba(30,90,180,.5) 0 4px, rgba(30,90,180,.15) 4px 8px); z-index: 1; animation: blink .8s steps(2) infinite; }
-.pc.drake .spr { transform: scale(1.35); transform-origin: 50% 80%; filter: drop-shadow(0 0 4px #ff3b30); }
+.pc.drake .spr { transform: scale(1.6); transform-origin: 50% 85%; filter: drop-shadow(0 0 4px #ff3b30); }
 .tile.kraken { inset: 0; background: repeating-linear-gradient(0deg, rgba(40,120,200,.28) 0 5px, rgba(40,120,200,.1) 5px 10px); z-index: 1; }
 .tile.meteor { inset: 0; background: repeating-linear-gradient(45deg, rgba(255,90,79,.45) 0 6px, transparent 6px 12px); z-index: 4; }
 .tile.meteor .spr { left: 0; top: 0; width: 45%; height: 45%; inset: auto; animation: blink .5s steps(2) infinite; }
@@ -606,7 +606,7 @@ const SPRITES = {
   frog: {"m": ["..ggg....ggg..", ".gXKgg..ggXKg.", ".gggggggggggg.", "gggggggggggggg", "gmggggggggggmg", "ggKKKKKKKKKKgg", "ggllllllllllgg", "ggllllllllllgg", "gg.llllllll.gg", "ggg..gggg..ggg", "gggg......gggg"], "b": {"rows": {"6": "ggllmmmmmmllgg", "7": "gllmmmmmmmmllg"}, "bob": true}},
   chicken: {"m": ["....rr.r......", "...rrrrr......", "..xxxxxx......", "..xKxxxxyy....", "..xxxxxxyyy...", "..xxrxxx......", "x.xxrxxxx.....", "xxxxxxxxxx....", "xxxxxxxxxxx...", ".xxxxxxxxxx...", "..xxxxxxxx....", "....f...f.....", "...fff.fff...."], "b": {"bob": true}},
 };
-SPRITES.drake = {"full": true, "m": ["....y.....y.....", "....yr...ry.....", "R....rrrrr.....R", "RR..rrKrrrr...RR", "RrR.xrrrrrrr.RrR", "RrrRRRrrrrrrRrrR", "RrrrR.rrrrrRrrrR", ".RrrrRrrrrRrrrR.", "..RrrrrrrrrrrR..", "...RryyyyyyrR...", "....ryyyyyyr....", "....ryyyyyyr....", "....rryyyyrr....", "...rrrrrrrrrr...", "..rrr.rrrr.rrr..", "..rr..rrrr..rr..", ".yy...rrrr...yy.", "......rrrrr.....", ".......rrrrr....", "........rrrr.f..", ".........rrrrff.", "..........rrrf..", "................", "................"], "b": {"bob": true}}; SPRITES.zed = SPRITES.zombie;
+SPRITES.drake = {"full": true, "m": ["..........RR....", ".........RffR...", "..y.y...RfffR..R", "..rrr...RffffRRf", ".rrKrr..Rfffffff", "frrrrrr.Rffffff.", "fxRRrrr..Rffff..", ".x..rrr...Rff...", ".....rr....R....", "......rr........", "......rrrrrr....", ".....rrrrrrrr...", ".....ryyyyrrrr..", "....rryyyyyrrrr.", "....rryyyyyrrrr.", ".....ryyyyrrrrr.", "......rrrrrrrr..", ".....rr.rr.rrrr.", "....rr..rr...rr.", "...yy..yy.....rr", "..............rf", "................", "................", "................"], "b": {"rows": {"0": "................", "1": "................", "2": "..y.y...........", "3": "..rrr...........", "4": ".rrKrr..RRRRRRR.", "5": "frrrrrr.Rfffffff", "6": "fxRRrrr.RffffffR", "7": ".x..rrrRffffRR..", "8": ".....rrRffR.....", "9": "......rrR......."}}}; SPRITES.zed = SPRITES.zombie;
 SPRITES.mini = SPRITES.slime;
 const ICONS = {
   lamp: ["................", "........cc......", ".......c..c.....", "........cc......", ".........c......", "........c.......", ".......yy.......", "......yyyy......", "y....yyyyyy.....", "yy.yyyyyyyyyyy..", ".yyyyyyyyyyy.yy.", "..yYYYYYYYYy..y.", "...yyyyyyyy.yy..", ".....YYYY.......", "....yyyyyy......", "................"],
