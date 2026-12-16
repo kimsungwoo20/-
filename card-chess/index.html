@@ -3543,7 +3543,7 @@ $('.board-wrap').addEventListener('click', e => {
 function renderStatus() {
   const el = $('#status');
   if (G.over) { el.innerHTML = G.over.winner ? '🏆 ' + COLOR_NAME[G.over.winner] + ' 승리 · ' + G.over.reason : '🤝 무승부 · ' + G.over.reason; return; }
-  let s = (NET ? '<span class="netbar">' + (NET.link === false ? '🔴' : '🟢') + ' 방 ' + NET.code + '</span> <button class="btn ghost" data-act="netsync" style="padding:0 6px" title="최신 판 다시 받기">⟳ 동기화</button> · ' : '') + '<span class="dot ' + G.turn + '"></span> ' + COLOR_NAME[G.turn] + '의 차례' + (NET ? (G.turn === NET.me ? '(나)' : '(상대)') : '') + ' · ' + Math.ceil(G.ply / 2) + '수';
+  let s = (NET ? '<span class="netbar">' + (NET.link === false ? '🔴' : '🟢') + ' 방 ' + NET.code + (NET.t === MqT ? ' · 중계 ' + mqLive().filter(m => m.client.connected).length + '/' + brokerList().length : '') + '</span> <button class="btn ghost" data-act="netsync" style="padding:0 6px" title="최신 판 다시 받기">⟳ 동기화</button> · ' : '') + '<span class="dot ' + G.turn + '"></span> ' + COLOR_NAME[G.turn] + '의 차례' + (NET ? (G.turn === NET.me ? '(나)' : '(상대)') : '') + ' · ' + Math.ceil(G.ply / 2) + '수';
   if (inCheck(G, G.turn)) s += ' · <span class="chk">체크!</span>';
   if (ui.stuck) s += ' · <span class="chk">말로는 피할 수 없어요. 손패에 살 길이 있어요!</span>';
   if (NET && G.timeLimit && NET.started && !myTurn()) s += ' <button class="btn" id="claimWin" data-act="claimwin" hidden>⏱ 상대 응답 없음 · 승리 처리</button>';
@@ -4014,6 +4014,7 @@ const savedRoom = () => { try { return JSON.parse(localStorage.getItem('cc-onlin
 // 같은 계정이나 같은 브라우저로 두 기기(두 탭)에서 들어가도 백과 흑이 따로 잡힙니다.
 const newSeat = () => 's' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 const MQTT_SRC = 'https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js';
+const BUILD = '12.16-3'; // 올릴 때마다 바꿉니다: 온라인 창에 보여서 최신 파일인지 확인할 수 있어요
 const BROKERS = window.CC_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const topicOf = code => 'checkandcard/v1/room/' + code;
 
@@ -4109,10 +4110,10 @@ async function mqConnect() { return (await mqAll())[0]; }
 function mqRead(mq, code, ms) {
   const t = topicOf(code);
   return new Promise(res => {
-    const live = MQSUB_CB[t]; // 이미 이 방을 구독 중이면 그 구독은 살려 둡니다
-    const done = d => { clearTimeout(to); if (live) mq.handlers[t] = live; else { delete mq.handlers[t]; try { mq.client.unsubscribe(t); } catch (e) {} } res(d); };
+    // 찾는 도중에 이 방에 들어가 구독을 시작했을 수도 있으니, 끝나는 순간에 다시 확인해서 그 구독은 살려 둡니다.
+    const done = d => { clearTimeout(to); const live = MQSUB_CB[t]; if (live) mq.handlers[t] = live; else { delete mq.handlers[t]; try { mq.client.unsubscribe(t); } catch (e) {} } res(d); };
     const to = setTimeout(() => done(null), ms);
-    mq.handlers[t] = d => { if (live) live(d); done(d); };
+    mq.handlers[t] = d => { const live = MQSUB_CB[t]; if (live) live(d); done(d); };
     mq.client.subscribe(t, { qos: 1 });
   });
 }
@@ -4198,7 +4199,7 @@ function showOnline() {
     '<div class="topt"><span>한 수 제한 시간</span>' + TIME_OPTS.map(([v, l]) => '<button class="btn' + ((ui.timeOpt || 0) === v ? ' primary' : '') + '" data-act="topt" data-v="' + v + '">' + l + '</button>').join('') + '</div>' +
     '<div class="acts"><button class="btn' + (NET || (saved && saved.code) ? '' : ' primary') + '" data-act="netcreate">방 만들기</button></div>' +
     '<div class="field"><input id="joinCode" maxlength="4" placeholder="코드 4자리" autocomplete="off" aria-label="방 코드"><button class="btn" data-act="netjoin">참가하기</button></div>' + note;
-  ov.innerHTML = '<div class="sheet"><h2>🌐 온라인 대전</h2>' + body + '<p class="reason" id="netErr"></p><div class="acts"><button class="btn ghost" data-act="closeModal">닫기</button></div></div>';
+  ov.innerHTML = '<div class="sheet"><h2>🌐 온라인 대전</h2>' + body + '<p class="reason" id="netErr"></p><p class="ver" style="opacity:.6;font-size:12px;margin:4px 0 0">버전 ' + BUILD + (DB ? ' · claude.ai 저장소' : ' · 공개 중계 서버') + '</p><div class="acts"><button class="btn ghost" data-act="closeModal">닫기</button></div></div>';
   const inp = $('#joinCode');
   if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') netJoin(inp.value); });
 }

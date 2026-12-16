@@ -52,6 +52,7 @@ async function scenario(name, hostP, joinP, opt = {}) {
     // background/foreground (visibility) on joiner
     await J.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     r = await play(A, J, 2, 'after visibility'); if (r !== 'ok') throw new Error(r);
+    if (opt.noReload) { console.log('PASS', name.padEnd(36), res.join(', ')); await br.close(); return; }
     // reload joiner: saved room re-entry
     await J.reload(); await J.evaluate(() => { const o = spriteOf; window.spriteOf = function (t, w) { if (!SPRITES[t] && !ICONS[t] && t !== 'giant') console.log('BADSPR ' + t + ' ' + new Error().stack.split('\n').slice(2, 6).join(' | ')); return o(t, w); }; }); await J.evaluate(() => { const s = savedRoom(); if (s && s.code && !NET) netJoin(s.code, s.seat); });
     if (!(await wait(J, () => NET && NET.started, null, 15000))) throw new Error('rejoin after reload failed');
@@ -69,6 +70,10 @@ async function scenario(name, hostP, joinP, opt = {}) {
   await scenario('host A only, join A+B', [19001], [19001, 19002]);
   await scenario('host A+B, join B only', [19001, 19002], [19002]);
   await scenario('drop host connection mid-game', [19011, 19002], [19011, 19002], { midName: 'drop', mid: async () => { sa.drop(); await sleep(500); } });
+  // 참가자가 방을 빠른 서버 A에서 먼저 찾고, 느린 서버 B에서는 늦게 찾은 뒤 A로 가는 길이 끊기는 경우:
+  // B의 실시간 구독이 살아 있어야 합니다(예전에는 늦게 끝난 방 찾기가 B 구독을 지워 버렸음).
+  const ja = await B.lag(19021, 19001, 0), jb = await B.lag(19022, 19002, 400);
+  await scenario('join finds on A, A path dies, B must carry', [19001, 19002], [19021, 19022], { noReload: true, midName: 'cut A', mid: async (A, J) => { await sleep(2500); console.log('   J relays before cut', await J.evaluate(() => JSON.stringify(mqLive().map(m => [m.url.slice(-10), m.client.connected])))); ja.cut(); await sleep(300); } });
   console.log(fails ? fails + ' FAILED' : 'ALL PASS');
   process.exit(fails ? 1 : 0);
 })();

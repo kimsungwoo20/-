@@ -10,3 +10,14 @@ module.exports.slow = (port, target, delay) => {
   const s = net.createServer(c => { c.pause(); setTimeout(() => { const u = net.connect(target, '127.0.0.1', () => { c.pipe(u); u.pipe(c); c.resume(); }); socks.push(c, u); u.on('error', () => c.destroy()); c.on('error', () => u.destroy()); }, delay); });
   return new Promise(r => s.listen(port, () => r({ drop: () => socks.splice(0).forEach(x => x.destroy()), close: () => { socks.forEach(x => x.destroy()); s.close(); } })));
 };
+// proxy with per-chunk lag; .cut() drops current sockets and refuses new ones (that path goes dead)
+module.exports.lag = (port, target, delay) => {
+  const socks = []; let dead = false;
+  const s = net.createServer(c => {
+    if (dead) { c.destroy(); return; }
+    const u = net.connect(target, '127.0.0.1'); socks.push(c, u);
+    const pipe = (from, to) => from.on('data', d => setTimeout(() => { if (!to.destroyed) to.write(d); }, delay));
+    pipe(c, u); pipe(u, c); u.on('error', () => c.destroy()); c.on('error', () => u.destroy()); u.on('close', () => c.destroy()); c.on('close', () => u.destroy());
+  });
+  return new Promise(r => s.listen(port, () => r({ cut: () => { dead = true; socks.splice(0).forEach(x => x.destroy()); }, close: () => { dead = true; socks.forEach(x => x.destroy()); s.close(); } })));
+};
