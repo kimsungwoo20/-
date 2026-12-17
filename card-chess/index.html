@@ -267,6 +267,45 @@ input { font-size: 16px; }
 .fxo.label { flex-direction: column; gap: .6cqw; text-align: center; color: rgba(255,250,235,.85); font-family: var(--font-b); font-size: clamp(18px, 6cqw, 44px); line-height: 1.1; text-shadow: 3px 3px 0 rgba(10,8,6,.7); animation: label 1.6s steps(12) forwards; z-index: 30; }
 .fxo.label small { font-family: var(--font); font-size: clamp(11px, 2.6cqw, 18px); color: rgba(255,250,235,.7); }
 @keyframes label { 0% { opacity: 0; transform: translateY(6%); } 15% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6%); } }
+/* 연출 v2 */
+.fxo.ko { z-index: 21; animation: ko .62s cubic-bezier(.3,.6,.4,1) forwards; }
+@keyframes ko { 0% { transform: none; filter: none; } 3% { filter: brightness(3); } 14% { filter: brightness(3); } 30% { filter: none; opacity: 1; } 100% { transform: translate(var(--kx), var(--ky)) rotate(var(--kr)) scale(.6); opacity: 0; } }
+.fxo.hit { background: #fff; animation: hit .22s steps(2) forwards; }
+@keyframes hit { from { opacity: .85; } to { opacity: 0; } }
+.fxo.dust i { position: absolute; bottom: 8%; width: 22%; height: 16%; background: #e8dcc0; box-shadow: 0 0 0 2px rgba(43,29,14,.6); animation: dust .45s steps(4) forwards; }
+@keyframes dust { from { transform: translateX(0) scale(1); opacity: .9; } to { transform: translateX(var(--dx)) translateY(-40%) scale(.3); opacity: 0; } }
+.fxo.spawn i { position: absolute; width: 8%; height: 8%; background: #fff1a8; box-shadow: 0 0 0 2px var(--line); animation: twinkle .7s steps(5) forwards; }
+@keyframes twinkle { 0% { transform: scale(0); } 40% { transform: scale(1.6) rotate(45deg); } 100% { transform: scale(0) rotate(90deg); opacity: 0; } }
+.fxo.cast2 { z-index: 31; flex-direction: column; gap: 2cqw; }
+.fxo.cast2 .rays { position: absolute; inset: -20%; background: repeating-conic-gradient(from 0deg, var(--rc) 0 10deg, transparent 10deg 30deg); opacity: .0; animation: rays 1.9s linear forwards; -webkit-mask: radial-gradient(circle, #000 20%, transparent 62%); mask: radial-gradient(circle, #000 20%, transparent 62%); }
+@keyframes rays { 10% { opacity: .55; } 80% { opacity: .45; } to { opacity: 0; transform: rotate(60deg); } }
+.fxo.cast2 .card { position: relative; width: 34cqw; animation: cardin 1.9s cubic-bezier(.2,.9,.3,1.2) forwards; pointer-events: none; }
+@keyframes cardin { 0% { transform: translateY(60%) scale(.2) rotateY(180deg); opacity: 0; } 22% { transform: scale(1.15) rotateY(0); opacity: 1; } 32% { transform: scale(1); } 80% { transform: scale(1); opacity: 1; } 100% { transform: translateY(-30%) scale(.7); opacity: 0; } }
+.fxo.cast2 .cname { position: relative; font-family: var(--font-b); font-size: clamp(18px, 6.5cqw, 46px); color: #fff; text-shadow: 3px 3px 0 var(--line), -2px -2px 0 var(--line), 0 0 12px var(--rc); padding: .4cqw 4cqw; background: rgba(20,14,8,.75); box-shadow: 0 0 0 3px var(--rc); animation: cname 1.9s steps(14) forwards; }
+@keyframes cname { 0%, 15% { clip-path: inset(0 100% 0 0); } 30% { clip-path: inset(0 0 0 0); } 80% { opacity: 1; } 100% { opacity: 0; } }
+.fxo.bigflash { z-index: 30; background: var(--fc, #fff); animation: flash .5s steps(4) forwards; }
+.fxo.checkfx { z-index: 25; box-shadow: inset 0 0 0 max(6px, 1.4cqw) #ff3b30, inset 0 0 6cqw rgba(255,40,30,.5); animation: chk .9s steps(6) forwards; }
+@keyframes chk { 0%, 40% { opacity: 1; } 20%, 60% { opacity: .3; } 100% { opacity: 0; } }
+.fxo.stamp { z-index: 30; font-family: var(--font-b); font-size: clamp(22px, 10cqw, 70px); color: #ff3b30; text-shadow: 4px 4px 0 var(--line), -2px -2px 0 #fff; animation: stamp 1s steps(8) forwards; }
+@keyframes stamp { 0% { transform: scale(2.6) rotate(-8deg); opacity: 0; } 20% { transform: scale(.9) rotate(-8deg); opacity: 1; } 30% { transform: scale(1) rotate(-8deg); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(1) rotate(-8deg) translateY(-10%); } }
+.fxo.confetti i { position: absolute; top: -4%; width: 2cqw; height: 2.6cqw; background: var(--c); box-shadow: 0 0 0 2px var(--line); animation: conf var(--t) steps(14) forwards; animation-delay: var(--d); opacity: 0; }
+@keyframes conf { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 1; transform: translate(var(--dx), 110cqw) rotate(var(--r)); } }
+.fxo.muzzle { z-index: 26; }
+.fxo.muzzle::before { content: ""; position: absolute; inset: 25%; background: #fff7c4; box-shadow: 0 0 0 max(4px, .9cqw) #ffb02e; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: boom .35s steps(3) forwards; }
+/* 저격 조준경 */
+.scope { position: absolute; inset: 0; z-index: 40; cursor: none; touch-action: none; overflow: hidden; }
+.scope .mask { position: absolute; inset: 0; background: radial-gradient(circle at var(--x) var(--y), transparent 0 calc(var(--rad) - 2px), #000 calc(var(--rad) - 2px) calc(var(--rad) + 4px), rgba(8,6,4,.86) calc(var(--rad) + 4px)); }
+.scope .xh { position: absolute; left: var(--x); top: var(--y); width: 0; height: 0; }
+.scope .xh i { position: absolute; background: #ff3b30; box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
+.scope .xh .h { left: calc(var(--rad) * -1); width: calc(var(--rad) * 2); top: -1px; height: 3px; }
+.scope .xh .v { top: calc(var(--rad) * -1); height: calc(var(--rad) * 2); left: -1px; width: 3px; }
+.scope .xh .d { left: -4px; top: -4px; width: 8px; height: 8px; background: #fff; }
+.scope .xh .t { left: calc(var(--rad) * -.5); width: calc(var(--rad)); top: calc(var(--rad) * .35); height: 2px; background: #ffd23f; }
+.scope .bar { position: absolute; left: 6%; right: 6%; bottom: 3%; height: 3cqw; background: #1a1220; box-shadow: 0 0 0 3px #f1e6cf; }
+.scope .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--p); background: #ffd23f; }
+.scope .bar.hurry i { background: #ff3b30; }
+.scope .hint { position: absolute; left: 0; right: 0; top: 3%; text-align: center; color: #f1e6cf; font-family: var(--font-b); font-size: clamp(12px, 3.6cqw, 22px); text-shadow: 2px 2px 0 #000; }
+.scope .wind { position: absolute; right: 4%; top: 9%; color: #9fe3ff; font-family: var(--font-b); font-size: clamp(11px, 3cqw, 18px); text-shadow: 2px 2px 0 #000; }
 /* 슬롯머신: 도트 오락실 기계 */
 .slot-sheet { position: relative; width: min(100%, 440px); padding: 14px; background: transparent; border: 0; box-shadow: none; animation: pop .25s steps(3); }
 .slotm { --px: 4px; position: relative; display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 0; background: #b8322a; box-shadow: inset 4px 4px 0 #e0564a, inset -4px -4px 0 #7a1c18, 0 0 0 4px var(--line), 8px 8px 0 4px rgba(0,0,0,.45); clip-path: polygon(0 8px, 8px 8px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 8px), 0 calc(100% - 8px)); margin-right: 34px; }
@@ -773,7 +812,23 @@ function maskRows(def, second) {
   if (b && b.shiftX) m = m.map(r => '.' + r.slice(0, 13));
   return [E14].concat(m, BASE2, [E14]).map(r => '.' + r + '.');
 }
-function shadeRows(rows, owner) {
+// 흑백과 상관없이 자기 색만 쓰던 특수 말: 몸통 색을 팀 쪽으로 물들입니다(백은 밝게, 흑은 어둡게).
+const TINT_SKIP = new Set(['#', '-', 'o', 'W', 'w', 'h', 'v', 'K', 'X', 'E', 'F', 'B']);
+function tintSet(def) {
+  if (def._tint !== undefined) return def._tint;
+  const cnt = {}; let tot = 0;
+  for (const r of def.m) for (const ch of r) if (ch !== '.') { cnt[ch] = (cnt[ch] || 0) + 1; tot++; }
+  const team = ((cnt['#'] || 0) + (cnt['-'] || 0)) / (tot || 1);
+  def._tint = team >= 0.55 ? null : new Set(Object.keys(cnt).filter(ch => !TINT_SKIP.has(ch) && cnt[ch] / tot >= 0.1));
+  if (def._tint && !def._tint.size) def._tint = null;
+  return def._tint;
+}
+function mixHex(a, b, k) {
+  const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b);
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join('');
+}
+const TEAM_TINT = { w: ['#f4f6fa', 0.22], b: ['#262838', 0.52] };
+function shadeRows(rows, owner, tint) {
   const H = rows.length, Wd = rows[0].length;
   const key = (x, y) => (y < 0 || y >= H || x < 0 || x >= Wd ? '.' : rows[y][x] === '-' ? '#' : rows[y][x]);
   const out = Array.from({ length: H }, () => Array(Wd).fill(null));
@@ -797,7 +852,7 @@ function shadeRows(rows, owner) {
         if (key(px, y - 1) !== k && t === 1 && i <= n / 2) t = 0;
         if (key(px, y + 1) !== k && t < 2 && n >= 2 && i > 0) t = 2;
         if (ch === '-') t = 3;
-        out[y][px] = ramp[t];
+        out[y][px] = tint && TEAM_TINT[owner] && tint.has(ch) ? mixHex(ramp[t], TEAM_TINT[owner][0], TEAM_TINT[owner][1]) : ramp[t];
       }
       x = e + 1;
     }
@@ -917,8 +972,9 @@ function spriteOf(type, owner) {
       if (def.m2) frames.push(paint(def.m2));
       SPRITE_CACHE[key] = { url: paintColors(frames), n: frames.length, h: 24 };
     } else if (def && def.m) {
-      const frames = [shadeRows(maskRows(def, false), owner)];
-      if (def.b) frames.push(shadeRows(maskRows(def, true), owner));
+      const tn = tintSet(def);
+      const frames = [shadeRows(maskRows(def, false), owner, tn)];
+      if (def.b) frames.push(shadeRows(maskRows(def, true), owner, tn));
       SPRITE_CACHE[key] = { url: paintColors(frames), n: frames.length, h: 24 }; // 32×48 고해상도도 비율은 16:24 그대로
     } else {
       const frames = def ? spriteFrames(def) : [ICONS[type]];
@@ -2549,10 +2605,16 @@ const CARDS = {
   hawk: Object.assign({ name: '매', icon: '🦅', tier: 2, kind: '승급', unit: 'hawk',
     text: '내 나이트가 매가 됩니다. 8방향으로 1칸 걷거나, 8방향으로 정확히 3칸 떨어진 칸에 날아 내려앉아요(사이의 말은 무시). 내려앉은 칸의 상대 말은 잡혀요.' },
     upgrade('N', 'hawk', '매로 만들 내 나이트를 고르세요')),
-  snipe: { name: '저격', icon: '🎯', tier: 2, kind: '전술',
-    text: '아무도 지켜 주지 않는 상대 말(킹 제외) 하나를 저격해 1 피해를 줍니다. 그 칸을 노리는 같은 편 말이 하나라도 있으면 저격할 수 없어요.',
-    steps: [{ prompt: '저격할 외톨이 상대 말을 고르세요', ok: (st, p, s, me) => lonely(st, s, me) }],
-    apply(st, p, me) { const s0 = p[0], q = pieceAt(st, s0), dead = damage(st, s0[0], s0[1], me); fx(st, 'boom', s0); ev(st, '🎯 탕! 외톨이 ' + UNITS[realType(q)].name + (dead ? '이(가) 쓰러졌어요' : '이(가) 맞았어요')); }, fxT: 'none' },
+  snipe: { name: '저격', icon: '🎯', tier: 2, kind: '전술', aim: true,
+    text: '조준경이 뜹니다. 조준점은 얼음판처럼 미끄러지고 바람에 흔들려요. 4초 타이머가 다 닳는 순간, 조준점 아래 칸에 자동으로 발사! 맞은 말은 1 피해예요. 내 말도 맞고, 킹은 총알을 튕겨 내요.',
+    steps: [{ prompt: '조준 중…', ok: () => true }],
+    apply(st, p, me) {
+      const s0 = giantAnchor(st, p[0]), q = pieceAt(st, s0); fx(st, 'shot', p[0]);
+      if (!q) { ev(st, '🎯 탕! …빗나갔어요'); return; }
+      if (q.type === 'K') { ev(st, '🎯 탕! 킹이 총알을 튕겨 냈어요'); return; }
+      const nm = UNITS[realType(q)].name, mine = q.color === me, dead = damage(st, s0[0], s0[1], me);
+      ev(st, '🎯 탕! ' + (mine ? '앗, 내 ' : '') + nm + (dead ? '이(가) 쓰러졌어요' : '이(가) 맞았어요'));
+    }, fxT: 'none' },
   archer: Object.assign({ name: '궁수', icon: '🏹', tier: 2, kind: '승급', unit: 'archer',
     text: '내 폰 하나가 활 든 궁수가 됩니다. 상하좌우 3칸 안의 첫 상대 말을 제자리에서 쏴서 잡고, 반동으로 한 칸 뒤로 밀려납니다.' },
     upgrade('P', 'archer', '궁수로 만들 내 폰을 고르세요')),
@@ -3393,25 +3455,78 @@ function playFx() {
       case 'meteor': fxEl('met', sqArea(s, 1), spriteSpan('meteor', 'w'), 460); setTimeout(() => { fxEl('boom', sqArea(s, 1.6), '', 650); shake(); SFX.play('boom'); }, 420); break;
       case 'dice': fxEl('dice', s ? sqArea(s, 1) : { x: 0, y: 0, w: boardEl.clientWidth, h: boardEl.clientWidth }, '🎲' + f.n, 1150, s ? 'font-size:6cqw' : ''); break;
       case 'chicken': break;
+      case 'check': { const w = boardEl.clientWidth; fxEl('checkfx', { x: 0, y: 0, w, h: w }, '', 950); fxEl('stamp', { x: 0, y: w * 0.35, w, h: w * 0.3 }, '체크!', 1050); break; }
+      case 'win': { const w = boardEl.clientWidth, cs = ['#ffd23f', '#ff6a3d', '#4f8de8', '#6cc04a', '#ffffff', '#ff8fa8']; let h = '';
+        for (let k = 0; k < 46; k++) h += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;--c:' + cs[k % cs.length] + ';--t:' + (1.4 + Math.random()).toFixed(2) + 's;--d:' + (Math.random() * .6).toFixed(2) + 's;--dx:' + ((Math.random() - .5) * 30).toFixed(1) + 'cqw;--r:' + ((Math.random() - .5) * 900).toFixed(0) + 'deg"></i>';
+        fxEl('confetti', { x: 0, y: 0, w, h: w }, h, 2800); fxEl('bigflash', { x: 0, y: 0, w, h: w }, '', 500, '--fc:rgba(255,241,168,.5)'); break; }
+      case 'shot': fxEl('muzzle', sqArea(s, 1.2), '', 400); setTimeout(() => { fxEl('hit', sqArea(s, 1), '', 260); sparks(s, '#ffe29a', 8); shake(); }, 60); break;
       case 'cast': if (!f.secret || f.by === viewer()) showCast(f.id); break;
     }
   }
   // 효과음은 종류별로 한 번만
-  const order = ['win', 'boom', 'fire', 'stomp', 'capture', 'move', 'shoot', 'bite', 'meteor', 'hatch', 'slip', 'portal', 'freeze', 'magic', 'curse', 'vortex', 'crumble', 'rewind', 'summon', 'spark', 'split', 'dice', 'horn', 'chicken', 'check'];
+  const order = ['win', 'shot', 'boom', 'fire', 'stomp', 'capture', 'move', 'shoot', 'bite', 'meteor', 'hatch', 'slip', 'portal', 'freeze', 'magic', 'curse', 'vortex', 'crumble', 'rewind', 'summon', 'spark', 'split', 'dice', 'horn', 'chicken', 'check'];
   let delay = 0;
   for (const n of order) if (sounds.has(n)) {
-    const name = n === 'arrow' ? 'shoot' : n === 'vortex' ? 'portal' : n === 'crumble' ? 'stomp' : n === 'fire' ? 'boom' : n === 'split' || n === 'spark' ? 'magic' : n === 'slash' ? 'capture' : n;
+    const name = n === 'arrow' || n === 'shot' ? 'shoot' : n === 'vortex' ? 'portal' : n === 'crumble' ? 'stomp' : n === 'fire' ? 'boom' : n === 'split' || n === 'spark' ? 'magic' : n === 'slash' ? 'capture' : n;
     setTimeout(() => SFX.play(name), delay); delay += 60;
   }
   if (sounds.has('arrow')) SFX.play('shoot');
   if (sounds.has('slash')) SFX.play('capture');
 }
+/* 저격 조준경: 미끄러지는 조준점, 바람, 4초 뒤 자동 발사 */
+let SCOPE = null;
+function startScope(idx) {
+  if (SCOPE) return;
+  const W = boardEl.clientWidth, z = W / 8, me = G.turn, rad = z * 0.9;
+  ui.cardView = null; ui.sel = null; ui.card = null; render();
+  const ov = document.createElement('div'); ov.className = 'scope';
+  ov.innerHTML = '<div class="mask"></div><div class="xh"><i class="h"></i><i class="v"></i><i class="t"></i><i class="d"></i></div><div class="hint">🎯 조준! 시간이 다 되면 발사돼요</div><div class="wind"></div><div class="bar"><i></i></div>';
+  boardEl.appendChild(ov);
+  const S = SCOPE = { x: W * (0.2 + Math.random() * 0.6), y: W * (0.2 + Math.random() * 0.6), vx: 0, vy: 0, tx: null, ty: null, t0: performance.now(), last: performance.now(), dur: 4000, ph: Math.random() * 99, tick: 3 };
+  const toBoard = e => { const b = boardEl.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * W, (e.clientY - b.top) / b.height * W]; };
+  ov.addEventListener('pointermove', e => { [S.tx, S.ty] = toBoard(e); });
+  ov.addEventListener('pointerdown', e => { [S.tx, S.ty] = toBoard(e); e.preventDefault(); });
+  const key = e => { const d = z * 0.6, m = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key]; if (!m) return; e.preventDefault(); S.tx = (S.tx ?? S.x) + m[0]; S.ty = (S.ty ?? S.y) + m[1]; };
+  document.addEventListener('keydown', key);
+  SFX.play('magic');
+  const step = now => {
+    if (SCOPE !== S) return;
+    const dt = Math.min(0.05, (now - S.last) / 1000); S.last = now;
+    const t = (now - S.t0) / 1000, el = now - S.t0;
+    // 바람: 느리게 바뀌는 세기 + 갑작스러운 돌풍
+    const wx = Math.sin(t * 0.9 + S.ph) * 1.1 + Math.sin(t * 2.3 + S.ph * 2) * 0.7 + (Math.sin(t * 5.1 + S.ph) > 0.93 ? 3 : 0);
+    const wy = Math.cos(t * 1.1 + S.ph * 3) * 0.9 + Math.sin(t * 3.7 + S.ph) * 0.5;
+    const K = 7, damp = Math.exp(-0.35 * dt); // 약한 끌림 + 거의 없는 마찰 = 얼음판
+    const ax = (S.tx == null ? 0 : (S.tx - S.x) * K) + wx * W * 0.42, ay = (S.ty == null ? 0 : (S.ty - S.y) * K) + wy * W * 0.42;
+    S.vx = (S.vx + ax * dt) * damp; S.vy = (S.vy + ay * dt) * damp;
+    const vmax = W * 1.6, sp = Math.hypot(S.vx, S.vy); if (sp > vmax) { S.vx *= vmax / sp; S.vy *= vmax / sp; }
+    S.x += S.vx * dt; S.y += S.vy * dt;
+    if (S.x < 2) { S.x = 2; S.vx = Math.abs(S.vx) * 0.6; } if (S.x > W - 2) { S.x = W - 2; S.vx = -Math.abs(S.vx) * 0.6; }
+    if (S.y < 2) { S.y = 2; S.vy = Math.abs(S.vy) * 0.6; } if (S.y > W - 2) { S.y = W - 2; S.vy = -Math.abs(S.vy) * 0.6; }
+    const left = Math.max(0, S.dur - el);
+    ov.style.cssText = '--x:' + S.x.toFixed(1) + 'px;--y:' + S.y.toFixed(1) + 'px;--rad:' + rad + 'px;--p:' + (left / S.dur * 100).toFixed(1) + '%';
+    ov.querySelector('.bar').classList.toggle('hurry', left < 1200);
+    ov.querySelector('.wind').textContent = '바람 ' + (wx > 0.3 ? '→' : wx < -0.3 ? '←' : '·') + (wy > 0.3 ? '↓' : wy < -0.3 ? '↑' : '') + ' ' + Math.round(Math.hypot(wx, wy) * 3);
+    const sec = Math.ceil(left / 1000); if (sec < S.tick && sec > 0) { S.tick = sec; SFX.play('move'); }
+    if (left > 0) { requestAnimationFrame(step); return; }
+    // 발사
+    SCOPE = null; document.removeEventListener('keydown', key);
+    const j = Math.max(0, Math.min(7, Math.floor(S.x / z))), i = Math.max(0, Math.min(7, Math.floor(S.y / z)));
+    const sq = flipped() ? [7 - i, 7 - j] : [i, j];
+    ov.remove();
+    if (G.turn === me && !G.over) useCard(idx, [sq]);
+    render();
+  };
+  requestAnimationFrame(step);
+}
 function showCast(id) {
   const c = CARDS[id];
   SFX.play('card');
   if (reducedMotion()) return;
-  const w = boardEl.clientWidth;
-  fxEl('label', { x: 0, y: w * 0.3, w, h: w * 0.4 }, c.name + '<small>' + c.kind + ' 카드</small>', 1700);
+  const w = boardEl.clientWidth, rc = ['#c9c2d4', '#c9c2d4', '#4f8de8', '#ff6a3d', '#ffd23f'][c.tier] || '#c9c2d4';
+  if (c.tier >= 4) { fxEl('bigflash', { x: 0, y: 0, w, h: w }, '', 500, '--fc:rgba(255,226,120,.55)'); shake(); }
+  else if (c.tier === 3) fxEl('bigflash', { x: 0, y: 0, w, h: w }, '', 400, '--fc:rgba(255,120,70,.3)');
+  fxEl('cast2', { x: 0, y: 0, w, h: w }, (c.tier >= 3 ? '<span class="rays"></span>' : '') + cardFace(id, false) + '<span class="cname">' + c.name + '</span>', 1950, '--rc:' + rc);
 }
 
 /* ---- 카드 모양 ---- */
@@ -3513,20 +3628,37 @@ function renderBoard() {
   const animate = lastOrient === orient && lastMask === mask && !reducedMotion() && Object.keys(old).length > 0;
   lastOrient = orient; lastMask = mask;
   if (!animate) return;
-  const seen = new Set();
+  const seen = new Set(), moved = [];
   boardEl.querySelectorAll('.pc[data-id]').forEach(e => {
     const id = e.dataset.id, o = old[id]; seen.add(id);
-    if (!o) { e.animate([{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1.18)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' }); return; }
+    if (!o) { const n = e.getBoundingClientRect(); let sp = ''; for (let k = 0; k < 5; k++) sp += '<i style="left:' + (15 + Math.random() * 70) + '%;top:' + (10 + Math.random() * 70) + '%;animation-delay:' + (k * 60) + 'ms"></i>';
+      fxEl('spawn', { x: n.left - boardRect.left, y: n.top - boardRect.top, w: n.width, h: n.height }, sp, 800);
+      e.animate([{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1.18)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' }); return; }
     const n = e.getBoundingClientRect(), dx = o.rect.left - n.left, dy = o.rect.top - n.top;
     if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
       e.style.zIndex = 9;
-      const a = e.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }], { duration: Math.min(560, 220 + Math.hypot(dx, dy) * 0.6), easing: 'cubic-bezier(.25,.8,.25,1)' });
+      const dist = Math.hypot(dx, dy), hop = Math.min(0.45, 0.12 + dist / boardEl.clientWidth * 0.5) * (e.offsetHeight || 40), dur = Math.min(600, 260 + dist * 0.6);
+      const a = e.animate([
+        { transform: 'translate(' + dx + 'px,' + dy + 'px)' },
+        { transform: 'translate(' + dx * 0.5 + 'px,' + (dy * 0.5 - hop) + 'px) scale(1.06)', offset: 0.5 },
+        { transform: 'translate(0,0) scale(1.12,.86)', offset: 0.86 },
+        { transform: 'none' }], { duration: dur, easing: 'cubic-bezier(.3,.7,.4,1)' });
       a.onfinish = () => { e.style.zIndex = ''; };
+      const nb = { x: n.left - boardRect.left, y: n.top - boardRect.top, w: n.width, h: n.height };
+      setTimeout(() => fxEl('dust', nb, '<i style="left:10%;--dx:-60%"></i><i style="right:10%;--dx:60%"></i>', 500), dur * 0.82);
+      moved.push({ from: o.rect, to: n });
     }
   });
   for (const id in old) if (!seen.has(id)) {
-    const o = old[id];
-    fxEl('ghost', { x: o.rect.left - boardRect.left, y: o.rect.top - boardRect.top, w: o.rect.width, h: o.rect.height }, o.html, 550);
+    const o = old[id], box = { x: o.rect.left - boardRect.left, y: o.rect.top - boardRect.top, w: o.rect.width, h: o.rect.height };
+    // 잡은 말이 날아온 방향으로 튕겨 나갑니다
+    const hitBy = moved.find(m => Math.abs(m.to.left - o.rect.left) < o.rect.width * 0.6 && Math.abs(m.to.top - o.rect.top) < o.rect.height * 0.6);
+    let vx = 0, vy = -1;
+    if (hitBy) { vx = hitBy.to.left - hitBy.from.left; vy = hitBy.to.top - hitBy.from.top; const l = Math.hypot(vx, vy) || 1; vx /= l; vy /= l; }
+    const delay = hitBy ? Math.min(520, 230 + Math.hypot(hitBy.to.left - hitBy.from.left, hitBy.to.top - hitBy.from.top) * 0.5) : 0;
+    const k = fxEl('ko', box, o.html, 650 + delay, '--kx:' + (vx * 1.6 * box.w).toFixed(0) + 'px;--ky:' + (vy * 1.6 * box.w - box.w * 0.6).toFixed(0) + 'px;--kr:' + (vx >= 0 ? 200 : -200) + 'deg;animation-delay:' + delay + 'ms');
+    k.style.animationFillMode = 'both';
+    setTimeout(() => { fxEl('hit', box, '', 260); }, delay);
   }
 }
 function barHTML(col) {
@@ -3787,6 +3919,7 @@ $('#cardAction').addEventListener('click', e => {
   const me = G.turn;
   if (e.target.id === 'btnUseCard') {
     const c = CARDS[G.hands[me][ui.cardView]];
+    if (c.aim) { startScope(ui.cardView); return; }
     if (!c.steps.length) { if (useCard(ui.cardView, [])) ui.cardView = null; render(); }
     else { ui.card = { idx: ui.cardView, picks: [] }; ui.sel = null; render(); }
   } else if (e.target.id === 'btnCancelCard') { ui.card = null; render(); }
@@ -4025,7 +4158,7 @@ const savedRoom = () => { try { return JSON.parse(localStorage.getItem('cc-onlin
 // 같은 계정이나 같은 브라우저로 두 기기(두 탭)에서 들어가도 백과 흑이 따로 잡힙니다.
 const newSeat = () => 's' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 const MQTT_SRC = 'https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js';
-const BUILD = '12.16-6'; // 올릴 때마다 바꿉니다: 온라인 창에 보여서 최신 파일인지 확인할 수 있어요
+const BUILD = '12.16-7'; // 올릴 때마다 바꿉니다: 온라인 창에 보여서 최신 파일인지 확인할 수 있어요
 const BROKERS = window.CC_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const topicOf = code => 'checkandcard/v1/room/' + code;
 

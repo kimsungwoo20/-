@@ -34,9 +34,14 @@ const { chromium } = require('playwright');
     out.giant = { okG, hp: g && g.hp, side: LEGAL.filter(m => m.kind === 'big').map(m => sqName(m.click)), pawnsLeft: allSquares(s => isOwn(G, s, 'w', ['P'])).length };
     // 아마겟돈: 한 번에 6개, 모두 5번
     newGame(); G.ply = 40; CARDS.armageddon.apply(G, [], 'w'); out.armFirst = G.meteors.length; out.armLeft = G.armageddon.left;
+    // 저격: 조준형, 내 말도 맞고, 킹은 튕겨 냄, 빈칸은 빗나감
+    newGame(); clear(); G.board[4][4] = mk(G, 'w', 'P'); CARDS.snipe.apply(G, [[4, 4]], 'w'); out.snipeOwnHit = !pieceAt(G, [4, 4]);
+    CARDS.snipe.apply(G, [[0, 4]], 'w'); out.snipeKingSafe = !!pieceAt(G, [0, 4]); CARDS.snipe.apply(G, [[3, 3]], 'w'); out.snipeAim = !!CARDS.snipe.aim;
+    // 팀 색: 흑 슬라임은 백 슬라임과 다른 색
+    out.teamTint = spriteOf('slime', 'w').url !== spriteOf('slime', 'b').url;
     return out;
   });
   console.log(JSON.stringify(r, null, 1)); console.log(errs.slice(0, 3));
-  const ok = r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giant.hp === 5 && r.giant.pawnsLeft === 6 && r.armFirst === 6 && r.armLeft === 4 && !errs.length;
+  const ok = r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giant.hp === 5 && r.giant.pawnsLeft === 6 && r.armFirst === 6 && r.armLeft === 4 && !errs.length;
   console.log(ok ? '카드 조정 확인 통과' : '카드 조정 확인 실패'); await b.close(); process.exit(ok ? 0 : 1);
 })();
