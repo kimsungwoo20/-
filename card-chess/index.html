@@ -128,6 +128,7 @@ input { font-size: 16px; }
 .pc.dive .spr { opacity: .5; filter: saturate(.5) brightness(1.2) drop-shadow(0 0 3px #4f8de8); }
 .pc.phoenix .spr { filter: drop-shadow(0 0 2px #ffd23f) drop-shadow(0 0 6px #ff8a2e); animation: spr .9s steps(1, end) infinite, blaze 1.2s ease-in-out infinite alternate; }
 @keyframes blaze { from { filter: drop-shadow(0 0 2px #ffd23f) drop-shadow(0 0 4px #ff8a2e); } to { filter: drop-shadow(0 0 3px #ffd23f) drop-shadow(0 0 10px #ff5a1e); } }
+.pc.titan .spr { transform: scale(1.28) translateY(-6%); filter: drop-shadow(0 0 2px #ffd23f) drop-shadow(0 0 6px #ff9a2e); }
 .pc.tyrant .spr { filter: drop-shadow(0 0 2px #ff3b30) drop-shadow(0 0 5px #ff3b30) sepia(.35) saturate(2) hue-rotate(-20deg); }
 .pc.frozen .spr { filter: grayscale(.8) brightness(1.2) sepia(.3) hue-rotate(170deg); animation-play-state: paused; }
 .pc.shadow .spr { opacity: .55; animation: spr .9s steps(1, end) infinite, flicker 1.6s steps(2) infinite; }
@@ -739,6 +740,8 @@ const ICONS = {
   swirl: ['................', '.....cccccc.....', '...ccuuuuuucc...', '..cuu......uuc..', '.cu...cccc...uc.', '.cu..cuuuuc..u..', 'cu..cu....uc....', 'cu..cu..cc.uc...', 'cu..cu..uc.uc...', 'cu...uc...cu..uc', '.u....uccuu..uc.', '.cu.........uc..', '..cuu.....uuc...', '...ccuuuuuc.....', '.....cccc.......', '................'],
   whale: ['................', '................', '.......x..x.....', '........xx......', '................', '....uuuuuuu.....', '..uuuuuuuuuuu..u', '.uuxouuuuuuuuuuu', '.uuuuuuuuuuuuuu.', '.uccccccccuuuu..', '..ccccccccccu...', '...cccccccc.....', '..c.c.c.c.c.c...', '.cucucucucucucu.', 'uuuuuuuuuuuuuuuu', '................'],
   lamp: ["................", "........cc......", ".......c..c.....", "........cc......", ".........c......", "........c.......", ".......yy.......", "......yyyy......", "y....yyyyyy.....", "yy.yyyyyyyyyyy..", ".yyyyyyyyyyy.yy.", "..yYYYYYYYYy..y.", "...yyyyyyyy.yy..", ".....YYYY.......", "....yyyyyy......", "................"],
+  revolver: ["................", "................", "................", "..oooooooooooo..", ".osssssssssssxo.", ".oSSSSoooooooo..", ".oSooSo.........", ".osxoso.........", ".oSooSo.........", ".oSSSSo.........", "..oonnno........", "....onno........", "....onNno.......", ".....oNNo.......", "......oo........", "................"],
+  titan: ["................", "..y..........y..", ".yxy...oo...yxy.", "..y...oyyo...y..", "......oyyo......", ".....oyyyyo.....", "..oooxxxxxxooo..", ".oxxxxxXXxxxxxo.", ".oxXoxxxxxxoXxo.", "..oo.oxxxxo.oo..", ".....oxxxxo.....", ".....oxXXxo.....", "....oxxxxxxo....", "...oxxXXXXxxo...", "...oooooooooo...", "................"],
   scope: ["................", "......oooo......", "....oorrrroo....", "...orr.oo.rro...", "..or...oo...ro..", "..or...oo...ro..", ".or....oo....ro.", ".ooooo.rr.ooooo.", ".ooooo.rr.ooooo.", ".or....oo....ro.", "..or...oo...ro..", "..or...oo...ro..", "...orr.oo.rro...", "....oorrrroo....", "......oooo......", "................"],
   hill: ["................", "........r.......", "........rr......", "........rrr.....", "........o.......", "........o.......", ".......ggg......", "......ggggg.....", ".....gGgggGg....", "....ggggGggggg..", "...gGgggggggGgg.", "..gggggGggggggg.", "..nnnnnnnnnnnnn.", "..NNNNNNNNNNNNN.", "................", "................"],
   strike: ["................", "..r...r..r...r..", "...r.r....r.r...", "....r......r....", "...r.r....r.r...", "..r...r..r...r..", "................", "................", "......xxxx......", ".....xXxxXx.....", "....xxXxxXxx....", "....xxXxxXxx....", "....xxXxxXxx....", ".....xXxxXx.....", "......xxxx......", "................"],
@@ -1123,6 +1126,8 @@ function unlink(st, q) { if (!q.link) return; const at = findPiece(st, q.link); 
 function conscriptSpots(st, me) { const r = me === W ? 6 : 1; return [3, 4, 2, 5, 1, 6, 0, 7].map(c => [r, c]).filter(([a, b]) => !st.board[a][b]); }
 function treasureSpots(st) { return allSquares(s => s[0] >= 2 && s[0] <= 5 && !st.board[s[0]][s[1]] && !st.tiles[s[0]][s[1]].treasure); }
 // 판의 절정: 15수(양쪽 합 30수) 이후이거나, 판 위의 말이 20개 이하
+function kingsOnly(st) { let n = 0; eachPiece(st, q => { if (q.color !== NEU && q.type !== 'K') n++; }); return n === 0 && !!kingPos(st, W) && !!kingPos(st, BL); }
+function finaleOk(st) { return !kingsOnly(st) ? '왕 둘만 남은 마지막 전장에서만 쓸 수 있어요' : st.roulette ? '이미 룰렛이 돌고 있어요' : st.titan ? '이미 거인들의 전쟁이 시작됐어요' : true; }
 function climax(st) { let n = 0; eachPiece(st, q => { if (q.color !== NEU && q.type !== 'gpart' && q.type !== 'spart') n++; }); return st.ply >= 30 || n <= 20; }
 function armWave(st) { // 판 전체에서 무작위 6칸(이미 예고된 칸 제외)에 다음 턴 끝에 떨어질 운석을 예고
   const cands = shuffle(allSquares(s => !st.meteors.some(m => m.r === s[0] && m.c === s[1])));
@@ -1988,7 +1993,8 @@ function genRaw(st, r, c, attack) {
   if (t === 'fox') t = 'PNBRQ'.includes(p.as) ? p.as : 'N'; // 구미호: 뒤집어쓴 가죽과 똑같이 움직임(움직임만 봐서는 절대 못 알아봄)
   if (t === 'mirror') t = ({ Q: 'Q', R: 'R', B: 'B', N: 'N', P: 'mP', K: 'K' })[st.lastMoved[opp(col)]] || 'K1';
   switch (t) {
-    case 'K': if (p.tyrant) { slide(D8); steps(KN); if (!attack) for (const [dr, dc] of D8) { const q = at(st, r + dr, c + dc); if (q && q.color === col && q.type !== 'wall' && !q.shadow) add(r + dr, c + dc, { caps: [[r + dr, c + dc]], devour: true }); } } else { steps(D8); if (!attack) castles(st, r, c, add); }
+    case 'K': if (p.titan) { steps(D8); for (const [dr, dc] of D8) step(r + 2 * dr, c + 2 * dc, 'both'); break; }
+      if (p.tyrant) { slide(D8); steps(KN); if (!attack) for (const [dr, dc] of D8) { const q = at(st, r + dr, c + dc); if (q && q.color === col && q.type !== 'wall' && !q.shadow) add(r + dr, c + dc, { caps: [[r + dr, c + dc]], devour: true }); } } else { steps(D8); if (!attack) castles(st, r, c, add); }
       if (!attack && st.kingDash && st.kingDash.col === col && st.kingDash.ply === st.ply) for (const [dr, dc] of D8) { if (inB(r + 2 * dr, c + 2 * dc) && !st.board[r + dr][c + dc] && !st.board[r + 2 * dr][c + 2 * dc]) add(r + 2 * dr, c + 2 * dc, { dash: true }); }
       break;
     case 'K1': steps(D8); break;
@@ -2211,7 +2217,7 @@ function isAttacked(st, r, c, by) {
   if (placed) st.board[r][c] = null;
   return hit;
 }
-function inCheck(st, col) { const k = kingPos(st, col); return k ? isAttacked(st, k[0], k[1], opp(col)) : false; }
+function inCheck(st, col) { const k = kingPos(st, col); if (k && pieceAt(st, k).titan) return false; return k ? isAttacked(st, k[0], k[1], opp(col)) : false; }
 
 function pieceLocked(st, p) {
   if (p.frozen && st.ply <= p.frozen) return true;
@@ -2219,7 +2225,7 @@ function pieceLocked(st, p) {
   return !!(b && st.ply <= b.until && b.type === p.type);
 }
 function legalMoves(st, col, ignoreLocks, first) {
-  const res = [], kp = kingPos(st, col), tyrantKing = !!(kp && pieceAt(st, kp).tyrant);
+  const res = [], kp = kingPos(st, col), tyrantKing = !!(kp && (pieceAt(st, kp).tyrant || pieceAt(st, kp).titan));
   for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
     const q = st.board[i][j];
     if (q && q.type === 'fox' && q.color !== col && !q.revealed && q.skinCol === col && 'PNBRQ'.includes(q.as)) { // 내 편처럼 보이는 배신자: 움직이려 하면 정체가 드러나고 턴이 끝남
@@ -2230,7 +2236,7 @@ function legalMoves(st, col, ignoreLocks, first) {
     if (!q || q.color !== col) continue;
     if (!ignoreLocks && pieceLocked(st, q)) continue;
     for (const m of gen(st, i, j, false)) {
-      if (m.caps.some(s => { const x = st.board[s[0]][s[1]]; return x && x.type === 'K' && !x.tyrant; })) continue;
+      if (m.caps.some(s => { const x = st.board[s[0]][s[1]]; return x && x.type === 'K' && !x.tyrant && !x.titan; })) continue;
       const s2 = clone(st); applyMove(s2, m);
       if (tyrantKing || !inCheck(s2, col)) { res.push(m); if (first) return res; }
     }
@@ -2241,7 +2247,18 @@ function legalMoves(st, col, ignoreLocks, first) {
 
 /* ================= 이동 적용 ================= */
 function damage(st, r, c, by) {
-  const q = st.board[r][c]; if (!q) return true;
+  const q = st.board[r][c]; if (!q) { delete st.hitFrom; return true; }
+  if (!(q.type === 'K' && q.titan)) delete st.hitFrom;
+  if (q.type === 'K' && q.titan && by && by !== q.color) {
+    q.hp = (q.hp || 1) - 1; fx(st, 'titanhit', [r, c]); let at2 = [r, c];
+    const hf = st.hitFrom; delete st.hitFrom;
+    if (hf && q.hp > 0) { const dr = Math.sign(r - hf[0]), dc = Math.sign(c - hf[1]), nr = r + dr, nc = c + dc;
+      if (inB(nr, nc) && !st.board[nr][nc]) { moveTo(st, [r, c], [nr, nc]); at2 = [nr, nc]; ev(st, '⚡ 거인 왕이 얻어맞고 밀려났어요 (목숨 ' + q.hp + ')'); }
+      else { q.hp--; fx(st, 'stomp', [r, c]); ev(st, '⚡ 거인 왕이 ' + (inB(nr, nc) ? '부딪혀' : '판 끝에 처박혀') + ' 더 크게 다쳤어요 (목숨 ' + Math.max(0, q.hp) + ')'); } }
+    else if (q.hp > 0) ev(st, '⚡ 거인 왕이 버텼어요 (목숨 ' + q.hp + ')');
+    if (q.hp <= 0) { st.board[at2[0]][at2[1]] = null; fx(st, 'boom', at2); st.over = { winner: by, reason: '기간토마키아: ' + COLOR_NAME[q.color] + ' 거인 왕이 쓰러졌어요' }; ev(st, '⚡ 거인 왕이 쓰러졌어요!'); }
+    return false;
+  }
   if (q.type === 'K' && q.tyrant && by && by !== q.color && !st.blasting) {
     if ((q.hp || 1) > 1) { q.hp--; fx(st, 'stomp', [r, c]); tyrantRoar(st, r, c, q.color); ev(st, '😈 폭군이 버텼어요 (목숨 ' + q.hp + ')'); return false; }
     st.board[r][c] = null; st.over = { winner: by, reason: '폭군이 쓰러졌어요' }; ev(st, '😈 폭군이 쓰러졌어요!'); return true;
@@ -2446,7 +2463,7 @@ function applyMove(st, m) {
     else if (q) {
       if (q.type === 'fox' && q.color !== col && (q.tails || 0) > 0) foxShed(st, q, m.to); // 허물 벗기
       if (q.type === 'mimic' && q.color !== col && p.type !== 'K') bite(st, m.to, [fr, fc]);
-      else if (damage(st, m.to[0], m.to[1], col)) {
+      else if ((st.hitFrom = [fr, fc], damage(st, m.to[0], m.to[1], col))) {
         moveTo(st, [fr, fc], m.to); land = m.to;
         const qt = realType(q);
         if (origType === 'fox' && 'PNBR'.includes(qt)) { p.as = qt; p.skinCol = q.color; delete p.revealed; } // 잡은 말의 가죽(과 움직임)을 뒤집어쓰고 다시 숨음. 퀸 가죽은 못 씀
@@ -2940,6 +2957,14 @@ const CARDS = {
     text: '판이 절정에 이르면(15수 이후, 또는 말이 20개 이하) 나오기 시작합니다. 매 턴 판 전체의 무작위 6칸에 운석이 예고되고(모두 5번, 30개), 다음 턴 끝에 떨어집니다. 내 말이든 상대 말이든 맞으면 죽고, 킹도 예외가 아닙니다.',
     steps: [], canUse: (st) => climax(st) || '아직 판이 절정에 이르지 않았어요',
     apply(st, p, me) { st.armageddon = { left: 4 }; armWave(st); ev(st, '☄️ 아마겟돈! 하늘에서 운석이 쏟아지기 시작해요'); }, fxT: 'magic' },
+  roulette: { name: '러시안 룰렛', icon: '🔫', tier: 4, kind: '판 조작', finale: true, noSim: true,
+    text: '피날레 카드. 판에 왕 둘만 남았을 때만 나옵니다. 총알 한 발이 든 6연발 리볼버를 돌려요. 6턴 동안 턴이 끝날 때마다 그 턴의 주인이 방아쇠를 당기고(내가 먼저), 총알이 나오는 순간 그 왕이 쓰러집니다. 둘 중 하나는 반드시 죽어요.',
+    steps: [], canUse: st => finaleOk(st),
+    apply(st, p, me) { st.roulette = { by: me, bullet: rand(6), pull: 0 }; ev(st, '🔫 러시안 룰렛! 약실 6개 중 하나에 총알이 들어갔어요'); }, fxT: 'none' },
+  giganto: { name: '기간토마키아', icon: '⚡', tier: 4, kind: '판 조작', finale: true, noSim: true,
+    text: '피날레 카드. 판에 왕 둘만 남았을 때만 나옵니다. 두 왕이 거인이 되어 맞붙어요. 거인 왕은 체크가 없고, 8방향 1칸 걷기나 2칸 도약을 하며, 상대 거인에게 부딪히면 목숨 1을 깎고 한 칸 밀어냅니다. 판 끝이나 벽에 처박히면 1 더 깎여요. 목숨은 카드를 쓴 쪽 4, 상대 3. 둘이 멀어지면 대지가 기울어 서로 끌려와요. 먼저 쓰러지는 쪽이 집니다.',
+    steps: [], canUse: st => finaleOk(st),
+    apply(st, p, me) { st.titan = { by: me }; for (const col of [W, BL]) { const k = pieceAt(st, kingPos(st, col)); k.titan = true; k.hp = col === me ? 4 : 3; k.moved = true; } ev(st, '⚡ 기간토마키아! 두 왕이 거인이 되어 맞붙어요'); }, fxT: 'none' },
   kraken: { name: '크라켄', icon: '🐙', tier: 3, kind: '판 조작',
     text: '판 가장자리(a줄 또는 h줄)에 크라켄이 나타납니다. 내 턴이 끝날 때마다 3번, 그 줄에 있는 가장 비싼 상대 말(킹 제외)을 촉수로 끌고 바다로 사라집니다.',
     steps: [{ prompt: '크라켄이 나타날 a줄이나 h줄의 칸을 고르세요', ok: (st, p, s) => s[1] === 0 || s[1] === 7 }],
@@ -2996,7 +3021,7 @@ Object.assign(CARDS.demote, { fxT: 'curse' }); Object.assign(CARDS.pin, { fxT: '
 Object.assign(CARDS.refuge, { fxT: 'magic', fxAll: true }); Object.assign(CARDS.sacrifice, { fxT: 'none' }); Object.assign(CARDS.double, { fxT: 'magic' });
 Object.assign(CARDS.blackhole, { fxT: 'vortex' }); Object.assign(CARDS.rotate, { fxT: 'magic' }); Object.assign(CARDS.meteor, { fxT: 'magic' }); Object.assign(CARDS.rewind, { fxT: 'rewind' });
 const TIER_NAME = { 1: '일반', 2: '희귀', 3: '에픽', 4: '전설' };
-const CARD_ORDER = ['hydra', 'dragonfall', 'collapse', 'leviathan', 'apocalypse', 'kraken', 'cavalry', 'rats', 'phoenix', 'armageddon', 'snake', 'fox', 'elephant', 'wolfpack', 'genie', 'wyrm', 'ghoul', 'medusa', 'hawk', 'snipe', 'troll', 'berserker', 'turtle', 'golem', 'sub', 'pirate', 'sword', 'kingswap', 'split', 'domino', 'airdrop', 'thunder', 'blink', 'copycat', 'gravity', 'quake', 'nbswap', 'conveyor', 'fog', 'afterimage', 'tyrant', 'deadmarch', 'mirrorworld', 'reaper', 'heir', 'giant', 'double', 'rewind', 'rotate', 'archer', 'ninja', 'thief', 'wizard', 'priest', 'cannon', 'engineer', 'twin', 'spy', 'silence', 'deflect', 'forcecap', 'promote', 'zugzwang', 'blackhole', 'meteor', 'bomber', 'shield', 'bugler', 'ghost', 'march', 'guard', 'reposition', 'cardswap', 'wall', 'mimicbox', 'chickens', 'flipprank', 'disguise', 'jam', 'taunt', 'gift', 'dizzy', 'missile', 'potion', 'copier', 'traitor', 'chain', 'warp', 'windup', 'bounty', 'reflect', 'hook', 'lullaby', 'sacrifice', 'banana', 'abduct', 'faceswap', 'truce', 'doom', 'library', 'conscript', 'fire', 'anchor', 'bandage', 'recharge', 'checker', 'flashlight', 'wish', 'aboutface', 'sweep', 'refine', 'insure', 'rest', 'duel', 'prophecy', 'nesting', 'recastle', 'expose', 'allin', 'snail', 'hasten', 'fusion', 'scales', 'brainwash', 'revolution', 'tether'];
+const CARD_ORDER = ['roulette', 'giganto', 'hydra', 'dragonfall', 'collapse', 'leviathan', 'apocalypse', 'kraken', 'cavalry', 'rats', 'phoenix', 'armageddon', 'snake', 'fox', 'elephant', 'wolfpack', 'genie', 'wyrm', 'ghoul', 'medusa', 'hawk', 'snipe', 'troll', 'berserker', 'turtle', 'golem', 'sub', 'pirate', 'sword', 'kingswap', 'split', 'domino', 'airdrop', 'thunder', 'blink', 'copycat', 'gravity', 'quake', 'nbswap', 'conveyor', 'fog', 'afterimage', 'tyrant', 'deadmarch', 'mirrorworld', 'reaper', 'heir', 'giant', 'double', 'rewind', 'rotate', 'archer', 'ninja', 'thief', 'wizard', 'priest', 'cannon', 'engineer', 'twin', 'spy', 'silence', 'deflect', 'forcecap', 'promote', 'zugzwang', 'blackhole', 'meteor', 'bomber', 'shield', 'bugler', 'ghost', 'march', 'guard', 'reposition', 'cardswap', 'wall', 'mimicbox', 'chickens', 'flipprank', 'disguise', 'jam', 'taunt', 'gift', 'dizzy', 'missile', 'potion', 'copier', 'traitor', 'chain', 'warp', 'windup', 'bounty', 'reflect', 'hook', 'lullaby', 'sacrifice', 'banana', 'abduct', 'faceswap', 'truce', 'doom', 'library', 'conscript', 'fire', 'anchor', 'bandage', 'recharge', 'checker', 'flashlight', 'wish', 'aboutface', 'sweep', 'refine', 'insure', 'rest', 'duel', 'prophecy', 'nesting', 'recastle', 'expose', 'allin', 'snail', 'hasten', 'fusion', 'scales', 'brainwash', 'revolution', 'tether'];
 // 슬롯 등급 확률은 수가 지날수록 올라갑니다(초반엔 가볍게, 후반엔 한 방).
 const ODDS_STAGES = [{ upTo: 5, odds: { 1: 0.68, 2: 0.27, 3: 0.04, 4: 0.01 } }, { upTo: 12, odds: { 1: 0.50, 2: 0.33, 3: 0.12, 4: 0.05 } }, { upTo: Infinity, odds: { 1: 0.37, 2: 0.35, 3: 0.18, 4: 0.10 } }];
 const tierOdds = st => ODDS_STAGES.find(s => Math.ceil(st.ply / 2) <= s.upTo).odds;
@@ -3012,13 +3037,17 @@ function cardPlayable(st, id, me) {
 // 등급을 먼저 정하고(수가 지날수록 좋은 등급 확률 상승), 그 등급 안에서 가중치로 고릅니다.
 // 전설은 한 사람에게 한 판에 한 번만, 지금 쓸 수 없는 카드와 이미 손에 든 카드는 되도록 피합니다.
 function randomCard(st, col, peek, minTier, avoid) {
+  if (kingsOnly(st)) { // 피날레: 왕 둘만 남으면 피날레 카드가 먼저 나옵니다
+    const fin = CARD_ORDER.filter(id => CARDS[id].finale && !st.legendSeen[col].includes(id) && cardPlayable(st, id, col));
+    if (fin.length && Math.random() < 0.7) { const id = fin[rand(fin.length)]; if (!peek) st.legendSeen[col].push(id); return id; }
+  }
   const odds = tierOdds(st);
   for (let tries = 0; tries < 16; tries++) {
     const x = Math.random();
     let tier = x < odds[4] ? 4 : x < odds[4] + odds[3] ? 3 : x < odds[4] + odds[3] + odds[2] ? 2 : 1;
     if (minTier && tier < minTier) tier = minTier;
     if (st.forceTier) tier = st.forceTier;
-    let pool = CARD_ORDER.filter(id => CARDS[id].tier === tier && !(tier === 4 && st.legendSeen[col].includes(id)));
+    let pool = CARD_ORDER.filter(id => CARDS[id].tier === tier && !CARDS[id].finale && !(tier === 4 && st.legendSeen[col].includes(id)));
     const usable = pool.filter(id => cardPlayable(st, id, col));
     if (usable.length) pool = usable; else if (tries < 10) continue;
     if (tries < 8) { const fresh = pool.filter(id => !st.hands[col].includes(id) && !(avoid || []).includes(id)); if (fresh.length) pool = fresh; }
@@ -3189,6 +3218,19 @@ function endTurn() {
   if (G.kingsDown && G.kingsDown.length && !G.over) {
     const d = G.kingsDown, why = G.kdWhy || '아마겟돈'; delete G.kingsDown; delete G.kdWhy;
     G.over = d.length > 1 ? { winner: null, reason: why + ': 두 킹이 함께 쓰러졌어요' } : { winner: opp(d[0]), reason: why + ': ' + COLOR_NAME[d[0]] + ' 킹이 쓰러졌어요' };
+  }
+  if (G.roulette && !G.over) { // 러시안 룰렛: 이번 턴의 주인이 방아쇠를 당김
+    const rl = G.roulette, k = kingPos(G, me), bang = rl.pull === rl.bullet;
+    fx(G, 'roulette', k, { bang, n: rl.pull });
+    if (bang) { if (k) G.board[k[0]][k[1]] = null; G.over = { winner: opp(me), reason: '러시안 룰렛: ' + COLOR_NAME[me] + ' 왕이 쓰러졌어요' }; ev(G, '🔫 탕!! ' + COLOR_NAME[me] + ' 왕이 쓰러졌어요'); delete G.roulette; }
+    else { rl.pull++; ev(G, '🔫 찰칵… ' + COLOR_NAME[me] + ' 왕이 살아남았어요 (남은 약실 ' + (6 - rl.pull) + ')'); }
+  }
+  if (G.titan && !G.over) { // 기간토마키아: 멀어지면 대지가 기울어 서로 끌려옴
+    const a = kingPos(G, W), b = kingPos(G, BL);
+    if (a && b && Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) > 2) {
+      for (const [x, y] of [[a, b], [b, a]]) { const nr = x[0] + Math.sign(y[0] - x[0]), nc = x[1] + Math.sign(y[1] - x[1]); if (!G.board[nr][nc]) { moveTo(G, x, [nr, nc]); fx(G, 'move', [nr, nc]); x[0] = nr; x[1] = nc; } }
+      ev(G, '⚡ 대지가 기울어 두 거인이 서로에게 끌려가요');
+    }
   }
   if (G.armageddon && !G.over && armFell) { if (G.armageddon.left > 0) { G.armageddon.left--; armWave(G); } else delete G.armageddon; }
   // 닭
@@ -3433,7 +3475,7 @@ const reducedMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced
 const PORTAL_COLORS = ['#5fd4ff', '#c77dff', '#7dff9a', '#ff9f5f'];
 const FE = '︎';
 const unitFace = (t, owner) => spriteSpan(t, owner || 'w');
-const CARD_ICON = { dragonfall: 'drake', collapse: 'quake', leviathan: 'whale', kraken: 'water', cavalry: 'N', armageddon: 'meteor', genie: 'lamp', snipe: 'scope', kinghill: 'hill', kingswap: 'K', othello: 'disc', threecheck: 'strike', encircle: 'go', queenhunt: 'qhunt', underdog: 'updown', split: 'split', bridgeburn: 'bridge', plague: 'virus', domino: 'domino', airdrop: 'para', summon: 'circle', combo: 'combo', thunder: 'bolt', blink: 'blink', wings: 'wing', billiard: 'bowling', copycat: 'cat', swamp: 'swamp', loan: 'bag', lottery: 'ticket', ransom: 'ransom', plagiarize: 'quill', gamble: 'coin2', pardon: 'scroll', crab: 'crab', headbutt: 'ram', sanctuary: 'temple', toll: 'toll', gravity: 'gravity', quake: 'quake', nbswap: 'nbswap', conveyor: 'belt', fog: 'fog', afterimage: 'echo', tyrant: 'tyrant', deadmarch: 'skull', fusion: 'dna', scales: 'scales', brainwash: 'brain', revolution: 'fist', tether: 'rope', rest: 'bed', duel: 'fencing', bowling: 'bowling', prophecy: 'crystal', nesting: 'doll', recastle: 'R', expose: 'target', allin: 'chips', snail: 'snail', hasten: 'watch', mirrorworld: 'mirrorw', reaper: 'scythe', heir: 'crown', abduct: 'ufo', faceswap: 'masks', truce: 'dove', doom: 'hglass', library: 'mic', conscript: 'P', horse: 'N', fire: 'flame', anchor: 'anchor', bandage: 'bandage', recharge: 'battery', checker: 'checker', flashlight: 'flash', wish: 'star', treasure: 'tmap', aboutface: 'uturn', sweep: 'broom', refine: 'gem', insure: 'policy', gift: 'gift', dud: 'gift', boomerang: 'boomer', cursedoll: 'doll', chain: 'chain', possess: 'possess', seed: 'sprout', dizzy: 'dizzy', traitor: 'flag', bounty: 'coin', kingdash: 'K', warp: 'portal', potion: 'potion', claw: 'claw', missile: 'rocket', copier: 'copier', reflect: 'mirror', hook: 'hook', water: 'water', lullaby: 'zzz', spy: 'ninja', silence: 'mute', cardswap: 'dice', deflect: 'portal', reposition: 'swap', forcecap: 'duel', wall: 'wall', chickens: 'chicken', mimicbox: 'mimic', flipprank: 'rotate', disguise: 'shadow', jam: 'jam', taunt: 'tongue', march: 'march', zugzwang: 'ban', guard: 'R', double: 'double', pin: 'pin', demote: 'P', promote: 'Q', refuge: 'K', sacrifice: 'sacrifice', rewind: 'rewind', rotate: 'rotate', blackhole: 'blackhole', meteor: 'meteor', banana: 'banana' };
+const CARD_ICON = { roulette: 'revolver', giganto: 'titan', dragonfall: 'drake', collapse: 'quake', leviathan: 'whale', kraken: 'water', cavalry: 'N', armageddon: 'meteor', genie: 'lamp', snipe: 'scope', kinghill: 'hill', kingswap: 'K', othello: 'disc', threecheck: 'strike', encircle: 'go', queenhunt: 'qhunt', underdog: 'updown', split: 'split', bridgeburn: 'bridge', plague: 'virus', domino: 'domino', airdrop: 'para', summon: 'circle', combo: 'combo', thunder: 'bolt', blink: 'blink', wings: 'wing', billiard: 'bowling', copycat: 'cat', swamp: 'swamp', loan: 'bag', lottery: 'ticket', ransom: 'ransom', plagiarize: 'quill', gamble: 'coin2', pardon: 'scroll', crab: 'crab', headbutt: 'ram', sanctuary: 'temple', toll: 'toll', gravity: 'gravity', quake: 'quake', nbswap: 'nbswap', conveyor: 'belt', fog: 'fog', afterimage: 'echo', tyrant: 'tyrant', deadmarch: 'skull', fusion: 'dna', scales: 'scales', brainwash: 'brain', revolution: 'fist', tether: 'rope', rest: 'bed', duel: 'fencing', bowling: 'bowling', prophecy: 'crystal', nesting: 'doll', recastle: 'R', expose: 'target', allin: 'chips', snail: 'snail', hasten: 'watch', mirrorworld: 'mirrorw', reaper: 'scythe', heir: 'crown', abduct: 'ufo', faceswap: 'masks', truce: 'dove', doom: 'hglass', library: 'mic', conscript: 'P', horse: 'N', fire: 'flame', anchor: 'anchor', bandage: 'bandage', recharge: 'battery', checker: 'checker', flashlight: 'flash', wish: 'star', treasure: 'tmap', aboutface: 'uturn', sweep: 'broom', refine: 'gem', insure: 'policy', gift: 'gift', dud: 'gift', boomerang: 'boomer', cursedoll: 'doll', chain: 'chain', possess: 'possess', seed: 'sprout', dizzy: 'dizzy', traitor: 'flag', bounty: 'coin', kingdash: 'K', warp: 'portal', potion: 'potion', claw: 'claw', missile: 'rocket', copier: 'copier', reflect: 'mirror', hook: 'hook', water: 'water', lullaby: 'zzz', spy: 'ninja', silence: 'mute', cardswap: 'dice', deflect: 'portal', reposition: 'swap', forcecap: 'duel', wall: 'wall', chickens: 'chicken', mimicbox: 'mimic', flipprank: 'rotate', disguise: 'shadow', jam: 'jam', taunt: 'tongue', march: 'march', zugzwang: 'ban', guard: 'R', double: 'double', pin: 'pin', demote: 'P', promote: 'Q', refuge: 'K', sacrifice: 'sacrifice', rewind: 'rewind', rotate: 'rotate', blackhole: 'blackhole', meteor: 'meteor', banana: 'banana' };
 const cardArt = id => (CARDS[id].unit ? spriteSpan(CARDS[id].unit, 'w') : spriteSpan(CARD_ICON[id], 'w'));
 
 /* ---- 효과음 (WebAudio로 직접 합성) ---- */
@@ -3556,6 +3598,8 @@ function playFx() {
         fxEl('confetti', { x: 0, y: 0, w, h: w }, h, 2800); fxEl('bigflash', { x: 0, y: 0, w, h: w }, '', 500, '--fc:rgba(255,241,168,.5)'); break; }
       case 'shot': fxEl('muzzle', sqArea(s, 1.2), '', 400); setTimeout(() => { fxEl('hit', sqArea(s, 1), '', 260); sparks(s, '#ffe29a', 8); shake(); }, 60); break;
       case 'cast': if (!f.secret || f.by === viewer()) showCast(f); break;
+      case 'roulette': rouletteFx(f); break;
+      case 'titanhit': { const E = fxAPI(G.turn), [x, y] = E.at(s); E.disc(x, y, { r1: 14, c: '#fff1a8', dur: 260 }); E.ring(x, y, { r1: 26, c: '#ffd23f', w: 3 }); E.burst(x, y, { n: 18, c: ['#ffd23f', '#ff8a2e', '#ffffff'], sp: 90, shape: 'star', g: 60 }); E.shake(8); ui.fxUntil = Math.max(ui.fxUntil || 0, Date.now() + 900); break; }
     }
   }
   // 효과음은 종류별로 한 번만
@@ -3701,7 +3745,7 @@ function bmp(g, name, x, y, c1, c2, sc, a, rot) {
   const ox = -w * sc / 2, oy = -h * sc / 2;
   // 윤곽선
   g.fillStyle = '#1a1220';
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (b[j][i] !== '.') g.fillRect(ox + i * sc - 1, oy + j * sc - 1, sc + 2, sc + 2);
+  if (sc > 1) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (b[j][i] !== '.') g.fillRect(ox + i * sc - 1, oy + j * sc - 1, sc + 2, sc + 2);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const ch = b[j][i]; if (ch === '.') continue; g.fillStyle = ch === '+' ? (c2 || '#ffffff') : c1; g.fillRect(ox + i * sc, oy + j * sc, sc, sc); }
   g.restore();
 }
@@ -3752,9 +3796,61 @@ const CFX = {
   hydra: (E, P) => P.T.forEach(([x, y, s], i) => { for (let k = 0; k < 3; k++) { const a = -Math.PI / 2 + (k - 1) * 0.7; E.custom(900, i * 100 + k * 120, (g, p) => { const e = eOut(Math.min(1, p * 1.6)); g.strokeStyle = '#3f8f3a'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, y + 4); g.quadraticCurveTo(x + Math.cos(a) * 6, y - 6, x + Math.cos(a) * 14 * e, y + Math.sin(a) * 16 * e); g.stroke(); bmp(g, 'fang', x + Math.cos(a) * 14 * e, y + Math.sin(a) * 16 * e, '#ffffff', null, 2, p > .8 ? (1 - p) * 5 : 1); }); } E.later(500 + i * 100, () => E.burst(x, y, { n: 10, c: ['#6cc04a', '#b4ec8e'], sp: 60 })); E.reveal(s, 500); }),
   dragonfall: (E, P) => { E.custom(1100, 0, (g, p) => { const x = lerp(-20, FXP + 20, p), y = 30 + Math.sin(p * Math.PI) * 30; g.fillStyle = 'rgba(20,10,8,.45)'; g.beginPath(); g.ellipse(x, E.C + 10, 26 * (1 - Math.abs(p - .5)), 8, 0, 0, Math.PI * 2); g.fill(); const f = Math.sin(p * 20) * .4; g.fillStyle = '#1a1220'; g.beginPath(); g.ellipse(x, y + 4, 15, 7, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#b8322c'; g.beginPath(); g.ellipse(x, y + 4, 13, 5, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#ffd23f'; g.fillRect(x - 8, y + 6, 16, 2); g.strokeStyle = '#b8322c'; g.lineWidth = 4; g.beginPath(); g.moveTo(x + 10, y + 2); g.quadraticCurveTo(x + 18, y - 6, x + 22, y - 4); g.moveTo(x - 12, y + 4); g.quadraticCurveTo(x - 24, y + 10, x - 30, y); g.stroke(); g.fillStyle = '#b8322c'; g.fillRect(x + 20, y - 8, 8, 6); g.fillStyle = '#fff1a8'; g.fillRect(x + 25, y - 7, 2, 2); g.fillStyle = '#ff8a2e'; g.fillRect(x - 32, y - 2, 3, 3); bmp(g, 'wing', x - 6, y - 6, '#e05a3a', null, 3, 1, -.4 + f); bmp(g, 'wing', x + 6, y - 6, '#e05a3a', null, 3, 1, Math.PI + .4 - f); }); E.later(800, () => { E.boom(E.C, E.C, '#ff6a3d', 0, true); E.flash('#ffb02e', { a: .4 }); E.shake(8); }); },
   collapse: (E) => { for (let k = 0; k < 28; k++) { const side = k % 4, t = (k >> 2) / 7, x = side < 2 ? lerp(E.B0, E.B1, t) : side === 2 ? E.B0 : E.B1, y = side === 0 ? E.B0 : side === 1 ? E.B1 : lerp(E.B0, E.B1, t); E.later(k * 25, () => E.burst(x, y, { n: 4, c: ['#9a6236', '#3f2614', '#d39a62'], sp: 30, g: 140, shape: 'rock', life: 800 })); } E.shake(6, 200); E.shake(5, 600); },
-  leviathan: (E, P) => { const ys = [...new Set(P.T.map(t => t[1]))]; const y = ys.length ? ys[0] : E.C; E.custom(1400, 0, (g, p) => { const h = Math.sin(p * Math.PI) * 26; g.fillStyle = '#2a4f9a'; g.beginPath(); g.ellipse(E.C, y + 10, 64, h, 0, Math.PI, 0); g.fill(); g.fillStyle = '#4f8de8'; g.beginPath(); g.ellipse(E.C, y + 10, 56, h * .7, 0, Math.PI, 0); g.fill(); g.fillStyle = '#fff'; g.fillRect(E.C + 30, y + 10 - h * .6, 3, 3); }); for (let k = 0; k < 9; k++) E.burst(E.B0 + k * 16, y + 8, { n: 4, c: ['#e6fbff', '#9fe3ff'], sp: 50, dir: -Math.PI / 2, cone: .8, g: 160, delay: 300 + k * 30, shape: 'drop' }); E.shake(6, 500); },
+  leviathan: (E, P) => { const y = P.T[0] ? P.T[0][1] : E.C, x0 = E.B0, x1 = E.B1;
+    E.dim({ a: .45, dur: 2600, c: '#04122a' });
+    // 1) 예고: 줄을 따라 물결 고리
+    for (let k = 0; k < 8; k++) E.ring(x0 + 8 + k * 16, y, { r1: 10, c: '#9fe3ff', w: 1, dur: 500, delay: k * 40 });
+    // 2) 줄이 바다가 됨
+    E.custom(2400, 200, (g, p, t) => { const a = p < .1 ? p * 10 : p > .85 ? (1 - p) / .15 : 1; g.globalAlpha = a * .85; g.fillStyle = '#123c7a'; g.fillRect(x0 - 16, y - 9, 160, 18);
+      for (let i = 0; i < 40; i++) { const wx = x0 - 16 + ((i * 7 + t * .03) % 160), wy = y - 6 + (i % 3) * 5 + Math.sin(t / 120 + i) * 1.5; g.fillStyle = i % 2 ? '#4f8de8' : '#9fe3ff'; g.fillRect(Math.round(wx), Math.round(wy), 3, 1); } });
+    // 3) 거대한 고래가 입을 벌리고 줄을 가로지르며 삼킴
+    E.custom(1500, 700, (g, p) => { const cx = lerp(x0 - 60, x1 + 70, eIO(p)), rise = Math.sin(Math.min(1, p * 1.2) * Math.PI) * 14, cy = y + 12 - rise, jaw = .35 + Math.sin(p * Math.PI * 5) * .25;
+      g.fillStyle = '#1a1220'; g.beginPath(); g.ellipse(cx - 20, cy, 46, 17, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#2a4f9a'; g.beginPath(); g.ellipse(cx - 20, cy, 44, 15, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#4f8de8'; g.beginPath(); g.ellipse(cx - 24, cy - 6, 34, 6, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#d2ccc1'; for (let k = 0; k < 6; k++) g.fillRect(Math.round(cx - 50 + k * 9), Math.round(cy + 6), 5, 2);
+      // 입
+      g.fillStyle = '#7a1f2a'; g.beginPath(); g.moveTo(cx + 20, cy); g.lineTo(cx + 30, cy - 14 * jaw - 2); g.lineTo(cx + 30, cy + 14 * jaw + 2); g.fill();
+      g.fillStyle = '#ffffff'; for (let k = 0; k < 3; k++) { g.fillRect(Math.round(cx + 22 + k * 3), Math.round(cy - 10 * jaw - 1), 2, 3); g.fillRect(Math.round(cx + 22 + k * 3), Math.round(cy + 10 * jaw - 2), 2, 3); }
+      g.fillStyle = '#fff1a8'; g.fillRect(Math.round(cx + 6), Math.round(cy - 8), 3, 3); g.fillStyle = '#1a1220'; g.fillRect(Math.round(cx + 7), Math.round(cy - 7), 1, 1);
+      // 꼬리
+      g.fillStyle = '#2a4f9a'; g.beginPath(); g.moveTo(cx - 62, cy); g.lineTo(cx - 76, cy - 12 - Math.sin(p * 20) * 4); g.lineTo(cx - 72, cy); g.lineTo(cx - 76, cy + 10); g.fill();
+      // 물보라
+      if (Math.random() < .7) { g.fillStyle = '#e6fbff'; for (let k = 0; k < 4; k++) g.fillRect(Math.round(cx + 24 + Math.random() * 10), Math.round(cy - 18 - Math.random() * 14), 2, 2); } });
+    for (let k = 0; k < 9; k++) E.burst(x0 + 4 + k * 15, y, { n: 8, c: ['#e6fbff', '#9fe3ff', '#4f8de8'], sp: 90, dir: -Math.PI / 2, cone: .9, g: 220, delay: 750 + k * 150, shape: 'drop', life: 800 });
+    E.shake(5, 900); E.shake(8, 1400); E.shake(4, 1900);
+    E.later(2100, () => { E.burst(E.C, y, { n: 30, c: ['#e6fbff', '#9fe3ff'], sp: 70, spread: 128, g: 160, dir: -Math.PI / 2, cone: 1.2, shape: 'drop' }); }); },
+  kraken: (E, P) => { const x = P.T[0] ? P.T[0][0] : E.B0 + 8, side = x < E.C ? -1 : 1, sea = x + side * 22;
+    E.dim({ a: .35, dur: 2600, c: '#04122a' });
+    // 바다 띠(판 바깥 가장자리)와 물결
+    E.custom(2600, 0, (g, p, t) => { const a = p < .1 ? p * 10 : p > .85 ? (1 - p) / .15 : 1; g.globalAlpha = a; g.fillStyle = '#123c7a'; g.fillRect(Math.round(sea - 12), E.B0 - 16, 24, 160); g.globalAlpha = a * .5; g.fillRect(Math.round(x - 8), E.B0, 16, 128);
+      g.globalAlpha = a; for (let i = 0; i < 30; i++) { const wy = E.B0 - 16 + ((i * 11 + t * .04) % 160); g.fillStyle = i % 2 ? '#4f8de8' : '#9fe3ff'; g.fillRect(Math.round(sea - 10 + (i * 5) % 20), Math.round(wy), 3, 1); } });
+    // 머리가 떠오름
+    E.custom(2300, 200, (g, p) => { const up = eOut(Math.min(1, p * 2.5)) * (p > .8 ? (1 - p) * 5 : 1), hx = sea, hy = E.C + 30 - up * 34;
+      g.fillStyle = '#1a1220'; g.beginPath(); g.ellipse(hx, hy, 13, 17, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#b8322c'; g.beginPath(); g.ellipse(hx, hy, 11, 15, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = '#e05a3a'; g.beginPath(); g.ellipse(hx - 3, hy - 6, 5, 6, 0, 0, Math.PI * 2); g.fill();
+      for (const ex of [-5, 4]) { g.fillStyle = '#fff1a8'; g.fillRect(Math.round(hx + ex), Math.round(hy + 4), 4, 3); g.fillStyle = '#1a1220'; g.fillRect(Math.round(hx + ex + 1), Math.round(hy + 5), 2, 1); } });
+    // 촉수 여러 개가 판 위로 휘감아 들어옴
+    for (let k = 0; k < 5; k++) { const ty = E.B0 + 10 + k * 26, reach = 30 + (k % 2) * 18;
+      E.custom(1700, 500 + k * 120, (g, p) => { const e = Math.sin(Math.min(1, p * 1.4) * Math.PI * .5) * (p > .75 ? (1 - p) * 4 : 1), tipx = sea - side * reach * e, tipy = ty + Math.sin(p * 8 + k) * 6;
+        g.lineCap = 'round'; for (const [w, c] of [[7, '#1a1220'], [5, '#b8322c'], [2, '#e05a3a']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(sea, E.C + 10); g.quadraticCurveTo(sea - side * 4, ty + 10, tipx, tipy); g.stroke(); }
+        g.fillStyle = '#ffd6a8'; for (let q = 1; q < 5; q++) { const tt = q / 5, bx = (1 - tt) * (1 - tt) * sea + 2 * (1 - tt) * tt * (sea - side * 4) + tt * tt * tipx, by = (1 - tt) * (1 - tt) * (E.C + 10) + 2 * (1 - tt) * tt * (ty + 10) + tt * tt * tipy; g.fillRect(Math.round(bx), Math.round(by + 1), 1, 1); }
+        g.strokeStyle = '#b8322c'; g.lineWidth = 3; g.beginPath(); g.arc(tipx - side * 2, tipy - 3, 3, 0, Math.PI * 1.5); g.stroke(); }); }
+    E.burst(sea, E.C, { n: 24, c: ['#9fe3ff', '#e6fbff'], sp: 40, spreadY: 140, shape: 'bubble', life: 1300, g: -50, delay: 300 });
+    E.later(900, () => E.shake(5)); E.later(1600, () => E.shake(4)); },
+  roulette: (E) => { const cx = E.C, cy = E.C;
+    E.dim({ a: .6, dur: 2400 });
+    E.custom(2200, 0, (g, p) => { const a = p < .1 ? p * 10 : p > .85 ? (1 - p) / .15 : 1, rot = eOut(Math.min(1, p * 1.3)) * Math.PI * 10; g.globalAlpha = a;
+      g.fillStyle = '#1a1220'; g.beginPath(); g.arc(cx, cy, 30, 0, Math.PI * 2); g.fill(); g.fillStyle = '#6f7c93'; g.beginPath(); g.arc(cx, cy, 28, 0, Math.PI * 2); g.fill(); g.fillStyle = '#a8b2c4'; g.beginPath(); g.arc(cx - 4, cy - 4, 22, 0, Math.PI * 2); g.fill();
+      for (let k = 0; k < 6; k++) { const an = rot + k * Math.PI / 3, hx = cx + Math.cos(an) * 16, hy = cy + Math.sin(an) * 16; g.fillStyle = '#1a1220'; g.beginPath(); g.arc(hx, hy, 6, 0, Math.PI * 2); g.fill(); if (k === 0) { g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(hx, hy, 4, 0, Math.PI * 2); g.fill(); g.fillStyle = '#c08a1e'; g.fillRect(Math.round(hx - 1), Math.round(hy - 1), 2, 2); } }
+      g.fillStyle = '#3a3548'; g.beginPath(); g.arc(cx, cy, 4, 0, Math.PI * 2); g.fill(); });
+    E.later(1500, () => { E.flash('#ffffff', { a: .25, dur: 150 }); E.sparkle(E.C, E.C - 30, '#ffd23f', 0, 8); }); },
+  giganto: (E) => { const kw = E.at(kingPos(G, W) || [7, 4]), kb = E.at(kingPos(G, BL) || [0, 4]);
+    E.dim({ a: .55, dur: 2600, c: '#120a04' });
+    for (let k = 0; k < 4; k++) E.bolt(E.C + (Math.random() - .5) * 120, E.B0 - 30, E.C + (Math.random() - .5) * 60, E.C + (Math.random() - .5) * 40, { delay: 150 + k * 180, dur: 300 });
+    for (const [x, y] of [kw, kb]) { E.pillar(x, y + 8, { c: '#ffb02e', c2: '#fff1a8', w: 16, h: 140, delay: 700, dur: 1100 }); E.later(900, () => { E.ring(x, y, { r1: 34, c: '#ffd23f', w: 4 }); E.burst(x, y, { n: 24, c: ['#ffd23f', '#ff8a2e', '#ffffff'], sp: 90, g: 60, shape: 'rock' }); }); }
+    E.custom(900, 1300, (g, p) => { g.globalAlpha = 1 - p; g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.beginPath(); g.moveTo(kw[0], kw[1]); g.lineTo(kb[0], kb[1]); g.stroke(); });
+    E.shake(6, 900); E.shake(9, 1300); E.flash('#fff1a8', { a: .5, dur: 300, delay: 900 }); },
   apocalypse: (E, P) => P.T.forEach(([x, y, s], i) => { const d = i * 70; E.custom(700, d, (g, p) => { const e = eOut(p); bmp(g, 'hand', x, y + 6 - e * 8, '#93b97c', null, 2, p > .8 ? (1 - p) * 5 : 1); g.fillStyle = '#3f2614'; g.fillRect(x - 6, y + 6, 12, 2); }); E.burst(x, y + 6, { n: 6, c: ['#3f2614', '#6e4325'], sp: 30, g: 120, dir: -Math.PI / 2, cone: 1.6, delay: d }); E.reveal(s, d + 500); E.later(d + 450, () => E.sprite('skull', { x0: x, y0: y - 6, y1: y - 22, c1: '#c2e0a8', c2: '#1a1220', dur: 700 })); }),
-  kraken: (E, P) => { const x = P.T[0] ? P.T[0][0] : E.C; for (let k = 0; k < 4; k++) { const y0 = E.B0 + 16 + k * 28, side = k % 2 ? 1 : -1; E.custom(1100, k * 140, (g, p) => { const e = Math.sin(p * Math.PI); g.strokeStyle = '#2a4f9a'; g.lineWidth = 5; g.beginPath(); g.moveTo(x + side * 20, y0 + 10); g.quadraticCurveTo(x + side * 4, y0 - 4 * e, x - side * 10 * e, y0 + Math.sin(p * 9) * 4); g.stroke(); g.strokeStyle = '#4f8de8'; g.lineWidth = 2; g.stroke(); }); } E.burst(x, E.C, { n: 20, c: ['#9fe3ff', '#e6fbff'], sp: 50, spreadY: 120, shape: 'bubble', life: 1000, g: -40 }); },
   armageddon: (E) => { E.flash('#ff5a1e', { a: .35, dur: 900 }); for (let k = 0; k < 10; k++) { const x = E.B0 + 8 + Math.random() * 112, y = E.B0 + 8 + Math.random() * 112; E.proj(x + 50, E.B0 - 50, x, y, { dur: 420, delay: k * 110, shape: 'rock', c1: '#ffb02e', c2: '#fff', sc: 2, trail: ['#ff5a1e', '#ffb02e', '#fff1a8'], hit: () => { E.boom(x, y, '#ff5a1e'); } }); } E.shake(5, 500); E.shake(7, 900); },
   genie: (E, P) => { const [x, y] = P.M; E.custom(1300, 0, (g, p) => { for (let k = 0; k < 14; k++) { const t = k / 14, a = t * 9 + p * 6, r = 3 + t * 14 * eOut(p); g.globalAlpha = (1 - t) * (p > .8 ? (1 - p) * 5 : 1); g.fillStyle = k % 2 ? '#4fc3ff' : '#9fe3ff'; g.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y - t * 30 * eOut(p) + 6), 3, 3); } }); E.later(800, () => { E.sparkle(x, y - 24, '#ffd23f', 0, 14); E.ring(x, y - 24, { r1: 20, c: '#ffd23f' }); }); P.T.forEach(([, , s]) => E.reveal(s, 900)); },
   kingswap: (E, P) => { const [a, b] = P.T.length >= 2 ? P.T : [[E.C - 20, E.C], [E.C + 20, E.C]]; for (const [p0, p1] of [[a, b], [b, a]]) E.proj(p0[0], p0[1], p1[0], p1[1], { dur: 700, arc: 26, ease: eIO, shape: 'crown', c1: '#ffd23f', c2: '#d8433a', sc: 2, trail: ['#fff1a8'] }); E.later(700, () => { E.sparkle(a[0], a[1]); E.sparkle(b[0], b[1]); }); },
@@ -3882,6 +3978,17 @@ const CFX = {
   library: (E) => { for (let k = 0; k < 4; k++) E.proj(E.C + (k - 1.5) * 18, E.C + 20, E.from[0], E.from[1], { dur: 600, delay: 200 + k * 90, shape: 'card', c1: '#d39a62', c2: '#f1e6cf', arc: 20 }); E.sprite('star', { x0: E.C, y0: E.C, c1: '#ffd23f', s0: 3, dur: 600 }); },
   warpgate: null,
 };
+function rouletteFx(f) {
+  if (!f.s) return; const E = fxAPI(G.turn), [x, y] = E.at(f.s);
+  // 리볼버가 왕의 머리에 겨눠지고, 찰칵 또는 탕
+  E.custom(1300, 0, (g, p) => { const a = p < .15 ? p / .15 : 1, gx = x + 20 - a * 6, gy = y - 10; g.globalAlpha = f.bang && p > .6 ? 0 : 1;
+    g.fillStyle = '#1a1220'; g.fillRect(Math.round(gx - 14), Math.round(gy - 3), 14, 5); g.fillRect(Math.round(gx - 2), Math.round(gy - 3), 6, 12); g.fillStyle = '#6f7c93'; g.fillRect(Math.round(gx - 13), Math.round(gy - 2), 12, 3); g.fillStyle = '#9a6236'; g.fillRect(Math.round(gx - 1), Math.round(gy + 2), 4, 6);
+    const hammer = p > .5 && p < .6; g.fillStyle = '#1a1220'; g.fillRect(Math.round(gx + 2), Math.round(gy - (hammer ? 3 : 6)), 2, 3); });
+  for (let k = 0; k < 6; k++) E.custom(1300, 0, (g, p) => { g.globalAlpha = p > .85 ? (1 - p) / .15 : 1; g.fillStyle = k < f.n ? '#3a3548' : k === f.n ? (f.bang ? '#d8433a' : '#ffd23f') : '#a8b2c4'; g.fillRect(Math.round(x - 17 + k * 6), Math.round(y - 26), 4, 4); });
+  if (f.bang) E.later(780, () => { E.flash('#ffffff', { a: .8, dur: 200 }); E.boom(x, y, '#d8433a', 0, true); E.burst(x, y, { n: 20, c: ['#d8433a', '#8e2730'], sp: 80, g: 140, shape: 'drop' }); E.shake(10); });
+  else E.later(780, () => { E.sprite('spark', { x0: x + 14, y0: y - 14, c1: '#fff1a8', s0: 2, dur: 300 }); });
+  ui.fxUntil = Math.max(ui.fxUntil || 0, Date.now() + 1500);
+}
 function showCast(f) {
   const id = f.id, c = CARDS[id], by = f.by || G.turn;
   SFX.play('card');
@@ -3950,7 +4057,7 @@ function pieceHTML(p) {
   let extra = '';
   if (frozen) extra += '<span class="ice">❄️</span>';
   else if (banned) extra += '<span class="ice">⛔</span>';
-  const mods = (locked ? ' frozen' : '') + (p.shadow ? ' shadow' : '') + (u.small ? ' small' : '') + (p.tyrant ? ' tyrant' : '') + (p.type === 'phoenix' ? ' phoenix' : '') + (p.type === 'drake' ? ' drake' : '') + (p.sub ? ' dive' : '') + (BIG_ANCH.has(p.type) ? ' big' + (flipped() ? ' up' : '') : '');
+  const mods = (locked ? ' frozen' : '') + (p.shadow ? ' shadow' : '') + (u.small ? ' small' : '') + (p.tyrant ? ' tyrant' : '') + (p.titan ? ' titan' : '') + (p.type === 'phoenix' ? ' phoenix' : '') + (p.type === 'drake' ? ' drake' : '') + (p.sub ? ' dive' : '') + (BIG_ANCH.has(p.type) ? ' big' + (flipped() ? ' up' : '') : '');
   if (p.type === 'spart' && !disguised(p)) { const L = snakeLinks(p); if (L) return '<span class="pc seg ' + p.color + '" data-id="' + p.id + '" style="background-image:url(' + paintSeg(p.color, L.dirs, L.tail) + ')"></span>'; }
   const neck = '';
   if (p.type === 'snake' && !disguised(p)) {
@@ -4110,6 +4217,7 @@ function renderInfo() {
   let s = '<div class="head">' + face + '<div><b>' + COLOR_NAME[p.color] + ' ' + u.name + (p.shadow ? '의 그림자' : '') + '</b><div class="sub">' + sqName(ui.info) + '</div></div></div><div>' + u.desc + '</div>';
   const notes = [];
   if (p.foxNote) notes.push('🦊 사실은 구미호! 가죽과 똑같이 움직여요 · ✦ 둔갑 · 꼬리 ' + (p.tails || 0) + '개 · 잡히면 꼬리 하나를 내고 잡으려던 말과 자리를 바꿈 · ✦ 빙의로 근처 상대 폰·나이트·비숍·룩에 몰래 옮겨 탐' + (p.skinCol && p.skinCol !== p.color ? ' · 지금 상대 말에 빙의 중(움직이면 들킴)' : ''));
+  if (p.titan) notes.push('⚡ 거인 왕: 체크 없음, 8방향 1칸 걷기·2칸 도약, 부딪히면 상대 목숨 -1 + 밀어내기, 목숨 ' + (p.hp || 1));
   if (p.tyrant) notes.push('😈 폭군: 퀸처럼 달리기 + 나이트 점프, 체크 없음, 목숨 ' + (p.hp || 1) + ' · 옆의 내 말을 잡아먹으면 목숨 +1 · 맞으면 포효해서 옆의 적을 밀어냄');
   else if (p.hp) notes.push('체력 ' + p.hp);
   if (p.extra) notes.push('🧬 융합: ' + UNITS[p.extra].name + '처럼도 움직임');
@@ -4554,7 +4662,7 @@ const savedRoom = () => { try { return JSON.parse(localStorage.getItem('cc-onlin
 // 같은 계정이나 같은 브라우저로 두 기기(두 탭)에서 들어가도 백과 흑이 따로 잡힙니다.
 const newSeat = () => 's' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 const MQTT_SRC = 'https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js';
-const BUILD = '12.17-2'; // 올릴 때마다 바꿉니다: 온라인 창에 보여서 최신 파일인지 확인할 수 있어요
+const BUILD = '12.18-1'; // 올릴 때마다 바꿉니다: 온라인 창에 보여서 최신 파일인지 확인할 수 있어요
 const BROKERS = window.CC_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const topicOf = code => 'checkandcard/v1/room/' + code;
 
