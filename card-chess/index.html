@@ -308,6 +308,7 @@ input { font-size: 16px; }
 .scope .hint { position: absolute; left: 0; right: 0; top: 3%; text-align: center; color: #f1e6cf; font-family: var(--font-b); font-size: clamp(12px, 3.6cqw, 22px); text-shadow: 2px 2px 0 #000; }
 .scope .wind { position: absolute; right: 4%; top: 9%; color: #9fe3ff; font-family: var(--font-b); font-size: clamp(11px, 3cqw, 18px); text-shadow: 2px 2px 0 #000; }
 /* 카드 연출 */
+.fxveil { position: absolute; inset: 0; pointer-events: none; z-index: 29; }
 .fxcv { position: absolute; pointer-events: none; z-index: 30; image-rendering: pixelated; }
 
 .fxo.cine { pointer-events: none; }
@@ -3551,13 +3552,9 @@ function fxEl(cls, box, html, dur, style) {
   return d;
 }
 const sqArea = (s, k) => { const b = sqBox(s); return { x: b.x - (k - 1) / 2 * b.z, y: b.y - (k - 1) / 2 * b.z, w: b.z * k, h: b.z * k }; };
-function ring(s, c) { fxEl('ring', sqArea(s, 1), '', 700, c ? '--c:' + c : ''); }
-function sparks(s, c, n) {
-  let h = '';
-  for (let k = 0; k < (n || 8); k++) { const a = k / (n || 8) * Math.PI * 2, d = 5 + Math.random() * 4; h += '<i class="pt" style="--dx:' + (Math.cos(a) * d).toFixed(1) + 'cqw;--dy:' + (Math.sin(a) * d).toFixed(1) + 'cqw;' + (c ? '--c:' + c : '') + '"></i>'; }
-  fxEl('', sqArea(s, 1), h, 700);
-}
-function shake() { boardEl.classList.remove('shake'); void boardEl.offsetWidth; boardEl.classList.add('shake'); }
+function ring(s, c) { if (!s || reducedMotion()) return; const E = fxAPI(G.turn), [x, y] = E.at(s); E.ring(x, y, { r0: 3, r1: 11, c: c || '#ffd23f', w: 2, dur: 400 }); }
+function sparks(s, c, n) { if (!s || reducedMotion()) return; const E = fxAPI(G.turn), [x, y] = E.at(s); E.burst(x, y, { n: n || 8, c: [c || '#ffffff', '#ffffff'], sp: 45, g: 70, life: 450 }); }
+function shake() { if (reducedMotion()) return; fxAPI(G.turn).shake(4); }
 function playFx() {
   const list = G.fx.splice(0);
   const anim = !reducedMotion();
@@ -3567,7 +3564,7 @@ function playFx() {
     sounds.add(f.t);
     if (!anim) continue;
     switch (f.t) {
-      case 'boom': fxEl('boom', sqArea(s, 3), '', 700); sparks(s, '#ffb02e', 12); shake(); break;
+      case 'boom': { const E = fxAPI(G.turn), [x, y] = E.at(s); E.boom(x, y, '#ff8a2e'); shake(); break; }
       case 'stomp': ring(s, '#cfc7b4'); shake(); break;
       case 'bite': ring(s, '#ef5c4d'); sparks(s, '#ffffff', 6); break;
       case 'slip': ring(s, '#ffe14d'); break;
@@ -3577,26 +3574,27 @@ function playFx() {
       case 'hatch': ring(s, '#ffd54a'); sparks(s, '#ffd54a', 12); break;
       case 'spark': sparks(s, f.c || '#ffffff', 8); break;
       case 'summon': ring(s, '#f1b53d'); sparks(s, '#ffe29a', 8); break;
-      case 'magic': if (s) { ring(s, '#ffd23f'); sparks(s, '#fff1a8', 8); } else fxEl('flash', { x: 0, y: 0, w: boardEl.clientWidth, h: boardEl.clientWidth }, '', 600, 'background:rgba(255,226,154,.28)'); break;
+      case 'magic': if (s) { ring(s, '#ffd23f'); sparks(s, '#fff1a8', 8); } else fxAPI(G.turn).flash('#fff1a8', { a: .25, dur: 400 }); break;
       case 'curse': ring(s, '#ef5c4d'); sparks(s, '#a12f2c', 8); break;
-      case 'vortex': fxEl('vortex', sqArea(s, 1.4), spriteSpan('swirl', 'w'), 950); sparks(s, '#9fe3ff', 6); break;
+      case 'vortex': if (s) { const E = fxAPI(G.turn), [x, y] = E.at(s); E.custom(700, 0, (g, p) => { for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + p * 9, r = 10 * (1 - p) + 1; g.fillStyle = k % 2 ? '#4f8de8' : '#9fe3ff'; g.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r * .6), 2, 2); } }); } break;
       case 'crumble': ring(s, '#6e4325'); sparks(s, '#9a6236', 6); break;
-      case 'rewind': fxEl('flash', { x: 0, y: 0, w: boardEl.clientWidth, h: boardEl.clientWidth }, '', 600); break;
-      case 'slash': fxEl('slash', sqArea(s, 1), '', 500); break;
+      case 'rewind': fxAPI(G.turn).flash('#9fe3ff', { a: .25, dur: 400 }); break;
+      case 'slash': { const E = fxAPI(G.turn), [x, y] = E.at(s); E.beam(x - 8, y - 8, x + 8, y + 8, { c: '#ffffff', c2: '#a8b2c4', w: 2, dur: 300 }); sparks(s, '#ffffff', 5); break; }
       case 'fire': ring(s, '#ff5a1e'); sparks(s, '#ffb02e', 10); shake(); break;
       case 'arrow': {
         const a = sqBox(s), b = sqBox(f.b), ax = a.x + a.z / 2, ay = a.y + a.z / 2, dx = b.x + b.z / 2 - ax, dy = b.y + b.z / 2 - ay;
-        fxEl('arrow', { x: ax, y: ay, w: Math.hypot(dx, dy), h: a.z * 0.1 }, '', 450, '--a:' + Math.atan2(dy, dx) + 'rad;margin-top:-' + (a.z * 0.05) + 'px');
+        { const E = fxAPI(G.turn), p0 = E.at(s), p1 = E.at(f.b); E.proj(p0[0], p0[1], p1[0], p1[1], { dur: 300, shape: 'arrow', c1: '#e3e8ef', rotate: true, ease: p => p, trail: ['#a8b2c4'] }); }
         setTimeout(() => ring(f.b, '#ffe29a'), 300); break;
       }
-      case 'meteor': fxEl('met', sqArea(s, 1), spriteSpan('meteor', 'w'), 460); setTimeout(() => { fxEl('boom', sqArea(s, 1.6), '', 650); shake(); SFX.play('boom'); }, 420); break;
+      case 'meteor': { const E = fxAPI(G.turn), [x, y] = E.at(s); E.proj(x + 30, y - 50, x, y, { dur: 400, shape: 'rock', c1: '#ff8a2e', c2: '#fff1a8', sc: 2, trail: ['#ff5a1e', '#ffb02e'], hit: () => { E.boom(x, y, '#ff5a1e'); shake(); SFX.play('boom'); } }); break; }
       case 'dice': fxEl('dice', s ? sqArea(s, 1) : { x: 0, y: 0, w: boardEl.clientWidth, h: boardEl.clientWidth }, '🎲' + f.n, 1150, s ? 'font-size:6cqw' : ''); break;
       case 'chicken': break;
       case 'check': { const w = boardEl.clientWidth; fxEl('checkfx', { x: 0, y: 0, w, h: w }, '', 950); fxEl('stamp', { x: 0, y: w * 0.35, w, h: w * 0.3 }, '체크!', 1050); break; }
-      case 'win': { const w = boardEl.clientWidth, cs = ['#ffd23f', '#ff6a3d', '#4f8de8', '#6cc04a', '#ffffff', '#ff8fa8']; let h = '';
-        for (let k = 0; k < 46; k++) h += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;--c:' + cs[k % cs.length] + ';--t:' + (1.4 + Math.random()).toFixed(2) + 's;--d:' + (Math.random() * .6).toFixed(2) + 's;--dx:' + ((Math.random() - .5) * 30).toFixed(1) + 'cqw;--r:' + ((Math.random() - .5) * 900).toFixed(0) + 'deg"></i>';
-        fxEl('confetti', { x: 0, y: 0, w, h: w }, h, 2800); fxEl('bigflash', { x: 0, y: 0, w, h: w }, '', 500, '--fc:rgba(255,241,168,.5)'); break; }
-      case 'shot': fxEl('muzzle', sqArea(s, 1.2), '', 400); setTimeout(() => { fxEl('hit', sqArea(s, 1), '', 260); sparks(s, '#ffe29a', 8); shake(); }, 60); break;
+      case 'win': { const E = fxAPI(G.turn), cs = ['#ffd23f', '#ff5a1e', '#4f8de8', '#6cc04a', '#ffffff', '#ff8fa8'], bits = [];
+        for (let k = 0; k < 40; k++) bits.push({ x: E.B0 - 8 + Math.random() * 144, v: 50 + Math.random() * 50, d: Math.random() * 600, c: cs[k % cs.length], w: Math.random() * 6 });
+        E.flash('#fff1a8', { a: .3, dur: 300 });
+        E.custom(2400, 0, (g, p, t) => { for (const q of bits) { const tt = (t - q.d) / 1000; if (tt < 0) continue; const y = E.B0 - 20 + q.v * tt, x = q.x + Math.sin(tt * 4 + q.w) * 5; g.globalAlpha = p > .8 ? (1 - p) * 5 : 1; g.fillStyle = q.c; g.fillRect(Math.round(x), Math.round(y), Math.floor(tt * 6 + q.w) % 2 ? 3 : 1, 2); } }); break; }
+      case 'shot': { const E = fxAPI(G.turn), [x, y] = E.at(s); E.disc(x, y, { r1: 7, c: '#fff1a8', dur: 200 }); E.later(60, () => { E.ring(x, y, { r1: 12, c: '#ffffff', dur: 300 }); sparks(s, '#ffd23f', 8); shake(); }); break; }
       case 'cast': if (!f.secret || f.by === viewer()) showCast(f); break;
       case 'roulette': rouletteFx(f); break;
       case 'titanhit': { const E = fxAPI(G.turn), [x, y] = E.at(s); E.disc(x, y, { r1: 14, c: '#fff1a8', dur: 260 }); E.ring(x, y, { r1: 26, c: '#ffd23f', w: 3 }); E.burst(x, y, { n: 18, c: ['#ffd23f', '#ff8a2e', '#ffffff'], sp: 90, shape: 'star', g: 60 }); E.shake(8); ui.fxUntil = Math.max(ui.fxUntil || 0, Date.now() + 900); break; }
@@ -3714,11 +3712,29 @@ function fxCanvas() {
   FXC.cv.style.cssText = 'left:' + (x0 - FXM * pitch) + 'px;top:' + (y0 - FXM * pitch) + 'px;width:' + FXN * pitch + 'px;height:' + FXN * pitch + 'px';
   return FXC;
 }
+// 32색 팔레트: 모든 이펙트는 이 색으로만 찍히고, 반투명은 4×4 디더로 표현합니다.
+const FX_PAL = ['#0a0612', '#1a1220', '#3a3548', '#6f7c93', '#a8b2c4', '#e3e8ef', '#ffffff', '#3f2614', '#6e4325', '#9a6236', '#d39a62', '#f1e6cf', '#8e2730', '#d8433a', '#ff5a1e', '#ff8a2e', '#ffb02e', '#ffd23f', '#fff1a8', '#c08a1e', '#2f7a35', '#6cc04a', '#b4ec8e', '#93b97c', '#123c7a', '#2a4f9a', '#4f8de8', '#4fc3ff', '#9fe3ff', '#e6fbff', '#ff8fa8', '#ffd6a8'].map(h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+const FX_BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const FX_NEAR = new Map();
+function fxNear(r, g, b) { const k = (r >> 2) << 12 | (g >> 2) << 6 | (b >> 2); let i = FX_NEAR.get(k); if (i == null) { let best = 1e9; i = 0; FX_PAL.forEach((c, j) => { const d = (c[0] - r) ** 2 * 3 + (c[1] - g) ** 2 * 4 + (c[2] - b) ** 2 * 2; if (d < best) { best = d; i = j; } }); FX_NEAR.set(k, i); } return FX_PAL[i]; }
+const FX_FRAME = 100, FX_MAXLEN = 1200; // 10프레임/초, 카드 연출은 최대 약 12프레임
+let FXK = 1, FX_MEASURE = null;
 function fxAdd(dur, delay, draw) {
-  const F = fxCanvas(); F.acts.push({ t0: performance.now() + (delay || 0) * CINE_SLOW, dur: dur * CINE_SLOW, draw });
-  if (!F.raf) { const loop = now => { if (F.cv.parentNode !== boardEl) boardEl.appendChild(F.cv); const g = F.g; g.clearRect(0, 0, FXP, FXP); g.globalAlpha = 1;
-    F.acts = F.acts.filter(a => { const t = now - a.t0; if (t < 0) return true; const p = Math.min(1, t / a.dur); g.save(); try { a.draw(g, p, t / CINE_SLOW); } catch (e) { } g.restore(); return p < 1; });
-    if (F.acts.length) F.raf = requestAnimationFrame(loop); else { F.raf = 0; g.clearRect(0, 0, FXP, FXP); } }; F.raf = requestAnimationFrame(loop); }
+  if (FX_MEASURE) { FX_MEASURE.max = Math.max(FX_MEASURE.max, FX_MEASURE.base + (delay || 0) + dur); return; }
+  const F = fxCanvas(); F.acts.push({ t0: performance.now() + (delay || 0) * FXK, dur: Math.max(FX_FRAME, dur * FXK), draw, k: FXK });
+  if (!F.oc) { F.oc = document.createElement('canvas'); F.oc.width = F.oc.height = FXP; F.og = F.oc.getContext('2d', { willReadFrequently: true }); F.og.imageSmoothingEnabled = false; F.out = F.g.createImageData(FXP, FXP); }
+  if (!F.raf) { const loop = now => {
+      if (F.cv.parentNode !== boardEl) boardEl.appendChild(F.cv);
+      const fr = Math.floor(now / FX_FRAME);
+      if (fr !== F.fr) { F.fr = fr; const tq = fr * FX_FRAME, g = F.og; g.clearRect(0, 0, FXP, FXP); g.globalAlpha = 1;
+        F.acts = F.acts.filter(a => { const t = tq - a.t0; if (t < 0) return true; const p = Math.min(1, t / a.dur); g.save(); try { a.draw(g, p, t / a.k); } catch (e) { } g.restore(); return p < 1; });
+        const src = g.getImageData(0, 0, FXP, FXP).data, dst = F.out.data;
+        for (let y = 0, i = 0; y < FXP; y++) for (let x = 0; x < FXP; x++, i += 4) { const al = src[i + 3];
+          if (al * 16 <= (FX_BAYER[(y & 3) * 4 + (x & 3)] + .5) * 255) { dst[i + 3] = 0; continue; }
+          const c = fxNear(Math.min(255, src[i] * 255 / al | 0), Math.min(255, src[i + 1] * 255 / al | 0), Math.min(255, src[i + 2] * 255 / al | 0)); dst[i] = c[0]; dst[i + 1] = c[1]; dst[i + 2] = c[2]; dst[i + 3] = 255; }
+        F.g.putImageData(F.out, 0, 0); }
+      if (F.acts.length) F.raf = requestAnimationFrame(loop); else { F.raf = 0; F.g.clearRect(0, 0, FXP, FXP); F.fr = -1; } };
+    F.raf = requestAnimationFrame(loop); }
 }
 const eOut = p => 1 - Math.pow(1 - p, 3), eIn = p => p * p * p, eIO = p => (p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
 const lerp = (a, b, p) => a + (b - a) * p;
@@ -3755,8 +3771,8 @@ function fxAPI(by) {
   E.B0 = FXM * FXS; E.B1 = (FXM + 8) * FXS; E.C = FXP / 2;
   E.from = by === (flipped() ? 'b' : 'w') ? [E.C, E.B1 + 12] : [E.C, E.B0 - 12];
   E.foe = [E.C, E.from[1] > E.C ? E.B0 - 12 : E.B1 + 12];
-  E.later = (ms, fn) => setTimeout(fn, ms * CINE_SLOW);
-  E.burst = (x, y, o) => { o = o || {}; const n = o.n || 12, cols = o.c || ['#fff'], parts = [];
+  E.later = (ms, fn) => { if (FX_MEASURE) { const o = FX_MEASURE.base; FX_MEASURE.base += ms; try { fn(); } catch (e) { } FX_MEASURE.base = o; return; } const k = FXK; setTimeout(() => { const o = FXK; FXK = k; try { fn(); } finally { FXK = o; } }, ms * k); };
+  E.burst = (x, y, o) => { o = o || {}; const n = Math.max(3, Math.round((o.n || 12) * .6)), cols = o.c || ['#fff'], parts = [];
     for (let k = 0; k < n; k++) { const a = o.dir != null ? o.dir + (Math.random() - .5) * (o.cone || 1) : Math.random() * Math.PI * 2, sp = (o.sp || 60) * (0.4 + Math.random() * 0.8);
       parts.push({ vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, c: cols[k % cols.length], life: (o.life || 600) * (0.6 + Math.random() * 0.5), r: Math.random() * 6, sz: o.sz || (Math.random() < .35 ? 3 : 2), ox: (o.spread || 0) * (Math.random() - .5), oy: (o.spreadY || 0) * (Math.random() - .5) }); }
     fxAdd((o.life || 600) * 1.15, o.delay, (g, p, t) => { for (const q of parts) { if (t > q.life) continue; const T = t / 1000, fa = 1 - t / q.life; const px = x + q.ox + q.vx * T, py = y + q.oy + q.vy * T + 0.5 * (o.g || 0) * T * T;
@@ -3770,9 +3786,13 @@ function fxAPI(by) {
     fxAdd(o.dur || 420, o.delay, (g, p) => { if (Math.floor(p * 8) % 3 === 1) return; for (const [w, c] of [[4, o.c2 || '#4fc3ff'], [2, o.c || '#fff1a8']]) { g.strokeStyle = c; g.lineWidth = w; g.lineJoin = 'miter'; g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.stroke(); } }); };
   E.pillar = (x, y, o) => { o = o || {}; fxAdd(o.dur || 800, o.delay, (g, p) => { const h = (o.h || 80) * eOut(Math.min(1, p * 2.5)), w = (o.w || 10) * (p < .6 ? 1 : (1 - p) / .4);
     g.globalAlpha = .85; g.fillStyle = o.c || '#ffd23f'; g.fillRect(Math.round(x - w / 2), Math.round(y - h), Math.round(w), Math.round(h)); g.fillStyle = o.c2 || '#ffffff'; g.fillRect(Math.round(x - w / 6), Math.round(y - h), Math.max(1, Math.round(w / 3)), Math.round(h)); }); };
-  E.flash = (c, o) => { o = o || {}; fxAdd(o.dur || 300, o.delay, (g, p) => { g.globalAlpha = (o.a || .5) * (1 - p); g.fillStyle = c; g.fillRect(E.B0, E.B0, 128, 128); }); };
-  E.dim = (o) => { o = o || {}; fxAdd(o.dur || 1500, o.delay, (g, p) => { g.globalAlpha = (o.a || .45) * (p < .15 ? p / .15 : p > .75 ? (1 - p) / .25 : 1); g.fillStyle = o.c || '#0a0806'; g.fillRect(E.B0, E.B0, 128, 128); }); };
-  E.shake = (pw, delay) => E.later(delay || 0, () => boardEl.animate([{ transform: 'none' }, { transform: 'translate(' + -pw + 'px,' + pw / 2 + 'px)' }, { transform: 'translate(' + pw + 'px,' + -pw / 2 + 'px)' }, { transform: 'translate(' + -pw / 2 + 'px,0)' }, { transform: 'none' }], { duration: 360 }));
+  // 판 전체를 덮는 어둡게·번쩍임은 디더 대신 단색 막으로(말 그림이 깨끗하게 보이도록), 4단계로 끊어서 바뀝니다
+  const veil = (c, a, dur, delay, inOut) => { if (FX_MEASURE) { fxAdd(dur, delay, () => 0); return; } const k = FXK, el = document.createElement('div'); el.className = 'fxveil'; el.style.background = c; boardEl.appendChild(el);
+    const fr = inOut ? [{ opacity: 0 }, { opacity: a, offset: .15 }, { opacity: a, offset: .75 }, { opacity: 0 }] : [{ opacity: a }, { opacity: 0 }];
+    const an = el.animate(fr, { duration: dur * k, delay: (delay || 0) * k, easing: 'steps(4, end)', fill: 'both' }); an.onfinish = () => el.remove(); };
+  E.flash = (c, o) => { o = o || {}; veil(c, Math.min(.3, o.a || .5), o.dur || 300, o.delay, false); };
+  E.dim = (o) => { o = o || {}; veil(o.c || '#0a0612', Math.min(.42, o.a || .45), o.dur || 1500, o.delay, true); };
+  E.shake = (pw, delay) => E.later(delay || 0, () => FX_MEASURE ? 0 : (pw = Math.max(1, Math.round(pw / 2)), boardEl).animate([{ transform: 'none' }, { transform: 'translate(' + -pw + 'px,' + pw / 2 + 'px)' }, { transform: 'translate(' + pw + 'px,' + -pw / 2 + 'px)' }, { transform: 'translate(' + -pw / 2 + 'px,0)' }, { transform: 'none' }], { duration: 360 }));
   E.sprite = (name, o) => { o = o || {}; fxAdd(o.dur || 700, o.delay, (g, p) => { const e = (o.ease || eOut)(p), a = o.a ? o.a(p) : (p > .8 ? (1 - p) * 5 : 1);
     bmp(g, name, lerp(o.x0, o.x1 == null ? o.x0 : o.x1, e) + (o.wob ? Math.sin(p * 12) * o.wob : 0), lerp(o.y0, o.y1 == null ? o.y0 : o.y1, e) + (o.arc ? -Math.sin(p * Math.PI) * o.arc : 0), o.c1 || '#fff', o.c2, Math.max(1, Math.round(lerp(o.s0 || 1, o.s1 || o.s0 || 1, e))), a, o.rot ? o.rot * p : 0); }); };
   E.proj = (x0, y0, x1, y1, o) => { o = o || {}; const ang = Math.atan2(y1 - y0, x1 - x0); fxAdd(o.dur || 500, o.delay, (g, p) => { const e = (o.ease || eIn)(p), x = lerp(x0, x1, e), y = lerp(y0, y1, e) - (o.arc ? Math.sin(p * Math.PI) * o.arc : 0);
@@ -3780,9 +3800,9 @@ function fxAPI(by) {
       g.globalAlpha = 1; if (o.draw) o.draw(g, x, y, ang, p); else bmp(g, o.shape || 'star', x, y, o.c1 || '#fff', o.c2, o.sc || 1, 1, o.rotate ? ang + Math.PI / 2 : o.spin ? p * 12 : 0); });
     if (o.hit) E.later((o.delay || 0) + (o.dur || 500), o.hit); };
   E.custom = (dur, delay, draw) => fxAdd(dur, delay, draw);
-  E.reveal = (s, delay) => { const e = boardEl.querySelector('.sq[data-r="' + s[0] + '"][data-c="' + s[1] + '"] .pc'); if (!e) return; const d = delay * CINE_SLOW, tot = d + 320;
+  E.reveal = (s, delay) => { if (FX_MEASURE) return; const e = boardEl.querySelector('.sq[data-r="' + s[0] + '"][data-c="' + s[1] + '"] .pc'); if (!e) return; const d = delay * FXK, tot = d + 320;
     e.animate([{ opacity: 0, transform: 'scale(.3)' }, { opacity: 0, transform: 'scale(.3)', offset: d / tot }, { opacity: 1, transform: 'scale(1.22)', offset: (d + 200) / tot }, { opacity: 1, transform: 'none' }], { duration: tot, easing: 'ease-out' }); };
-  E.hide = s => { const e = boardEl.querySelector('.sq[data-r="' + s[0] + '"][data-c="' + s[1] + '"] .pc'); if (e) e.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 200 }); };
+  E.hide = s => { if (FX_MEASURE) return; const e = boardEl.querySelector('.sq[data-r="' + s[0] + '"][data-c="' + s[1] + '"] .pc'); if (e) e.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 200 }); };
   // 자주 쓰는 조합
   E.boom = (x, y, c, delay, big) => { E.disc(x, y, { r1: big ? 14 : 9, c: '#fff7c4', dur: 260, delay }); E.ring(x, y, { r1: big ? 26 : 16, c: c || '#ffb02e', w: 3, delay }); E.burst(x, y, { n: big ? 26 : 14, c: [c || '#ffb02e', '#ff5a4f', '#fff1a8'], sp: big ? 110 : 70, g: 60, delay, life: 600 }); };
   E.poof = (x, y, c, delay) => { for (let k = 0; k < 5; k++) E.disc(x + (Math.random() - .5) * 10, y + (Math.random() - .5) * 8, { r0: 2, r1: 5 + Math.random() * 3, c: c || '#e3e8ef', dur: 520, delay: (delay || 0) + k * 30, a: .9 }); };
@@ -3999,13 +4019,14 @@ function showCast(f) {
   const T = (whole ? [[3, 3], [4, 4]] : sq).map(s => E.at(s).concat([s]));
   const M = T.reduce((a, t) => [a[0] + t[0] / T.length, a[1] + t[1] / T.length], [0, 0]);
   const P = { T: whole ? [] : T, M, whole, by };
-  if (whole) P.T = []; 
+  const fn = CFX[id], P2 = Object.assign(P, { T: whole ? [[M[0], M[1], [3, 3]]] : T });
+  const run = () => { if (fn) fn(E, P2); else { E.ring(M[0], M[1], { r1: 24, c: '#ffd23f' }); E.sparkle(M[0], M[1]); } if (c.tier >= 4) E.flash('#fff1a8', { a: .25, dur: 300 }); };
+  // 1) 길이만 재고 2) 최대 길이(약 12프레임)에 맞춰 시간을 줄여서 실제로 그립니다
+  FX_MEASURE = { base: 0, max: 0 }; try { run(); } catch (e) { } const span = FX_MEASURE.max; FX_MEASURE = null;
+  FXK = Math.min(1, FX_MAXLEN / Math.max(1, span));
   if (!whole) sq.forEach(s => E.hide(s));
-  const fn = CFX[id];
-  if (fn) fn(E, Object.assign(P, { T: whole ? [[M[0], M[1], [3, 3]]] : T }));
-  else { E.ring(M[0], M[1], { r1: 24, c: '#ffd23f' }); E.sparkle(M[0], M[1]); }
-  if (c.tier >= 4) E.flash('#ffe27a', { a: .3, dur: 400 });
-  ui.fxUntil = Math.max(ui.fxUntil || 0, Date.now() + 1700 * CINE_SLOW);
+  try { run(); } finally { FXK = 1; }
+  ui.fxUntil = Math.max(ui.fxUntil || 0, Date.now() + Math.min(span, FX_MAXLEN) + 400);
 }
 
 /* ---- 카드 모양 ---- */
@@ -4662,7 +4683,7 @@ const savedRoom = () => { try { return JSON.parse(localStorage.getItem('cc-onlin
 // 같은 계정이나 같은 브라우저로 두 기기(두 탭)에서 들어가도 백과 흑이 따로 잡힙니다.
 const newSeat = () => 's' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 const MQTT_SRC = 'https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js';
-const BUILD = '12.18-1'; // 올릴 때마다 바꿉니다: 온라인 창에 보여서 최신 파일인지 확인할 수 있어요
+const BUILD = '12.18-2'; // 올릴 때마다 바꿉니다: 온라인 창에 보여서 최신 파일인지 확인할 수 있어요
 const BROKERS = window.CC_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const topicOf = code => 'checkandcard/v1/room/' + code;
 
