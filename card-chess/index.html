@@ -306,6 +306,60 @@ input { font-size: 16px; }
 .scope .bar.hurry i { background: #ff3b30; }
 .scope .hint { position: absolute; left: 0; right: 0; top: 3%; text-align: center; color: #f1e6cf; font-family: var(--font-b); font-size: clamp(12px, 3.6cqw, 22px); text-shadow: 2px 2px 0 #000; }
 .scope .wind { position: absolute; right: 4%; top: 9%; color: #9fe3ff; font-family: var(--font-b); font-size: clamp(11px, 3cqw, 18px); text-shadow: 2px 2px 0 #000; }
+/* 카드 연출 */
+.fxo.cine { pointer-events: none; }
+.cine .cart { position: absolute; inset: 0; display: block; }
+.cine.cart-n { filter: drop-shadow(0 0 6px var(--gc, #fff)) drop-shadow(3px 4px 0 rgba(0,0,0,.5)); }
+.cine.cdim { background: radial-gradient(circle at 50% 50%, rgba(10,8,6,.35), rgba(10,8,6,.62)); }
+.cine.mirror .cart { transform: scaleX(-1); }
+.cine.chute::before { content: ""; position: absolute; left: -10%; right: -10%; top: -70%; height: 55%; background: radial-gradient(ellipse at 50% 100%, transparent 38%, #f1e6cf 40%, #d8433a 66%, transparent 68%); }
+.cine .ghosty { opacity: .75; filter: brightness(1.6) saturate(.4) drop-shadow(0 0 4px #e6fbff); }
+.cine.pnode { display: flex; align-items: center; justify-content: center; }
+.pp { display: block; width: 100%; height: 100%; background: var(--c); box-shadow: 0 0 0 2px rgba(20,14,8,.8); }
+.pp.star, .pp.spark { clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); box-shadow: none; }
+.pp.ember { clip-path: polygon(50% 0, 85% 45%, 70% 100%, 30% 100%, 15% 45%); box-shadow: none; filter: drop-shadow(0 0 3px var(--c)); }
+.pp.bubble { border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 2px var(--c), inset 3px 3px 0 0 rgba(255,255,255,.7); }
+.pp.dust, .pp.puff { border-radius: 50%; opacity: .85; box-shadow: none; }
+.pp.puff { width: 180%; height: 180%; flex: none; background: radial-gradient(circle, var(--c) 55%, transparent 58%); }
+.pp.rock { clip-path: polygon(20% 0, 80% 10%, 100% 60%, 70% 100%, 10% 85%, 0 35%); box-shadow: none; }
+.pp.leaf, .pp.feather { clip-path: ellipse(28% 50% at 50% 50%); box-shadow: none; }
+.pp.coin { border-radius: 50%; box-shadow: inset 0 0 0 2px #7a5410, inset -2px -2px 0 2px #c08a1e; }
+.pp.card { width: 70%; background: #f1e6cf; box-shadow: inset 0 0 0 2px var(--c), 0 0 0 2px #1a1220; }
+.pp.fang { clip-path: polygon(0 0, 100% 0, 50% 100%); box-shadow: none; }
+.pp.link { border-radius: 40%; background: transparent; box-shadow: inset 0 0 0 3px var(--c), 0 0 0 1px #1a1220; }
+.pp.cog { clip-path: polygon(40% 0, 60% 0, 62% 18%, 82% 10%, 90% 30%, 78% 42%, 100% 40%, 100% 60%, 78% 58%, 90% 70%, 82% 90%, 62% 82%, 60% 100%, 40% 100%, 38% 82%, 18% 90%, 10% 70%, 22% 58%, 0 60%, 0 40%, 22% 42%, 10% 30%, 18% 10%, 38% 18%); box-shadow: none; }
+.pp.hand { clip-path: polygon(10% 100%, 10% 40%, 0 30%, 15% 0, 30% 30%, 40% 0, 55% 30%, 70% 0, 85% 30%, 100% 20%, 90% 60%, 90% 100%); box-shadow: none; }
+.pp.bigx { background: transparent; box-shadow: none; position: relative; }
+.pp.bigx::before, .pp.bigx::after { content: ""; position: absolute; left: 5%; right: 5%; top: 44%; height: 12%; background: var(--c); box-shadow: 0 0 0 2px #1a1220; transform: rotate(45deg); }
+.pp.bigx::after { transform: rotate(-45deg); }
+.pp.g { background: none; box-shadow: none; font-family: var(--font-b); font-size: 6cqw; line-height: 1; text-align: center; text-shadow: 3px 3px 0 #1a1220, -1px -1px 0 #1a1220; }
+.cine.cring { border: max(3px, .8cqw) solid var(--c); border-radius: 50%; box-shadow: 0 0 10px var(--c), inset 0 0 10px var(--c); }
+.cine.pillar { background: linear-gradient(to right, transparent, var(--c) 30%, #fff 50%, var(--c) 70%, transparent); transform-origin: 50% 100%; opacity: .9; mix-blend-mode: screen; }
+.cine.cslash { display: block; }
+.cine.cslash::before { content: ""; position: absolute; left: 0; right: 0; top: 46%; height: 8%; background: var(--c); box-shadow: 0 0 8px var(--c), 0 0 0 2px #1a1220; transform: rotate(var(--r)); }
+.cine.cbeam { background: linear-gradient(to bottom, transparent, var(--c) 25%, #fff 50%, var(--c) 75%, transparent); box-shadow: 0 0 12px var(--c); border-radius: 99px; }
+.cine.carc { border: 3px dashed var(--c); border-bottom: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; }
+.cine.clink { background: repeating-linear-gradient(90deg, var(--c) 0 8px, transparent 8px 12px); box-shadow: 0 0 6px var(--c); }
+.cine.cgrave { background: radial-gradient(ellipse at 50% 50%, var(--c) 0 45%, #1a1220 47% 55%, transparent 57%); transform-origin: 50% 50%; }
+.cine.cband { background: linear-gradient(to top, transparent 20%, var(--c) 42%, var(--c2) 50%, var(--c) 58%, transparent 80%); opacity: .55; mix-blend-mode: screen; }
+.cine.cband.belt, .cine.cband.broom, .cine.cband.push, .cine.cband.swarm { background: linear-gradient(to right, transparent 20%, var(--c) 42%, var(--c2) 50%, var(--c) 58%, transparent 80%); }
+.cine.cband.quake { mix-blend-mode: multiply; opacity: .45; }
+.cine.cband.grid { background: repeating-conic-gradient(var(--c) 0 25%, var(--c2) 0 50%) 0 0 / 25% 25%; opacity: .35; mix-blend-mode: normal; }
+.cine.ctent { background: linear-gradient(to right, transparent 10%, var(--c) 20% 80%, transparent 90%); border-radius: 50% 50% 0 0; transform-origin: 50% 0; box-shadow: inset 0 0 0 2px #1a1220; }
+.cine.cvhs { background: repeating-linear-gradient(0deg, rgba(255,255,255,.12) 0 2px, transparent 2px 6px), linear-gradient(90deg, rgba(79,195,255,.18), rgba(255,90,60,.12)); }
+.cine.cvhs::after { content: "◀◀"; position: absolute; left: 4%; top: 4%; color: #fff; font-family: var(--font-b); font-size: 5cqw; text-shadow: 2px 2px 0 #000; animation: blink .4s steps(2) infinite; }
+.cine.cspot { overflow: hidden; }
+.cine.cspot .hole { position: absolute; left: 0; top: 0; border-radius: 50%; box-shadow: 0 0 0 200vmax rgba(8,6,4,.72), inset 0 0 18px var(--c); }
+.cine.cflash { mix-blend-mode: screen; }
+.slot-call { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 45; display: flex; align-items: center; gap: 10px; padding: 8px 18px 8px 12px; font-family: var(--font-b); color: #2a0f0c; background: linear-gradient(#ffe37a, #f2b53a); border: 0; box-shadow: inset 0 -4px 0 #c08a1e, inset 0 0 0 3px #fff1a8, 0 0 0 3px #1a1220, 0 6px 0 3px rgba(0,0,0,.5); cursor: pointer; animation: callbob 1.2s ease-in-out infinite; }
+.slot-call .sc-ico { font-size: 26px; animation: callshake 1.2s steps(2) infinite; }
+.slot-call .sc-t { display: flex; flex-direction: column; font-size: 17px; line-height: 1.1; text-align: left; }
+.slot-call small { font-family: var(--font); font-size: 11px; color: #7a3a10; }
+.slot-call:active { transform: translateX(-50%) translateY(3px); box-shadow: inset 0 -1px 0 #c08a1e, inset 0 0 0 3px #fff1a8, 0 0 0 3px #1a1220, 0 3px 0 3px rgba(0,0,0,.5); }
+@keyframes callbob { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-4px); } }
+@keyframes callshake { 0%, 80% { transform: rotate(0); } 90% { transform: rotate(-12deg); } 100% { transform: rotate(12deg); } }
+.board-wrap { position: relative; }
+.cine.lastpulse { background: rgba(255,210,63,.45); box-shadow: inset 0 0 0 3px #ffd23f; }
 /* 슬롯머신: 도트 오락실 기계 */
 .slot-sheet { position: relative; width: min(100%, 440px); padding: 14px; background: transparent; border: 0; box-shadow: none; animation: pop .25s steps(3); }
 .slotm { --px: 4px; position: relative; display: flex; flex-direction: column; gap: 10px; padding: 12px 12px 0; background: #b8322a; box-shadow: inset 4px 4px 0 #e0564a, inset -4px -4px 0 #7a1c18, 0 0 0 4px var(--line), 8px 8px 0 4px rgba(0,0,0,.45); clip-path: polygon(0 8px, 8px 8px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 8px), 0 calc(100% - 8px)); margin-right: 34px; }
@@ -353,6 +407,37 @@ input { font-size: 16px; }
 .lever .knob { position: absolute; left: -7px; top: -18px; width: 22px; height: 22px; background: #e8433a; box-shadow: inset 4px 4px 0 #ff9a8a, inset -4px -4px 0 #8e2730, 0 0 0 3px var(--line); }
 .lever.ready .knob { animation: blink .7s steps(2) infinite; }
 .lever.pulled .arm { animation: pull .6s steps(4); }
+/* 슬롯머신 v2: 크롬 테두리, 원통 릴, 유리 반사, 등급 빛 */
+.slotm { background: linear-gradient(180deg, #e0564a 0%, #c23a2f 18%, #a82c24 60%, #7a1c18 100%); box-shadow: inset 0 0 0 4px #ffd23f, inset 0 0 0 7px #7a5410, inset 10px 0 0 7px rgba(255,255,255,.08), 0 0 0 4px var(--line), 8px 10px 0 4px rgba(0,0,0,.5), 0 0 40px rgba(255,140,60,.35); padding: 16px 16px 0; }
+.slotm::before, .slotm::after { content: ""; position: absolute; top: 90px; bottom: 60px; width: 6px; background: repeating-linear-gradient(180deg, #fff1a8 0 6px, #7a5410 6px 14px); background-size: 6px 28px; animation: strip 1s linear infinite; box-shadow: 0 0 6px #ffd23f; }
+.slotm::before { left: 5px; } .slotm::after { right: 5px; }
+.slotm.spinning::before, .slotm.spinning::after { animation-duration: .25s; }
+@keyframes strip { to { background-position: 0 28px; } }
+.slot-crest { align-self: center; margin: -6px 0 -4px; padding: 4px 18px 6px; background: linear-gradient(#ffe37a, #f2b53a); color: #7a1c18; font-family: var(--font-b); font-size: 15px; letter-spacing: 3px; box-shadow: inset 0 -3px 0 #c08a1e, 0 0 0 3px var(--line), 0 0 16px rgba(255,210,63,.7); clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%); z-index: 1; }
+.marquee { background: radial-gradient(ellipse at 50% 60%, #4a1712, #1a0806 75%); }
+.marquee .sign { text-shadow: 3px 3px 0 #7a1c18, -1px -1px 0 #fff1a8, 0 0 14px rgba(255,210,63,.8); }
+.slot-window { padding: 10px; background: linear-gradient(#2a0f0c, #120605); box-shadow: inset 0 0 0 4px #e3e8ef, inset 0 0 0 7px #6f7c93, inset 0 0 0 9px #1a1220; }
+.slot-window::before { content: ""; position: absolute; inset: 10px; z-index: 3; pointer-events: none; background: linear-gradient(115deg, transparent 0 30%, rgba(255,255,255,.22) 30% 36%, transparent 36% 44%, rgba(255,255,255,.12) 44% 47%, transparent 47%); }
+.reel { height: 92px; background: linear-gradient(90deg, #e6d6b0, #fffaf0 30%, #fffaf0 70%, #e6d6b0); }
+.reel::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(20,8,6,.7) 0%, rgba(20,8,6,0) 30%, rgba(20,8,6,0) 70%, rgba(20,8,6,.7) 100%); }
+.reel .cell { height: 92px; border-bottom: 0; }
+.slotm.spinning .reel .strip { filter: blur(1.2px) brightness(1.08); }
+.reel.t2.stopped { box-shadow: inset 0 0 0 3px var(--line), inset 0 0 0 6px #4fc3ff, 0 0 14px #4fc3ff; }
+.reel.t3.stopped { box-shadow: inset 0 0 0 3px var(--line), inset 0 0 0 6px #ff8a3d, 0 0 18px #ff6a3d; }
+.reel.t4.stopped { box-shadow: inset 0 0 0 3px var(--line), inset 0 0 0 6px #ffd23f, 0 0 24px #ffd23f; animation: goldpulse .6s ease-in-out infinite alternate; }
+@keyframes goldpulse { to { box-shadow: inset 0 0 0 3px var(--line), inset 0 0 0 6px #fff1a8, 0 0 36px #ffd23f; } }
+.reel .flashin { position: absolute; inset: 0; z-index: 4; background: #fff; pointer-events: none; animation: reelflash .4s ease-out forwards; }
+@keyframes reelflash { from { opacity: .9; } to { opacity: 0; } }
+.plates span { background: linear-gradient(#3a1410, #1a0806); box-shadow: inset 0 0 0 2px #c08a1e, inset 0 2px 0 3px rgba(255,255,255,.06); }
+.arcade { border-radius: 0; padding: 9px 16px 11px; text-shadow: 2px 2px 0 rgba(0,0,0,.4); }
+.arcade.green { background: radial-gradient(ellipse at 40% 30%, #8fe07a, #3f9a3a 55%, #225e20); }
+.arcade.red { background: radial-gradient(ellipse at 40% 30%, #ff8a7a, #c8392f 55%, #7a1c18); }
+.tray { height: 26px; background: linear-gradient(#c9ced8, #6f7c93); box-shadow: inset 0 0 0 3px var(--line), inset 0 6px 0 3px #1a1220; overflow: hidden; }
+.tray::after { display: none; }
+.tray .coin { position: absolute; top: -14px; width: 12px; height: 12px; border-radius: 50%; background: #ffd23f; box-shadow: inset -2px -2px 0 #c08a1e, 0 0 0 2px #7a5410; animation: coinfall .7s cubic-bezier(.5,0,1,.6) forwards; }
+@keyframes coinfall { to { transform: translateY(26px); } }
+.lever .knob { border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffb0a0, #e8433a 45%, #8e2730); }
+.lever .arm { background: linear-gradient(90deg, #6f7c93, #fff 40%, #c9ced8 60%, #6f7c93); }
 @keyframes pull { 40% { transform: scaleY(-.55); } 70% { transform: scaleY(-.55); } }
 @media (max-width: 460px) { .reel, .reel .cell { height: 72px; } .reel .cell .ico { width: 60px; height: 60px; line-height: 60px; } .marquee .sign { font-size: 20px; } }
 .code { font-family: var(--font-b); font-size: 36px; letter-spacing: 8px; color: var(--accent); text-shadow: 3px 3px 0 var(--line); }
@@ -1114,6 +1199,7 @@ function worldEvents(st) {
     }
     if (--st.zombies.left <= 0) { let n = 0; eachPiece(st, (q, r, c) => { if (q.type === 'zed') { st.board[r][c] = null; fx(st, 'spark', [r, c], { c: '#ffd23f' }); n++; } }); delete st.zombies; ev(st, '🌅 해가 떴어요! 좀비 ' + n + '마리가 쓰러졌어요'); }
   }
+  if (!st.zombies) eachPiece(st, (q, r, c) => { if (q.type === 'zed') { st.board[r][c] = null; fx(st, 'spark', [r, c], { c: '#ffd23f' }); } });
   // 구멍 위에 놓인 말은 떨어짐
   for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (st.tiles[r][c].void && st.board[r][c]) fallPiece(st, r, c);
 }
@@ -2710,8 +2796,9 @@ const CARDS = {
     steps: [],
     apply(st) {
       const rw = G.rewind;
-      st.board = clone(rw.board); st.tiles = clone(rw.tiles); st.ep = rw.ep; st.captured = clone(rw.captured);
-      st.lastMoved = clone(rw.lastMoved); st.meteors = clone(rw.meteors); st.lastMove = rw.lastMove;
+      if (!rw.snap) rw.snap = { board: rw.board, tiles: rw.tiles, ep: rw.ep, captured: rw.captured, lastMoved: rw.lastMoved, meteors: rw.meteors, lastMove: rw.lastMove };
+      for (const k of Object.keys(st)) if (!REWIND_KEEP.has(k) && !(k in rw.snap)) delete st[k];
+      for (const k in rw.snap) st[k] = clone(rw.snap[k]);
       ev(st, '⏪ 상대의 직전 수를 되돌렸어요!'); if (st === G) G.rewind = null;
     } },
   march: { name: '총진군', icon: '🥁', tier: 1, kind: '전술',
@@ -3125,11 +3212,14 @@ function endTurn() {
   flushEvents();
   ui.revealed = !!NET; ui.sel = null; ui.info = null; ui.skillMode = false; ui.card = null; ui.cardView = null;
   // 애니메이션이 끝날 때까지 기다렸다가 "기기를 넘겨주세요" 화면을 띄웁니다.
-  const wait = reducedMotion() || NET ? 0 : 1100;
+  const wait = reducedMotion() || NET ? 0 : Math.max(1500, (ui.fxUntil || 0) - Date.now() + 500);
   ui.handoffAt = Date.now() + wait;
   if (wait) setTimeout(render, wait + 30);
   save(); render();
 }
+// 시간 되감기: 손패·슬롯·턴 수 같은 것은 빼고, 판에 걸린 모든 상태(좀비·드래곤·크라켄·지형 등)를 통째로 기억합니다.
+const REWIND_KEEP = new Set(['hands', 'slot', 'rewind', 'fx', 'events', 'turns', 'turn', 'ply', 'pendingDraw', 'overflow', 'legendSeen', 'traps', 'nid', 'over', 'cardUsed', 'timeLimit', 'lastCard', 'spy', 'forceTier', 'refine', 'lottery', 'debt', 'noCards', 'jam', 'trapHit', 'extraMove', 'secondMove', 'passTurn']);
+function rewindSnap(st) { const o = {}; for (const k in st) if (!REWIND_KEEP.has(k)) o[k] = clone(st[k]); return o; }
 function doMove(m) {
   const dz = pieceAt(G, m.from);
   if (dz && dz.dizzy && G.ply <= dz.dizzy) {
@@ -3138,7 +3228,7 @@ function doMove(m) {
     if (alt.length > 1) { const pick = alt[rand(alt.length)]; if (!sqEq(pick.click, m.click)) toast('😵 어질어질… 엉뚱한 곳으로 갔어요!'); m = pick; }
   }
   const me = G.turn, text = moveText(G, m);
-  G.rewind = { by: me, board: clone(G.board), tiles: clone(G.tiles), ep: G.ep, captured: clone(G.captured), lastMoved: clone(G.lastMoved), meteors: clone(G.meteors), lastMove: G.lastMove };
+  G.rewind = { by: me, snap: rewindSnap(G) };
   const foe = opp(me), trap = G.traps && G.traps[foe], mover = pieceAt(G, m.from), moverId = mover && mover.id;
   const hitMine = trap === 'water' && m.caps.some(s => { const q = pieceAt(G, s); return q && q.color === foe && q.type !== 'K'; });
   applyMove(G, m);
@@ -3256,11 +3346,14 @@ function useCard(idx, picks) {
   else if (card.secret) addLog(me, '🪤 함정 카드를 몰래 깔았어요');
   else if (card.quiet) addLog(me, card.icon + ' ' + card.name + ' 사용 (무엇을 골랐는지는 비밀)');
   else addLog(me, card.icon + ' ' + card.name + ' 사용' + (picks.length ? ' (' + picks.map(sqName).join(', ') + ')' : ''));
+  const sig = st2 => st2.board.map(row => row.map(q => (q ? q.id + q.type + q.color + (q.hp || 1) + (q.as || '') : '') ));
+  const sigB = sig(G);
   card.apply(G, picks, me); processBlasts(G, me);
+  const sigA = sig(G), diff = []; for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (sigA[r][c] !== sigB[r][c]) diff.push([r, c]);
   if (!card.counter && !card.secret && id !== 'dud' && id !== 'library') { G.lastCard = G.lastCard || {}; G.lastCard[me] = id; }
   const t = card.fxT || 'summon';
-  if (!card.secret && t !== 'none') { const targets = card.fxAll ? picks : picks.slice(-1); if (targets.length) targets.forEach(s => fx(G, t, s)); else fx(G, t, null); }
-  fx(G, 'cast', null, { id, secret: !!(card.secret || card.counter), by: me });
+  if (false && !card.secret && t !== 'none') { const targets = card.fxAll ? picks : picks.slice(-1); if (targets.length) targets.forEach(s => fx(G, t, s)); else fx(G, t, null); }
+  fx(G, 'cast', null, { id, secret: !!(card.secret || card.counter), by: me, picks: card.secret ? [] : picks, diff: card.secret ? [] : diff.slice(0, 16) });
   G.cardUsed = !card.free;
   flushEvents(); flushDraws(G); evaluate();
   if (G.passTurn) { delete G.passTurn; addLog(me, '🛌 말을 움직이지 않고 턴을 넘겼어요'); endTurn(); return true; }
@@ -3460,7 +3553,7 @@ function playFx() {
         for (let k = 0; k < 46; k++) h += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;--c:' + cs[k % cs.length] + ';--t:' + (1.4 + Math.random()).toFixed(2) + 's;--d:' + (Math.random() * .6).toFixed(2) + 's;--dx:' + ((Math.random() - .5) * 30).toFixed(1) + 'cqw;--r:' + ((Math.random() - .5) * 900).toFixed(0) + 'deg"></i>';
         fxEl('confetti', { x: 0, y: 0, w, h: w }, h, 2800); fxEl('bigflash', { x: 0, y: 0, w, h: w }, '', 500, '--fc:rgba(255,241,168,.5)'); break; }
       case 'shot': fxEl('muzzle', sqArea(s, 1.2), '', 400); setTimeout(() => { fxEl('hit', sqArea(s, 1), '', 260); sparks(s, '#ffe29a', 8); shake(); }, 60); break;
-      case 'cast': if (!f.secret || f.by === viewer()) showCast(f.id); break;
+      case 'cast': if (!f.secret || f.by === viewer()) showCast(f); break;
     }
   }
   // 효과음은 종류별로 한 번만
@@ -3519,14 +3612,248 @@ function startScope(idx) {
   };
   requestAnimationFrame(step);
 }
-function showCast(id) {
-  const c = CARDS[id];
+/* ================= 카드 연출 =================
+   카드마다 [움직임, 주색, 보조색, 입자] 조합이 다르고, 카드 그림이 직접 판 위에서 움직입니다.
+   대상 칸은 고른 칸, 없으면 카드로 바뀐 칸, 그것도 없으면 판 가운데입니다. */
+const CINE = {
+  hydra: 'grow #6cc04a #ffd23f fang', dragonfall: 'dive #ff6a3d #ffd23f ember', collapse: 'quake #9a6236 #3f2614 rock', leviathan: 'surge #4f8de8 #e6fbff bubble',
+  apocalypse: 'grave #93b97c #3a5233 skull', kraken: 'tentacle #2a4f9a #9fe3ff bubble', cavalry: 'charge #d39a62 #ffffff dust', rats: 'swarm #a39d90 #ffc2d0 dust',
+  phoenix: 'rise #ff8a2e #ffd23f ember', armageddon: 'skyfall #ff5a1e #ffd23f ember', snake: 'coil #6cc04a #ffd23f leaf', fox: 'smoke #ff8a2e #fff1a8 leaf',
+  elephant: 'drop #8a95a8 #ffffff dust', wolfpack: 'howl #c3cad6 #ffd23f moon', genie: 'smoke #4fc3ff #ffd23f star', wyrm: 'dive #ff6a3d #ffb02e ember',
+  ghoul: 'grave #93b97c #c2e0a8 skull', medusa: 'gaze #6cc04a #c3cad6 rock', hawk: 'dive #d39a62 #ffffff feather', snipe: 'none',
+  troll: 'drop #6cc04a #9a6236 rock', berserker: 'stamp #d8433a #ffd23f ember', turtle: 'grow #6cc04a #93b97c leaf', golem: 'merge #a39d90 #ffd23f rock',
+  sub: 'surge #4f8de8 #9fe3ff bubble', pirate: 'stamp #3a3548 #ffd23f coin', sword: 'slash #ffffff #9fe3ff star', kingswap: 'swap #ffd23f #ffffff star',
+  split: 'burst #6cc04a #b4ec8e sq', domino: 'push #e8e8f0 #3a3548 sq', airdrop: 'chute #e8b98a #ffffff dust', thunder: 'bolt #fff1a8 #4fc3ff spark',
+  blink: 'warp #9fe3ff #ffffff star', copycat: 'mirror #ff8fa8 #ffffff star', gravity: 'flipv #4f8de8 #e6fbff sq', quake: 'quake #9a6236 #d39a62 rock',
+  nbswap: 'shuffle #ffd23f #ff8a2e sq', conveyor: 'belt #a39d90 #ffd23f sq', fog: 'mist #c3cad6 #ffffff sq', afterimage: 'echo #9fe3ff #ffffff sq',
+  tyrant: 'crown #d8433a #ffd23f ember', deadmarch: 'grave #c3cad6 #e6fbff skull', mirrorworld: 'fliph #9fe3ff #ffffff star', reaper: 'scythe #c3cad6 #3a3548 skull',
+  heir: 'crown #ffd23f #ffffff star', giant: 'quake #c3cad6 #ffd23f rock', double: 'echo #ffd23f #ffffff star', rewind: 'rewind #4fc3ff #ffffff sq',
+  rotate: 'spin #ffd23f #ffffff star', archer: 'grow #6cc04a #ffd23f feather', ninja: 'smoke #3a3548 #c3cad6 star', thief: 'smoke #9a6236 #ffd23f coin',
+  wizard: 'rise #4fc3ff #e6fbff star', priest: 'rise #fff1a8 #ffffff star', cannon: 'drop #a39d90 #ff8a2e dust', engineer: 'drop #ffd23f #a39d90 sq',
+  twin: 'merge #c3cad6 #ffd23f star', spy: 'spot #3a3548 #ffd23f star', silence: 'mute #c3cad6 #ffffff sq', deflect: 'beam #4fc3ff #ffffff spark',
+  forcecap: 'stamp #d8433a #ffffff sq', promote: 'rise #ffd23f #ffffff star', zugzwang: 'chainz #a39d90 #ffffff sq', blackhole: 'hole #2a4f9a #9fe3ff star',
+  meteor: 'skyfall #ff8a2e #ffd23f ember', bomber: 'grow #3a3548 #ff8a2e ember', shield: 'grow #d8433a #ffd23f star', bugler: 'notes #ffd23f #ffffff note',
+  ghost: 'spirit #e6fbff #9fe3ff skull', march: 'notes #d8433a #ffd23f note', guard: 'orbit #4f8de8 #e6fbff star', reposition: 'swap #9fe3ff #ffffff star',
+  cardswap: 'cards #ffd23f #ffffff sq', wall: 'drop #a39d90 #77716a rock', mimicbox: 'grow #9a6236 #ffd23f coin', chickens: 'swarm #ffffff #ff8a2e feather',
+  flipprank: 'fliph #ff8fa8 #ffd23f star', disguise: 'smoke #ff8fa8 #ffd23f star', jam: 'cogs #a39d90 #ff8a2e sq', taunt: 'notes #ff8fa8 #ffffff heart',
+  gift: 'pop #d8433a #ffd23f star', dizzy: 'orbit #ffd23f #ff8fa8 star', missile: 'rocket #e8e8f0 #ff8a2e ember', potion: 'bubble #4fc3ff #b4ec8e bubble',
+  copier: 'echo #a39d90 #ffd23f sq', traitor: 'flag #ffffff #d8433a sq', chain: 'chainz #c3cad6 #ffd23f sq', warp: 'warp #4fc3ff #ffffff star',
+  windup: 'cogs #ffd23f #a39d90 sq', bounty: 'stamp #ffd23f #9a6236 coin', reflect: 'beam #e6fbff #4fc3ff star', hook: 'hook #c3cad6 #4f8de8 bubble',
+  lullaby: 'notes #9fe3ff #ffffff note', sacrifice: 'rise #ff6a3d #ffd23f ember', banana: 'pop #ffd23f #ffffff star', abduct: 'ufo #9fe3ff #b4ec8e star',
+  faceswap: 'swap #ff8fa8 #4fc3ff star', truce: 'notes #ffffff #6cc04a feather', doom: 'stamp #3a3548 #d8433a skull', library: 'cards #d39a62 #ffd23f sq',
+  conscript: 'swarm #d8433a #ffd23f sq', fire: 'blaze #ff5a1e #ffd23f ember', anchor: 'drop #3a3548 #9fe3ff bubble', bandage: 'heal #ffffff #ff8fa8 heart',
+  recharge: 'zap #6cc04a #fff1a8 spark', checker: 'grid #ffffff #3a3548 sq', flashlight: 'spot #fff1a8 #ffffff star', wish: 'coins #ffd23f #9fe3ff coin',
+  aboutface: 'spin #ffd23f #ffffff sq', sweep: 'broom #d39a62 #ffffff dust', refine: 'shine #9fe3ff #ffffff star', insure: 'shine #6cc04a #ffffff coin',
+  rest: 'zzz #9fe3ff #ffffff zz', duel: 'slash #d8433a #ffffff spark', prophecy: 'spot #4fc3ff #ffd23f star', nesting: 'pop #d8433a #ffd23f sq',
+  recastle: 'drop #c3cad6 #ffd23f rock', expose: 'target #d8433a #ffffff sq', allin: 'coins #ffd23f #d8433a coin', snail: 'zzz #93b97c #ffd23f zz',
+  hasten: 'clock #ffd23f #ffffff sq', fusion: 'merge #4fc3ff #ffd23f star', scales: 'scales #ffd23f #ffffff coin', brainwash: 'orbit #ff8fa8 #ffffff heart',
+  revolution: 'rise #d8433a #ffd23f star', tether: 'chainz #9a6236 #ffd23f sq',
+};
+const KIND_CINE = { '승급': 'grow #ffd23f #ffffff star', '합체': 'merge #ffd23f #ffffff star', '제작': 'drop #ffd23f #ffffff star', '전술': 'stamp #4fc3ff #ffffff star', '판 조작': 'quake #9a6236 #ffd23f rock', '함정': 'pop #ffd23f #ffffff star', '장난': 'pop #ff8fa8 #ffd23f star', '반격': 'beam #e6fbff #4fc3ff star', '규칙': 'grid #ffd23f #ffffff sq', '경제': 'coins #ffd23f #ffffff coin' };
+const PART_GLYPH = { note: '♪', heart: '♥', zz: 'Z', skull: '☠', moon: '☾' };
+function cineNode(box, html, cls, z) {
+  const d = document.createElement('div');
+  d.className = 'fxo cine' + (cls ? ' ' + cls : '');
+  d.style.cssText = 'left:' + box.x + 'px;top:' + box.y + 'px;width:' + box.w + 'px;height:' + box.h + 'px;z-index:' + (z || 24);
+  if (html) d.innerHTML = html;
+  boardEl.appendChild(d); return d;
+}
+const CINE_SLOW = 1.35, cineLater = (fn, ms) => setTimeout(fn, (ms || 0) * CINE_SLOW);
+function cineAnim(el, frames, opt) { opt = Object.assign({ fill: 'both', easing: 'cubic-bezier(.2,.8,.3,1)' }, opt); opt.duration = (opt.duration || 600) * CINE_SLOW; opt.delay = (opt.delay || 0) * CINE_SLOW; const a = el.animate(frames, opt); a.onfinish = () => el.remove(); return a; }
+function partHTML(part, c) {
+  if (PART_GLYPH[part]) return '<b class="pp g" style="color:' + c + '">' + PART_GLYPH[part] + '</b>';
+  return '<b class="pp ' + part + '" style="--c:' + c + '"></b>';
+}
+// 입자: 한 점(px)에서 사방으로, 위로 솟거나(rise) 아래로 떨어지며(fall) 퍼집니다
+function cineBurst(cx, cy, n, cols, part, opt) {
+  opt = opt || {}; const z = boardEl.clientWidth / 8, sz = z * (opt.size || 0.24);
+  for (let k = 0; k < n; k++) {
+    const a = opt.dir != null ? opt.dir + (Math.random() - .5) * (opt.cone || 1.2) : Math.random() * Math.PI * 2, d = z * (opt.dist || 1) * (0.5 + Math.random() * 0.7);
+    const el = cineNode({ x: cx - sz / 2, y: cy - sz / 2, w: sz, h: sz }, partHTML(part, cols[k % cols.length]), 'pnode', 27);
+    const dx = Math.cos(a) * d, dy = Math.sin(a) * d + (opt.grav ? z * opt.grav : 0);
+    cineAnim(el, [{ transform: 'translate(0,0) scale(1) rotate(0)', opacity: 1 }, { transform: 'translate(' + dx * 0.7 + 'px,' + (dy * 0.7 - (opt.grav ? z * 0.4 : 0)) + 'px) scale(1.1) rotate(' + (Math.random() * 180) + 'deg)', opacity: 1, offset: 0.55 },
+      { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.3) rotate(' + (Math.random() * 360) + 'deg)', opacity: 0 }], { duration: (opt.dur || 700) * (0.8 + Math.random() * 0.4), delay: opt.delay || 0, easing: 'cubic-bezier(.15,.7,.35,1)' });
+  }
+}
+function cineRing(s, c, delay, k) {
+  const b = sqArea(s, k || 2.2), el = cineNode(b, '', 'cring', 26); el.style.setProperty('--c', c);
+  cineAnim(el, [{ transform: 'scale(.2)', opacity: 1 }, { transform: 'scale(1)', opacity: 0 }], { duration: 600, delay: delay || 0, easing: 'cubic-bezier(.1,.8,.3,1)' });
+}
+function cineFlash(c, delay, dur, op) { const w = boardEl.clientWidth, el = cineNode({ x: 0, y: 0, w, h: w }, '', 'cflash', 29); el.style.background = c; cineAnim(el, [{ opacity: op || .5 }, { opacity: 0 }], { duration: dur || 450, delay: delay || 0, easing: 'ease-out' }); }
+function cineShake(delay, power) {
+  cineLater(() => boardEl.animate([{ transform: 'none' }, { transform: 'translate(' + -power + 'px,' + power / 2 + 'px)' }, { transform: 'translate(' + power + 'px,' + -power / 2 + 'px)' }, { transform: 'translate(' + -power / 2 + 'px,0)' }, { transform: 'none' }], { duration: 380 }), delay || 0);
+}
+// 대상 칸의 말: 연출이 닿을 때까지 숨겼다가 튀어나오게
+function cineReveal(s, delay) {
+  const e = boardEl.querySelector('.sq[data-r="' + s[0] + '"][data-c="' + s[1] + '"] .pc'); if (!e) return;
+  delay *= CINE_SLOW; const tot = delay + 320;
+  e.animate([{ opacity: 0, transform: 'scale(.3)' }, { opacity: 0, transform: 'scale(.3)', offset: delay / tot }, { opacity: 1, transform: 'scale(1.22)', offset: (delay + 200) / tot }, { opacity: 1, transform: 'none' }], { duration: tot, easing: 'ease-out' });
+}
+const cAt = s => { const b = sqBox(s); return [b.x + b.z / 2, b.y + b.z / 2]; };
+function showCast(f) {
+  const id = f.id, c = CARDS[id], by = f.by || G.turn;
   SFX.play('card');
   if (reducedMotion()) return;
-  const w = boardEl.clientWidth, rc = ['#c9c2d4', '#c9c2d4', '#4f8de8', '#ff6a3d', '#ffd23f'][c.tier] || '#c9c2d4';
-  if (c.tier >= 4) { fxEl('bigflash', { x: 0, y: 0, w, h: w }, '', 500, '--fc:rgba(255,226,120,.55)'); shake(); }
-  else if (c.tier === 3) fxEl('bigflash', { x: 0, y: 0, w, h: w }, '', 400, '--fc:rgba(255,120,70,.3)');
-  fxEl('cast2', { x: 0, y: 0, w, h: w }, (c.tier >= 3 ? '<span class="rays"></span>' : '') + cardFace(id, false) + '<span class="cname">' + c.name + '</span>', 1950, '--rc:' + rc);
+  const W = boardEl.clientWidth, z = W / 8;
+  const [mo, c1, c2, part] = (CINE[id] || KIND_CINE[c.kind] || 'pop #ffd23f #ffffff star').split(' ');
+  if (mo === 'none') return;
+  let T = (f.picks && f.picks.length ? f.picks : f.diff && f.diff.length ? f.diff : []).slice(0, 10);
+  const whole = !T.length; if (whole) T = [[3, 3], [3, 4], [4, 3], [4, 4]];
+  const mid = T.reduce((a, s) => [a[0] + cAt(s)[0] / T.length, a[1] + cAt(s)[1] / T.length], [0, 0]);
+  const art = (k, owner) => '<span class="cart">' + (c.unit ? spriteSpan(c.unit, owner || by) : spriteSpan(CARD_ICON[id], 'w')) + '</span>';
+  const artAt = (x, y, k, extra) => { k *= 1.7; const n = cineNode({ x: x - z * k / 2, y: y - z * k / 2, w: z * k, h: z * k }, art(k), 'cart-n' + (extra ? ' ' + extra : ''), 28); n.style.setProperty('--gc', c1); return n; };
+  const fromSide = by === (flipped() ? 'b' : 'w') ? W + z * 0.6 : -z * 0.6; // 쓴 사람 쪽 가장자리
+  const cols = [c1, c2];
+  const hit = (s, d, n, opt) => { const [x, y] = cAt(s); cineLater(() => { cineRing(s, c1, 0); cineBurst(x, y, n || 10, cols, part, opt); }, d); };
+  let end = 900;
+  { const dim = cineNode({ x: 0, y: 0, w: W, h: W }, '', 'cdim', 23); cineAnim(dim, [{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .7 }, { opacity: 0 }], { duration: 1500, easing: 'linear' }); }
+  const each = (fn, gap) => T.forEach((s, i) => fn(s, i * (gap == null ? 90 : gap)));
+  // 첫 장면: 카드 그림이 판 가운데에 크게 등장했다가 대상 쪽으로 날아갑니다(글자 없이)
+  { const hero = artAt(W / 2, W / 2, 1.9), tx = mid[0] - W / 2, ty = mid[1] - W / 2;
+    if (c.tier >= 3) { const rays = cineNode({ x: W / 2 - z * 2.6, y: W / 2 - z * 2.6, w: z * 5.2, h: z * 5.2 }, '<span class="rays"></span>', 'cast2', 27); rays.style.setProperty('--rc', c.tier >= 4 ? '#ffd23f' : '#ff6a3d'); cineAnim(rays, [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1)', offset: .3 }, { opacity: 0, transform: 'scale(1.2) rotate(30deg)' }], { duration: 700 }); }
+    cineAnim(hero, [{ transform: 'scale(0) rotate(-25deg)', opacity: 0 }, { transform: 'scale(1.2) rotate(5deg)', opacity: 1, offset: .3 }, { transform: 'scale(1) rotate(0)', opacity: 1, offset: .55 }, { transform: 'translate(' + tx + 'px,' + ty + 'px) scale(.35)', opacity: 0 }], { duration: 560, easing: 'cubic-bezier(.3,.8,.4,1)' }); }
+  const runMotion = () => {
+  switch (mo) {
+    case 'grow': case 'merge': case 'mirror': { // 그림이 크게 떠올랐다가 말 속으로 쏙
+      if (mo === 'merge') T.forEach((s, i) => { const [x, y] = cAt(s); const a = artAt(x, y, 0.8); cineAnim(a, [{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: .3 }, { transform: 'translate(' + (mid[0] - x) + 'px,' + (mid[1] - y) + 'px) scale(.6)', opacity: .8 }], { duration: 650 }); });
+      const d0 = mo === 'merge' ? 600 : 0;
+      each((s, d) => { const [x, y] = cAt(s); const a = artAt(x, y, 1.8, mo === 'mirror' ? 'mirror' : ''); cineAnim(a, [{ transform: 'scale(0) rotate(-20deg)', opacity: 0, filter: 'brightness(3)' }, { transform: 'scale(1.15) rotate(4deg)', opacity: 1, filter: 'brightness(1.6)', offset: .35 }, { transform: 'scale(1)', opacity: 1, filter: 'none', offset: .6 }, { transform: 'scale(.45)', opacity: 0 }], { duration: 950, delay: d0 + d });
+        hit(s, d0 + d + 650, 12); cineReveal(s, d0 + d + 650); });
+      end = d0 + 1100 + T.length * 90; break;
+    }
+    case 'drop': case 'chute': case 'dive': case 'skyfall': { // 하늘에서 떨어져 쿵
+      const n = mo === 'skyfall' ? Math.max(T.length, 7) : T.length;
+      for (let i = 0; i < n; i++) {
+        const s = T[i] || [rand(8), rand(8)], [x, y] = cAt(s), d = i * (mo === 'skyfall' ? 110 : 120), sx = mo === 'dive' ? (x < W / 2 ? W + z : -z) : mo === 'skyfall' ? x + z * 2 : x;
+        const a = artAt(x, y, mo === 'skyfall' ? 0.9 : 1.3, mo === 'chute' ? 'chute' : '');
+        cineAnim(a, [{ transform: 'translate(' + (sx - x) + 'px,' + (-y - z * 1.5) + 'px) rotate(' + (mo === 'dive' ? (sx > x ? -35 : 35) : mo === 'skyfall' ? -30 : 0) + 'deg) scale(1.3)', opacity: 1 },
+          { transform: 'translate(0,0) scale(1.15,.85)', opacity: 1, offset: .8 }, { transform: 'scale(1)', opacity: 0 }], { duration: mo === 'chute' ? 900 : 560, delay: d, easing: mo === 'chute' ? 'cubic-bezier(.3,.1,.5,1)' : 'cubic-bezier(.55,0,1,.6)' });
+        const impact = d + (mo === 'chute' ? 720 : 450);
+        if (T[i]) cineReveal(s, impact);
+        cineLater(() => { cineRing(s, c1); cineBurst(x, y + z * 0.3, mo === 'skyfall' ? 10 : 8, cols, part, { dir: -Math.PI / 2, cone: 2.6, grav: 0.6 }); if (mo !== 'chute') cineShake(0, mo === 'skyfall' ? 7 : 4); }, impact);
+      }
+      if (mo === 'skyfall') cineFlash('rgba(255,120,40,.35)', 0, 900, .5);
+      end = n * 120 + 900; break;
+    }
+    case 'rise': case 'crown': case 'heal': case 'shine': { // 빛기둥이 솟으며 그림이 떠오름
+      each((s, d) => { const b = sqBox(s), [x, y] = cAt(s);
+        const p = cineNode({ x: b.x + b.z * 0.15, y: b.y - b.z * 3, w: b.z * 0.7, h: b.z * 4 }, '', 'pillar', 25); p.style.setProperty('--c', c1);
+        cineAnim(p, [{ transform: 'scaleY(0)', opacity: 0 }, { transform: 'scaleY(1)', opacity: .9, offset: .3 }, { transform: 'scaleY(1) scaleX(.2)', opacity: 0 }], { duration: 1000, delay: d });
+        const a = artAt(x, y, 1.1); cineAnim(a, [{ transform: 'translateY(30%) scale(.6)', opacity: 0 }, { transform: 'translateY(-40%) scale(1.2)', opacity: 1, offset: .5 }, { transform: 'translateY(-120%) scale(.8)', opacity: 0 }], { duration: 1000, delay: d });
+        cineBurst(x, y, 10, cols, part, { dir: -Math.PI / 2, cone: 1.2, dist: 2, delay: d + 150, dur: 900 }); cineReveal(s, d + 300);
+        if (mo === 'crown') { const cr = cineNode({ x: x - z * 0.4, y: y - z * 1.1, w: z * 0.8, h: z * 0.8 }, '<span class="cart">' + spriteSpan('crown', 'w') + '</span>', '', 28); cineAnim(cr, [{ transform: 'translateY(-200%)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1, offset: .5 }, { transform: 'translateY(30%) scale(.6)', opacity: 0 }], { duration: 1100, delay: d + 200, easing: 'cubic-bezier(.3,1.4,.5,1)' }); }
+      });
+      if (mo === 'crown') cineFlash('rgba(255,210,63,.3)', 300, 600);
+      end = 1200 + T.length * 90; break;
+    }
+    case 'stamp': case 'target': case 'scythe': case 'flag': { // 큰 그림이 쾅 찍힘
+      each((s, d) => { const [x, y] = cAt(s); const a = artAt(x, y, 1.6, mo === 'target' ? 'spin' : '');
+        cineAnim(a, [{ transform: 'scale(3.2) rotate(' + (mo === 'scythe' ? 90 : -12) + 'deg)', opacity: 0 }, { transform: 'scale(1) rotate(' + (mo === 'scythe' ? -30 : -6) + 'deg)', opacity: 1, offset: .35 }, { transform: 'scale(1.05) rotate(-6deg)', opacity: 1, offset: .75 }, { transform: 'scale(.9)', opacity: 0 }], { duration: 1000, delay: d, easing: 'cubic-bezier(.5,0,.6,1)' });
+        hit(s, d + 330, 14, { dist: 1.3 }); cineShake(d + 330, 5); cineReveal(s, d + 330); }, 160);
+      end = 1100 + T.length * 160; break;
+    }
+    case 'slash': case 'charge': { // 베기 / 돌격: 칼자국이 휙휙
+      each((s, d) => { const b = sqArea(s, 2.6);
+        for (let k = 0; k < 3; k++) { const sl = cineNode(b, '', 'cslash', 27); sl.style.setProperty('--c', k === 1 ? c1 : '#ffffff'); sl.style.setProperty('--r', (k === 0 ? 40 : k === 1 ? -40 : 0) + 'deg');
+          cineAnim(sl, [{ clipPath: 'inset(0 100% 0 0)', opacity: 1 }, { clipPath: 'inset(0 0 0 0)', opacity: 1, offset: .5 }, { clipPath: 'inset(0 0 0 100%)', opacity: 0 }], { duration: 380, delay: d + k * 110, easing: 'ease-out' }); }
+        hit(s, d + 250, 10); cineReveal(s, d + 250); }, 140);
+      if (mo === 'charge') T.forEach((s, i) => { const [x, y] = cAt(s); const a = artAt(x, y, 1); cineAnim(a, [{ transform: 'translateX(' + (-W) + 'px)', opacity: 1 }, { transform: 'translateX(0)', opacity: 1, offset: .6 }, { transform: 'translateX(' + z + 'px)', opacity: 0 }], { duration: 650, delay: i * 140 }); });
+      cineShake(250, 4); end = 900 + T.length * 140; break;
+    }
+    case 'beam': case 'rocket': case 'gaze': case 'hook': { // 쓴 사람 쪽에서 빔·로켓이 날아감
+      each((s, d) => { const [x, y] = cAt(s), sx = mo === 'gaze' ? mid[0] : W / 2, sy = mo === 'gaze' ? mid[1] - z * 3 : fromSide, ang = Math.atan2(y - sy, x - sx), len = Math.hypot(x - sx, y - sy);
+        const bm = cineNode({ x: sx, y: sy - z * 0.12, w: len, h: z * 0.24 }, '', 'cbeam', 26); bm.style.setProperty('--c', c1); bm.style.transformOrigin = '0 50%';
+        cineAnim(bm, [{ transform: 'rotate(' + ang + 'rad) scaleX(0)', opacity: 1 }, { transform: 'rotate(' + ang + 'rad) scaleX(1)', opacity: 1, offset: .4 }, { transform: 'rotate(' + ang + 'rad) scaleX(1) scaleY(.1)', opacity: 0 }], { duration: 650, delay: d });
+        if (mo === 'rocket' || mo === 'hook') { const a = artAt(sx, sy, 0.9); cineAnim(a, [{ transform: 'translate(0,0) rotate(' + (ang + Math.PI / 2) + 'rad)' }, { transform: 'translate(' + (x - sx) + 'px,' + (y - sy) + 'px) rotate(' + (ang + Math.PI / 2) + 'rad)', opacity: 1, offset: .9 }, { transform: 'translate(' + (x - sx) + 'px,' + (y - sy) + 'px) scale(1.6)', opacity: 0 }], { duration: 600, delay: d, easing: 'cubic-bezier(.5,0,.9,.6)' }); }
+        hit(s, d + 300, 12); if (mo === 'rocket') { cineFlash('rgba(255,176,46,.3)', d + 330, 300); cineShake(d + 330, 6); } cineReveal(s, d + 300); }, 120);
+      end = 1000 + T.length * 120; break;
+    }
+    case 'bolt': case 'zap': { // 번개
+      each((s, d) => { const [x, y] = cAt(s); let pts = '', yy = -z, xx = x + (Math.random() - .5) * z; pts += xx + ',' + yy;
+        while (yy < y - z * 0.3) { yy += z * (0.4 + Math.random() * 0.4); xx = x + (Math.random() - .5) * z * 0.9 * (1 - yy / y); pts += ' ' + xx.toFixed(0) + ',' + Math.min(yy, y).toFixed(0); } pts += ' ' + x + ',' + y;
+        const svg = cineNode({ x: 0, y: 0, w: W, h: W }, '<svg width="' + W + '" height="' + W + '" style="position:absolute;inset:0;overflow:visible"><polyline points="' + pts + '" fill="none" stroke="' + c2 + '" stroke-width="' + z * 0.22 + '" stroke-linejoin="bevel"/><polyline points="' + pts + '" fill="none" stroke="' + c1 + '" stroke-width="' + z * 0.09 + '" stroke-linejoin="bevel"/></svg>', '', 27);
+        cineAnim(svg, [{ opacity: 1 }, { opacity: .1, offset: .2 }, { opacity: 1, offset: .35 }, { opacity: 0, offset: .5 }, { opacity: 1, offset: .6 }, { opacity: 0 }], { duration: 520, delay: d, easing: 'steps(6)' });
+        hit(s, d + 40, 10, { grav: .4 }); cineReveal(s, d + 60); }, 130);
+      cineFlash('rgba(255,250,220,.55)', 0, 260); cineShake(60, 6); end = 800 + T.length * 130; break;
+    }
+    case 'warp': case 'hole': case 'smoke': case 'mist': case 'bubble': case 'swap': case 'ufo': { // 소용돌이·연기로 휘감기
+      each((s, d) => { const [x, y] = cAt(s);
+        if (mo === 'hole' || mo === 'warp') { const v = cineNode(sqArea(s, 2.4), '<span class="cart">' + spriteSpan('swirl', 'w') + '</span>', '', 25); cineAnim(v, [{ transform: 'scale(.2) rotate(0)', opacity: 0 }, { transform: 'scale(1) rotate(-400deg)', opacity: 1, offset: .5 }, { transform: 'scale(.1) rotate(-900deg)', opacity: 0 }], { duration: 1100, delay: d, easing: 'ease-in-out' }); }
+        if (mo === 'ufo') { const u = artAt(x, y - z * 1.3, 1.2); const p = cineNode({ x: x - z * 0.45, y: y - z * 1.2, w: z * 0.9, h: z * 1.6 }, '', 'pillar', 25); p.style.setProperty('--c', c2);
+          cineAnim(u, [{ transform: 'translate(' + W + 'px,-60%)' }, { transform: 'translate(0,0)', offset: .35 }, { transform: 'translate(0,0)', offset: .7 }, { transform: 'translate(' + -W + 'px,-80%)' }], { duration: 1500, delay: d, easing: 'ease-in-out' });
+          cineAnim(p, [{ opacity: 0, transform: 'scaleX(0)' }, { opacity: 0, offset: .35 }, { opacity: .8, transform: 'scaleX(1)', offset: .45 }, { opacity: .8, offset: .65 }, { opacity: 0, transform: 'scaleX(0)', offset: .75 }, { opacity: 0 }], { duration: 1500, delay: d }); }
+        for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, r0 = z * 1.1; const pz = cineNode({ x: x - z * 0.25, y: y - z * 0.25, w: z * 0.5, h: z * 0.5 }, mo === 'smoke' || mo === 'mist' ? '<b class="puff" style="--c:' + (k % 2 ? c1 : c2) + '"></b>' : partHTML(part, k % 2 ? c1 : c2), 'pnode', 27);
+          cineAnim(pz, [{ transform: 'translate(' + Math.cos(a) * r0 + 'px,' + Math.sin(a) * r0 + 'px) scale(.6)', opacity: 0 }, { transform: 'translate(' + Math.cos(a + 2) * r0 * .6 + 'px,' + Math.sin(a + 2) * r0 * .6 + 'px) scale(1.4)', opacity: 1, offset: .45 }, { transform: 'translate(' + Math.cos(a + 4) * r0 * .1 + 'px,' + Math.sin(a + 4) * r0 * .1 + 'px) scale(.3)', opacity: 0 }], { duration: 1000, delay: d + k * 20, easing: 'ease-in-out' }); }
+        if (mo !== 'ufo' && mo !== 'hole') { const a = artAt(x, y, 1.2); cineAnim(a, [{ transform: 'scale(0) rotate(180deg)', opacity: 0 }, { transform: 'scale(1.1) rotate(0)', opacity: 1, offset: .4 }, { transform: 'scale(1) rotate(0)', opacity: 1, offset: .65 }, { transform: 'scale(0) rotate(-180deg)', opacity: 0 }], { duration: 1000, delay: d }); }
+        if (mo === 'swap' && T.length >= 2 && T.indexOf(s) === 0) { const b = T[1], [x2, y2] = cAt(b); const arc = cineNode({ x: Math.min(x, x2), y: Math.min(y, y2) - z * 0.6, w: Math.abs(x2 - x) + 1, h: Math.abs(y2 - y) + z * 0.6 }, '', 'carc', 26); arc.style.setProperty('--c', c1); cineAnim(arc, [{ opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: 0 }], { duration: 900, delay: d }); }
+        hit(s, d + 600, 8); cineReveal(s, d + 600); }, 110);
+      end = 1300 + T.length * 110; if (mo === 'ufo') end += 400; break;
+    }
+    case 'orbit': case 'chainz': case 'coil': case 'cogs': { // 고리·사슬이 빙빙 감김
+      each((s, d) => { const [x, y] = cAt(s), r0 = z * 0.62;
+        for (let k = 0; k < 6; k++) { const pz = cineNode({ x: x - z * 0.2, y: y - z * 0.2, w: z * 0.4, h: z * 0.4 }, mo === 'chainz' ? '<b class="pp link" style="--c:' + (k % 2 ? c1 : c2) + '"></b>' : mo === 'cogs' ? '<b class="pp cog" style="--c:' + c1 + '"></b>' : partHTML(part, k % 2 ? c1 : c2), 'pnode', 27);
+          const fr = []; for (let t = 0; t <= 12; t++) { const a = k / 6 * Math.PI * 2 + t / 12 * Math.PI * 3, rr = r0 * (1 - t / 18); fr.push({ transform: 'translate(' + Math.cos(a) * rr + 'px,' + Math.sin(a) * rr * 0.55 + 'px) rotate(' + t * 30 + 'deg)', opacity: t < 11 ? 1 : 0 }); }
+          cineAnim(pz, fr, { duration: 1100, delay: d, easing: 'linear' }); }
+        const a = artAt(x, y - z * 0.1, 1); cineAnim(a, [{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: .3 }, { transform: 'scale(1)', opacity: 1, offset: .75 }, { transform: 'scale(1.4)', opacity: 0 }], { duration: 1100, delay: d });
+        cineRing(s, c1, d + 900); cineReveal(s, d + 300); }, 120);
+      if (mo === 'chainz' && T.length >= 2) { const [x1, y1] = cAt(T[0]), [x2, y2] = cAt(T[1]), ln = cineNode({ x: x1, y: y1 - z * 0.08, w: Math.hypot(x2 - x1, y2 - y1), h: z * 0.16 }, '', 'clink', 26); ln.style.setProperty('--c', c1); ln.style.transformOrigin = '0 50%'; const ang = Math.atan2(y2 - y1, x2 - x1);
+        cineAnim(ln, [{ transform: 'rotate(' + ang + 'rad) scaleX(0)' }, { transform: 'rotate(' + ang + 'rad) scaleX(1)', offset: .5 }, { transform: 'rotate(' + ang + 'rad) scaleX(1)', opacity: 0 }], { duration: 1200, delay: 300 }); }
+      end = 1300 + T.length * 120; break;
+    }
+    case 'notes': case 'zzz': case 'howl': case 'spirit': case 'grave': case 'mute': case 'pop': { // 말 위로 음표·Z·혼령이 둥실
+      each((s, d) => { const [x, y] = cAt(s);
+        if (mo === 'grave') { const g = cineNode({ x: x - z * 0.5, y: y - z * 0.1, w: z, h: z * 0.6 }, '', 'cgrave', 25); g.style.setProperty('--c', c2); cineAnim(g, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)', offset: .3 }, { transform: 'scaleY(1)', opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 1100, delay: d });
+          const h = cineNode({ x: x - z * 0.2, y: y, w: z * 0.4, h: z * 0.4 }, '<b class="pp hand" style="--c:' + c1 + '"></b>', '', 26); cineAnim(h, [{ transform: 'translateY(60%) scaleY(0)' }, { transform: 'translateY(-40%) scaleY(1)', offset: .4 }, { transform: 'translateY(-20%)', opacity: 0 }], { duration: 900, delay: d + 150, easing: 'cubic-bezier(.3,1.6,.5,1)' }); }
+        if (mo === 'pop' || mo === 'howl' || mo === 'mute') { const a = artAt(x, y - z * 0.3, 1.1, mo === 'howl' ? '' : 'bounce'); cineAnim(a, [{ transform: 'scale(0) translateY(40%)', opacity: 0 }, { transform: 'scale(1.3) translateY(-20%)', opacity: 1, offset: .3 }, { transform: 'scale(1)', opacity: 1, offset: .5 }, { transform: 'scale(1)', opacity: 1, offset: .8 }, { transform: 'scale(.6) translateY(-60%)', opacity: 0 }], { duration: 1100, delay: d, easing: 'cubic-bezier(.3,1.5,.5,1)' }); }
+        if (mo === 'howl') { for (let k = 0; k < 3; k++) cineRing(s, k % 2 ? c1 : c2, d + 200 + k * 180, 2.4); }
+        if (mo === 'mute') { const x2 = cineNode(sqArea(s, 1), '<b class="pp bigx" style="--c:#d8433a"></b>', '', 28); cineAnim(x2, [{ transform: 'scale(2)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: .4 }, { opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 900, delay: d + 300 }); }
+        const n = mo === 'spirit' || mo === 'grave' ? 4 : 5;
+        for (let k = 0; k < n; k++) { const wob = (k % 2 ? 1 : -1) * z * 0.4, pz = cineNode({ x: x - z * 0.3 + (k - n / 2) * z * 0.18, y: y - z * 0.3, w: z * 0.6, h: z * 0.6 }, mo === 'spirit' || mo === 'grave' ? '<span class="cart ghosty">' + spriteSpan(c.unit || 'ghost', mo === 'grave' ? NEU : by) + '</span>' : partHTML(part, k % 2 ? c1 : c2), 'pnode', 27);
+          cineAnim(pz, [{ transform: 'translate(0,0) scale(.4)', opacity: 0 }, { transform: 'translate(' + wob + 'px,' + -z * 0.8 + 'px) scale(1)', opacity: 1, offset: .4 }, { transform: 'translate(' + -wob + 'px,' + -z * 1.6 + 'px) scale(1.1)', opacity: .8, offset: .75 }, { transform: 'translate(' + wob / 2 + 'px,' + -z * 2.2 + 'px) scale(.8)', opacity: 0 }], { duration: 1300, delay: d + k * 120, easing: 'ease-out' }); }
+        cineReveal(s, d + 200); }, 80);
+      end = 1500 + T.length * 80; break;
+    }
+    case 'coins': case 'cards': case 'scales': case 'clock': { // 쓴 사람 쪽으로 동전·카드가 쏟아짐
+      const sz = z * 1.6, a = artAt(W / 2, W / 2, 1.6, mo === 'clock' ? 'spin' : 'bounce'); cineAnim(a, [{ transform: 'scale(0) rotate(-30deg)', opacity: 0 }, { transform: 'scale(1.2) rotate(6deg)', opacity: 1, offset: .25 }, { transform: 'scale(1)', opacity: 1, offset: .4 }, { transform: 'scale(1)', opacity: 1, offset: .8 }, { transform: 'scale(.4)', opacity: 0 }], { duration: 1300 });
+      const dir = fromSide > W / 2 ? Math.PI / 2 : -Math.PI / 2;
+      for (let k = 0; k < 14; k++) cineLater(() => cineBurst(W / 2, W / 2, 1, cols, mo === 'cards' ? 'card' : mo === 'clock' ? 'star' : part, { dir, cone: 1.4, dist: 4.5, dur: 800, size: mo === 'cards' ? .3 : .22 }), 250 + k * 45);
+      if (mo === 'clock') for (let k = 0; k < 3; k++) cineRing([3.5, 3.5], c1, 200 + k * 250, 4);
+      if (!whole) T.forEach(s => cineReveal(s, 400));
+      end = 1400; void sz; break;
+    }
+    case 'spot': { // 어두워지고 탐조등이 쓸고 지나감
+      const path = whole ? [[0.2, 0.25], [0.8, 0.3], [0.3, 0.7], [0.75, 0.8], [0.5, 0.5]] : T.map(s => cAt(s).map(v => v / W)).concat([[0.5, 0.5]]);
+      const dk = cineNode({ x: 0, y: 0, w: W, h: W }, '<i class="hole" style="width:' + z * 2.2 + 'px;height:' + z * 2.2 + 'px;--c:' + c1 + '"></i>', 'cspot', 29);
+      const hole = dk.firstChild, fr = path.map(p => ({ transform: 'translate(' + (p[0] * W - z * 1.1) + 'px,' + (p[1] * W - z * 1.1) + 'px)' }));
+      hole.animate(fr, { duration: 1400, easing: 'ease-in-out', fill: 'both' });
+      cineAnim(dk, [{ opacity: 0 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .85 }, { opacity: 0 }], { duration: 1600, easing: 'linear' });
+      const a = artAt(path[0][0] * W, path[0][1] * W - z, 1); cineAnim(a, path.map(p => ({ transform: 'translate(' + (p[0] - path[0][0]) * W + 'px,' + (p[1] - path[0][1]) * W + 'px)', opacity: 1 })).concat([{ opacity: 0 }]), { duration: 1600, easing: 'ease-in-out' });
+      end = 1600; break;
+    }
+    case 'quake': case 'tentacle': case 'surge': case 'blaze': case 'grid': case 'belt': case 'broom': case 'swarm': case 'push': case 'shuffle': case 'echo': case 'cards2': { // 판 전체에 휩쓸고 지나감
+      const dirX = ['belt', 'broom', 'push', 'swarm'].includes(mo), band = cineNode({ x: 0, y: 0, w: W, h: W }, '', 'cband ' + mo, 26); band.style.setProperty('--c', c1); band.style.setProperty('--c2', c2);
+      cineAnim(band, dirX ? [{ transform: 'translateX(-100%)', opacity: 1 }, { transform: 'translateX(100%)', opacity: 1 }] : [{ transform: 'translateY(100%)', opacity: 1 }, { transform: 'translateY(-100%)', opacity: 1 }], { duration: 1000, easing: 'ease-in-out' });
+      if (mo === 'quake') { cineShake(0, 8); cineShake(380, 6); cineShake(760, 4); const cr = cineNode({ x: 0, y: 0, w: W, h: W }, '<svg width="' + W + '" height="' + W + '" style="position:absolute;inset:0"><polyline points="' + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => (k * W / 8) + ',' + (W / 2 + Math.sin(k * 2.3) * z * 0.8)).join(' ') + '" fill="none" stroke="#2b1d0e" stroke-width="' + z * 0.12 + '"/></svg>', '', 25); cineAnim(cr, [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)', offset: .4 }, { clipPath: 'inset(0 0 0 0)', opacity: 1, offset: .8 }, { opacity: 0 }], { duration: 1300 }); }
+      if (mo === 'tentacle') for (let k = 0; k < 3; k++) { const tx = T[k % T.length]; const [x, y] = cAt(tx); const tn = cineNode({ x: x - z * 0.2, y: y - z * 0.2, w: z * 0.4, h: W }, '', 'ctent', 26); tn.style.setProperty('--c', c1); cineAnim(tn, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)', offset: .5 }, { transform: 'scaleY(0)' }], { duration: 1100, delay: k * 150, easing: 'ease-in-out' }); }
+      const n = mo === 'swarm' || mo === 'shuffle' ? 12 : 5;
+      for (let k = 0; k < n; k++) { const y = (k + .5) / n * W, a = artAt(-z, y, mo === 'swarm' ? 0.7 : 1); const flipX = mo === 'swarm' ? 'scaleX(-1)' : ''; cineAnim(a, dirX || mo === 'swarm' || mo === 'shuffle' ? [{ transform: 'translateX(0) ' + flipX }, { transform: 'translateX(' + (W + z * 2) + 'px) ' + flipX }] : [{ transform: 'translate(' + (W / 2 + z) + 'px,' + (W - y + z) + 'px) scale(.6)', opacity: 0 }, { transform: 'translate(' + (W / 2 + z) + 'px,0) scale(1)', opacity: 1, offset: .5 }, { transform: 'translate(' + (W / 2 + z) + 'px,' + (-y - z) + 'px) scale(.6)', opacity: 0 }], { duration: 1000 + k * 30, delay: k * 50, easing: 'linear' }); }
+      T.forEach((s, i) => { if (!whole) { hit(s, 400 + i * 40, 6); cineReveal(s, 450 + i * 40); } });
+      end = 1500; break;
+    }
+    case 'flipv': case 'fliph': case 'spin': case 'rewind': { // 판 자체가 돌아가는 연출
+      const kf = mo === 'flipv' ? [{ transform: 'perspective(900px) rotateX(180deg)' }, { transform: 'none' }] : mo === 'fliph' ? [{ transform: 'perspective(900px) rotateY(180deg)' }, { transform: 'none' }] : mo === 'spin' ? [{ transform: 'rotate(-90deg) scale(.85)' }, { transform: 'none' }] : [{ filter: 'hue-rotate(90deg) saturate(.4)', transform: 'translateX(-3%)' }, { filter: 'none', transform: 'translateX(2%)', offset: .3 }, { filter: 'hue-rotate(40deg) saturate(.6)', transform: 'translateX(-1%)', offset: .6 }, { filter: 'none', transform: 'none' }];
+      boardEl.animate(kf, { duration: 900, easing: 'cubic-bezier(.3,.6,.3,1)' });
+      if (mo === 'rewind') { const sc = cineNode({ x: 0, y: 0, w: W, h: W }, '', 'cvhs', 29); cineAnim(sc, [{ opacity: 1 }, { opacity: 1, offset: .7 }, { opacity: 0 }], { duration: 1100 }); const a = artAt(W / 2, W / 2, 2); cineAnim(a, [{ transform: 'translateX(' + W / 2 + 'px)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1, offset: .3 }, { transform: 'translateX(-' + W / 3 + 'px)', opacity: 1, offset: .7 }, { transform: 'translateX(-' + W + 'px)', opacity: 0 }], { duration: 1100, easing: 'linear' }); }
+      else { const a = artAt(W / 2, W / 2, 1.8); cineAnim(a, [{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1.2)', opacity: 1, offset: .3 }, { transform: 'scale(1)', opacity: 1, offset: .7 }, { transform: 'scale(2)', opacity: 0 }], { duration: 1100 }); }
+      cineFlash('rgba(255,255,255,.35)', 0, 400); end = 1200; break;
+    }
+    default: { const a = artAt(mid[0], mid[1], 1.5); cineAnim(a, [{ transform: 'scale(0)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: .35 }, { transform: 'scale(.4)', opacity: 0 }], { duration: 900 }); T.forEach((s, i) => hit(s, 300 + i * 60, 8)); }
+  }
+  };
+  if (!whole) T.forEach(sq => { const e = boardEl.querySelector('.sq[data-r="' + sq[0] + '"][data-c="' + sq[1] + '"] .pc'); if (e) e.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 400 * CINE_SLOW }); });
+  cineLater(runMotion, 400); end = 1900 + T.length * 120;
+  if (c.tier >= 4) { cineFlash('rgba(255,226,120,.35)', 0, 500); }
+  ui.fxUntil = Math.max(ui.fxUntil || 0, Date.now() + end * CINE_SLOW);
 }
 
 /* ---- 카드 모양 ---- */
@@ -3795,7 +4122,10 @@ function renderOverlay() {
     ov.innerHTML = '<div class="sheet waiting"><h2>친구를 기다리는 중</h2><p>친구에게 이 방 코드나 참가 링크를 보내 주세요. 친구는 같은 페이지의 메인 화면에서 "온라인 대전"을 눌러 코드를 넣으면 들어와요.</p><div class="code">' + NET.code + '</div><div class="acts"><button class="btn" data-act="copycode">코드 복사</button>' + (joinLink(NET.code) ? '<button class="btn" data-act="copylink">참가 링크 복사</button>' : '') + '<button class="btn" data-act="menu">메인으로</button></div><p class="sub">나는 백이에요. 친구가 들어오면 바로 시작해요.</p></div>';
     return;
   }
-  if (myTurn() && G.slot && G.slot.col === G.turn) { slotSheet(); return; }
+  if (myTurn() && G.slot && G.slot.col === G.turn) {
+    if (ui.slotOpen === slotKeyOf(G.slot)) { slotSheet(); return; }
+    slotCallBtn(); 
+  } else slotCallBtn(true);
   if (myTurn() && G.spy && G.spy.by === G.turn) {
     const foe = G.hands[opp(G.turn)];
     if (!foe.length) { G.spy = null; save(); return; }
@@ -3894,6 +4224,7 @@ function onSquare(r, c) {
     if (ms.length) { if (ms[0].promo) askPromo(ms[0]); else doMove(ms[0]); return; }
     if (sqEq(ui.sel, giantAnchor(G, s))) { ui.sel = null; render(); return; }
   }
+  if (G.slot && G.slot.col === me && ui.slotOpen !== slotKeyOf(G.slot) && !(G.noCards && G.noCards[me])) { toast('🎰 먼저 슬롯을 돌려 카드를 받아요'); openSlot(); return; }
   const s0 = s; s = giantAnchor(G, s0); const p = pieceAt(G, s);
   ui.sel = null; ui.info = p ? s : null; ui.skillMode = false;
   if (p && (p.color === me || fakeOwn(G, s))) {
@@ -3948,7 +4279,7 @@ $('#overlay').addEventListener('click', e => {
   if (pr && ui.pendingPromo) { const m = Object.assign({}, ui.pendingPromo, { promo: pr.dataset.promo }); ui.pendingPromo = null; ui.modal = false; doMove(m); return; }
   if (!act) return;
   const a = act.dataset.act;
-  if (a === 'reveal') { ui.revealed = true; render(); }
+  if (a === 'reveal') { ui.revealed = true; render(); replayLast(); }
   else if (a === 'slotskip') { if (!ui.slotSpinning) pickSlot(-1); }
   else if (a === 'slotpull') pullLever();
   else if (a === 'slotpick') { if (ui.slotSel != null) pickSlot(ui.slotSel); }
@@ -4080,9 +4411,27 @@ function boardTextures() {
 const randomAny = () => CARD_ORDER[rand(CARD_ORDER.length)];
 const slotIcon = id => '<span class="ico">' + cardArt(id) + '</span>';
 function slotPlates(sl, shown) {
-  return sl.cards.map(id => shown ? '<span style="color:' + (CARDS[id].tier === 4 ? '#ffd23f' : CARDS[id].tier === 3 ? '#c9a6ff' : CARDS[id].tier === 2 ? '#7fd8ff' : '#f4ead2') + '">' + CARDS[id].name + '<small>' + TIER_NAME[CARDS[id].tier] + ' · ' + CARDS[id].kind + '</small></span>' : '<span>? ? ?</span>').join('');
+  return sl.cards.map(id => shown ? '<span style="color:' + (CARDS[id].tier === 4 ? '#ffd23f' : CARDS[id].tier === 3 ? '#ffa15a' : CARDS[id].tier === 2 ? '#7fd8ff' : '#f4ead2') + '">' + CARDS[id].name + '<small>' + TIER_NAME[CARDS[id].tier] + ' · ' + CARDS[id].kind + '</small></span>' : '<span>? ? ?</span>').join('');
 }
 function bulbs(n) { return '<div class="bulbs">' + '<i></i>'.repeat(n) + '</div>'; }
+const slotKeyOf = sl => sl.ply + ':' + sl.col + ':' + (sl.id || 0);
+// 상대가 둔 수를 볼 수 있게, 슬롯은 버튼을 눌러야 열립니다
+function slotCallBtn(hide) {
+  let b = $('#slotCall');
+  if (hide || !G.slot) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement('button'); b.id = 'slotCall'; b.className = 'slot-call'; b.innerHTML = '<span class="sc-ico">🎰</span><span class="sc-t">슬롯 돌리기<small>카드 1장 받기</small></span>'; b.onclick = () => openSlot(); boardEl.parentElement.appendChild(b); }
+}
+function replayLast() {
+  const lm = G.lastMove; if (!lm || reducedMotion()) return;
+  setTimeout(() => {
+    const e = boardEl.querySelector('.sq[data-r="' + lm.to[0] + '"][data-c="' + lm.to[1] + '"] .pc'); if (!e) return;
+    const a = sqBox(lm.from), b = sqBox(lm.to), dx = a.x - b.x, dy = a.y - b.y, hop = Math.min(0.5, 0.15 + Math.hypot(dx, dy) / boardEl.clientWidth * 0.5) * b.z;
+    e.style.zIndex = 9;
+    e.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)', opacity: .5 }, { transform: 'translate(' + dx + 'px,' + dy + 'px)', opacity: 1, offset: .25 }, { transform: 'translate(' + dx / 2 + 'px,' + (dy / 2 - hop) + 'px) scale(1.08)', offset: .6 }, { transform: 'scale(1.12,.86)', offset: .9 }, { transform: 'none' }], { duration: 900, easing: 'cubic-bezier(.3,.7,.4,1)' }).onfinish = () => { e.style.zIndex = ''; };
+    [lm.from, lm.to].forEach((s, i) => { const r = cineNode(sqArea(s, 1), '', 'lastpulse', 6); cineAnim(r, [{ opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: 0 }], { duration: 1200, delay: i * 500 }); });
+  }, 250);
+}
+function openSlot() { if (!G.slot) return; ui.slotOpen = slotKeyOf(G.slot); SFX.play('card'); render(); }
 function slotSheet() {
   const sl = G.slot, key = sl.ply + ':' + sl.col + ':' + (sl.id || 0), ov = $('#overlay');
   ov.hidden = false;
@@ -4090,7 +4439,7 @@ function slotSheet() {
   if (ui.slotKey !== key) { ui.slotKey = key; ui.slotSel = null; ui.slotDone = false; }
   const done = ui.slotDone || reducedMotion();
   const jackpot = sl.cards.some(id => CARDS[id].tier === 4);
-  ov.innerHTML = '<div class="sheet slot-sheet"><div class="slotm" id="slotM">' +
+  ov.innerHTML = '<div class="sheet slot-sheet"><div class="slotm" id="slotM"><div class="slot-crest">★ LUCKY ★</div>' +
     '<div class="marquee">' + bulbs(14) + '<div class="sign' + (done && jackpot ? ' jackpot' : '') + '" id="slotSign">' + (done && jackpot ? 'JACKPOT!' : '카드 슬롯') + '</div><div class="sub">' + COLOR_NAME[sl.col] + '의 턴 · 1장만 가져갈 수 있어요</div>' + bulbs(14) + '</div>' +
     '<div class="slot-window" id="slotReels">' + sl.cards.map((id, i) => '<div class="reel' + (done ? ' t' + CARDS[id].tier : '') + '" data-slot="' + i + '"><div class="strip">' + (done ? '<div class="cell">' + slotIcon(id) + '</div>' : '<div class="cell">' + slotIcon(randomAny()) + '</div>') + '</div></div>').join('') + '<div class="payline"></div></div>' +
     '<div class="plates" id="slotPlates">' + slotPlates(sl, done) + '</div>' +
@@ -4130,6 +4479,7 @@ function pullLever() {
       r.querySelector('.strip').style.transform = 'translateY(' + -y + 'px)';
       if (p >= 1) {
         r.dataset.stopped = '1'; r.classList.add('stopped', 't' + CARDS[sl.cards[i]].tier);
+        if (!reducedMotion()) { const f = document.createElement('i'); f.className = 'flashin'; r.appendChild(f); setTimeout(() => f.remove(), 450); }
         SFX.play(CARDS[sl.cards[i]].tier >= 3 ? 'hatch' : 'summon');
       } else running++;
     });
@@ -4137,7 +4487,8 @@ function pullLever() {
     ui.slotSpinning = false; ui.slotDone = true; m.classList.remove('spinning');
     $('#slotPlates').innerHTML = slotPlates(sl, true);
     $('#slotDesc').innerHTML = '릴을 눌러서 카드를 고르세요.';
-    if (sl.cards.some(id => CARDS[id].tier === 4)) { const s = $('#slotSign'); s.textContent = 'JACKPOT!'; s.classList.add('jackpot'); SFX.play('win'); }
+    if (sl.cards.some(id => CARDS[id].tier === 4)) { const s = $('#slotSign'); s.textContent = 'JACKPOT!'; s.classList.add('jackpot'); SFX.play('win');
+      const tray = m.querySelector('.tray'); if (tray && !reducedMotion()) for (let k = 0; k < 24; k++) setTimeout(() => { const c = document.createElement('i'); c.className = 'coin'; c.style.left = (8 + Math.random() * 84) + '%'; tray.appendChild(c); }, k * 45); }
   };
   requestAnimationFrame(frame);
 }
@@ -4158,7 +4509,7 @@ const savedRoom = () => { try { return JSON.parse(localStorage.getItem('cc-onlin
 // 같은 계정이나 같은 브라우저로 두 기기(두 탭)에서 들어가도 백과 흑이 따로 잡힙니다.
 const newSeat = () => 's' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 const MQTT_SRC = 'https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js';
-const BUILD = '12.16-8'; // 올릴 때마다 바꿉니다: 온라인 창에 보여서 최신 파일인지 확인할 수 있어요
+const BUILD = '12.17-1'; // 올릴 때마다 바꿉니다: 온라인 창에 보여서 최신 파일인지 확인할 수 있어요
 const BROKERS = window.CC_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const topicOf = code => 'checkandcard/v1/room/' + code;
 

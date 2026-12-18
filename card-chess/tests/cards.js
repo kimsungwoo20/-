@@ -37,11 +37,23 @@ const { chromium } = require('playwright');
     // 저격: 조준형, 내 말도 맞고, 킹은 튕겨 냄, 빈칸은 빗나감
     newGame(); clear(); G.board[4][4] = mk(G, 'w', 'P'); CARDS.snipe.apply(G, [[4, 4]], 'w'); out.snipeOwnHit = !pieceAt(G, [4, 4]);
     CARDS.snipe.apply(G, [[0, 4]], 'w'); out.snipeKingSafe = !!pieceAt(G, [0, 4]); CARDS.snipe.apply(G, [[3, 3]], 'w'); out.snipeAim = !!CARDS.snipe.aim;
+    // 좀비 아포칼립스 → 해가 뜬 뒤 시간 되감기: 좀비와 좀비 상태가 함께 돌아와야 함(좀비만 남으면 안 됨)
+    newGame(); G.turns.w = 5; G.turns.b = 5; CARDS.apocalypse.apply(G, [], 'w'); G.zombies.left = 1; evaluate();
+    doMove(LEGAL.find(m => !m.skill && pieceAt(G, m.from).type === 'N'));
+    const zedAfterDawn = allSquares(s => { const q = pieceAt(G, s); return q && q.type === 'zed'; }).length;
+    CARDS.rewind.apply(G, [], 'b');
+    const zedBack = allSquares(s => { const q = pieceAt(G, s); return q && q.type === 'zed'; }).length;
+    out.rewindZombies = { zedAfterDawn, zedBack, state: !!G.zombies };
+    out.rewindOk = zedAfterDawn === 0 && (zedBack === 0 || !!G.zombies);
+    // 슬롯: 바로 뜨지 않고 버튼, 말을 누르면 슬롯이 열림
+    newGame(); enterGame(); ui.revealed = true; render();
+    out.slotBtn = !!document.querySelector('#slotCall') && !document.querySelector('#overlay .slotm');
+    onSquare(6, 4); out.slotOpensOnPiece = !!document.querySelector('#overlay .slotm');
     // 팀 색: 흑 슬라임은 백 슬라임과 다른 색
     out.teamTint = spriteOf('slime', 'w').url !== spriteOf('slime', 'b').url;
     return out;
   });
   console.log(JSON.stringify(r, null, 1)); console.log(errs.slice(0, 3));
-  const ok = r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giant.hp === 5 && r.giant.pawnsLeft === 6 && r.armFirst === 6 && r.armLeft === 4 && !errs.length;
+  const ok = r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giant.hp === 5 && r.giant.pawnsLeft === 6 && r.armFirst === 6 && r.armLeft === 4 && !errs.length;
   console.log(ok ? '카드 조정 확인 통과' : '카드 조정 확인 실패'); await b.close(); process.exit(ok ? 0 : 1);
 })();
