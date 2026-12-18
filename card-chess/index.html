@@ -294,7 +294,7 @@ input { font-size: 16px; }
 .fxo.muzzle::before { content: ""; position: absolute; inset: 25%; background: #fff7c4; box-shadow: 0 0 0 max(4px, .9cqw) #ffb02e; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); animation: boom .35s steps(3) forwards; }
 /* 저격 조준경 */
 .scope { position: absolute; inset: 0; z-index: 40; cursor: none; touch-action: none; overflow: hidden; }
-.scope .mask { position: absolute; inset: 0; background: radial-gradient(circle at var(--x) var(--y), transparent 0 calc(var(--rad) - 2px), #000 calc(var(--rad) - 2px) calc(var(--rad) + 4px), rgba(8,6,4,.86) calc(var(--rad) + 4px)); }
+.scope .mask { position: absolute; inset: 0; background: radial-gradient(circle at var(--x) var(--y), transparent 0 calc(var(--rad) - 2px), #000 calc(var(--rad) - 2px) calc(var(--rad) + 4px), rgba(8,6,4,.7) calc(var(--rad) + 4px)); }
 .scope .xh { position: absolute; left: var(--x); top: var(--y); width: 0; height: 0; }
 .scope .xh i { position: absolute; background: #ff3b30; box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
 .scope .xh .h { left: calc(var(--rad) * -1); width: calc(var(--rad) * 2); top: -1px; height: 3px; }
@@ -3496,8 +3496,8 @@ function startScope(idx) {
     // 바람: 느리게 바뀌는 세기 + 갑작스러운 돌풍
     const wx = Math.sin(t * 0.9 + S.ph) * 1.1 + Math.sin(t * 2.3 + S.ph * 2) * 0.7 + (Math.sin(t * 5.1 + S.ph) > 0.93 ? 3 : 0);
     const wy = Math.cos(t * 1.1 + S.ph * 3) * 0.9 + Math.sin(t * 3.7 + S.ph) * 0.5;
-    const K = 7, damp = Math.exp(-0.35 * dt); // 약한 끌림 + 거의 없는 마찰 = 얼음판
-    const ax = (S.tx == null ? 0 : (S.tx - S.x) * K) + wx * W * 0.42, ay = (S.ty == null ? 0 : (S.ty - S.y) * K) + wy * W * 0.42;
+    const K = 7, damp = Math.exp(-1.1 * dt); // 약한 끌림 + 거의 없는 마찰 = 얼음판
+    const ax = (S.tx == null ? 0 : (S.tx - S.x) * K) + wx * W * 0.48, ay = (S.ty == null ? 0 : (S.ty - S.y) * K) + wy * W * 0.48;
     S.vx = (S.vx + ax * dt) * damp; S.vy = (S.vy + ay * dt) * damp;
     const vmax = W * 1.6, sp = Math.hypot(S.vx, S.vy); if (sp > vmax) { S.vx *= vmax / sp; S.vy *= vmax / sp; }
     S.x += S.vx * dt; S.y += S.vy * dt;
@@ -4158,7 +4158,7 @@ const savedRoom = () => { try { return JSON.parse(localStorage.getItem('cc-onlin
 // 같은 계정이나 같은 브라우저로 두 기기(두 탭)에서 들어가도 백과 흑이 따로 잡힙니다.
 const newSeat = () => 's' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 const MQTT_SRC = 'https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js';
-const BUILD = '12.16-7'; // 올릴 때마다 바꿉니다: 온라인 창에 보여서 최신 파일인지 확인할 수 있어요
+const BUILD = '12.16-8'; // 올릴 때마다 바꿉니다: 온라인 창에 보여서 최신 파일인지 확인할 수 있어요
 const BROKERS = window.CC_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const topicOf = code => 'checkandcard/v1/room/' + code;
 
