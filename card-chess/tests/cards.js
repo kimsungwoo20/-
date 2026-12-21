@@ -61,9 +61,19 @@ const { chromium } = require('playwright');
     kOnly(); G.hands.w = ['giganto']; useCard(0, []); const tw = pieceAt(G, [7, 4]), tb = pieceAt(G, [0, 4]); G.board[7][4] = null; G.board[0][4] = null; G.board[4][4] = tw; G.board[3][4] = tb; evaluate();
     doMove(LEGAL.find(m => m.to[0] === 3 && m.to[1] === 4)); const bp = kingPos(G, 'b');
     out.titan = { hp: [tw.hp, tb.hp], bPos: bp }; out.titanOk = tw.hp === 4 && tb.hp === 2 && bp && bp[0] === 2 && bp[1] === 4;
+    // 잔상은 슬롯에 없음, 트로이 목마는 내 턴 2번 뒤 폰을 쏟아냄, 인간 대포는 착지하며 옆 상대 말을 밀어냄
+    out.noAfterimage = !CARD_ORDER.includes('afterimage') && CARD_ORDER.includes('trojan') && CARD_ORDER.includes('hcannon');
+    newGame(); enterGame(); G.slot = null; G.turns.w = 5; G.turns.b = 5; G.hands.w = ['trojan']; useCard(0, [[3, 3]]); const tro = pieceAt(G, [3, 3]);
+    for (let k = 0; k < 2; k++) { endTurn(); startTurn(); evaluate(); doMove(LEGAL.find(m => pieceAt(G, m.from).type === 'P') || LEGAL[0]); endTurn(); startTurn(); evaluate(); if (k === 0) doMove(LEGAL.find(m => pieceAt(G, m.from).type === 'P' && m.from[1] === 7) || LEGAL[0]); }
+    const pawnsNear = [-1, 0, 1].flatMap(i => [-1, 0, 1].map(j => pieceAt(G, [3 + i, 3 + j]))).filter(q => q && q.color === 'w' && q.type === 'P').length;
+    out.trojan = { placed: !!tro && tro.type === 'trojan', gone: !pieceAt(G, [3, 3]) || pieceAt(G, [3, 3]).type !== 'trojan', pawnsNear };
+    out.trojanOk = out.trojan.placed && out.trojan.gone && pawnsNear >= 2;
+    newGame(); enterGame(); G.slot = null; G.board[3][4] = mk(G, 'b', 'N', { moved: true }); G.turns.w = 5; G.turns.b = 5; G.hands.w = ['hcannon']; useCard(0, [[7, 1], [3, 3]]);
+    out.hcannon = { landed: (pieceAt(G, [3, 3]) || {}).type, pushed: (pieceAt(G, [3, 5]) || {}).type, origin: !!pieceAt(G, [7, 1]) };
+    out.hcannonOk = out.hcannon.landed === 'N' && out.hcannon.pushed === 'N' && !out.hcannon.origin;
     return out;
   });
   console.log(JSON.stringify(r, null, 1)); console.log(errs.slice(0, 3));
-  const ok = r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giant.hp === 5 && r.giant.pawnsLeft === 6 && r.armFirst === 6 && r.armLeft === 4 && !errs.length;
+  const ok = r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giant.hp === 5 && r.giant.pawnsLeft === 6 && r.armFirst === 6 && r.armLeft === 4 && !errs.length;
   console.log(ok ? '카드 조정 확인 통과' : '카드 조정 확인 실패'); await b.close(); process.exit(ok ? 0 : 1);
 })();
