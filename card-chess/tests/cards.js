@@ -71,9 +71,23 @@ const { chromium } = require('playwright');
     newGame(); enterGame(); G.slot = null; G.board[3][4] = mk(G, 'b', 'N', { moved: true }); G.turns.w = 5; G.turns.b = 5; G.hands.w = ['hcannon']; useCard(0, [[7, 1], [3, 3]]);
     out.hcannon = { landed: (pieceAt(G, [3, 3]) || {}).type, pushed: (pieceAt(G, [3, 5]) || {}).type, origin: !!pieceAt(G, [7, 1]) };
     out.hcannonOk = out.hcannon.landed === 'N' && out.hcannon.pushed === 'N' && !out.hcannon.origin;
+    // 제식 행진: e2 폰을 한 칸 올리면 다른 폰들도 한 칸씩
+    newGame(); enterGame(); G.slot = null; G.turns.w = 5; G.turns.b = 5; G.hands.w = ['lockstep']; useCard(0, []); evaluate(); doMove(LEGAL.find(m => sqEq(m.from, [6, 4]) && sqEq(m.to, [5, 4])));
+    out.lockstepPawns = [0, 1, 2, 3, 4, 5, 6, 7].filter(c => { const q = pieceAt(G, [5, c]); return q && q.type === 'P' && q.color === 'w'; }).length;
+    // 매수: 손패 2장 → 상대 나이트가 내 편, 손패 0장
+    newGame(); enterGame(); G.slot = null; G.turns.w = 5; G.turns.b = 5; G.hands.w = ['bribe', 'taunt']; useCard(0, [[0, 1]]);
+    out.bribe = { col: (pieceAt(G, [0, 1]) || {}).color, hand: G.hands.w.length };
+    // 연쇄 번개: 뭉친 폰 4개가 맞음
+    newGame(); enterGame(); G.slot = null; G.turns.w = 5; G.turns.b = 5; G.hands.w = ['chainbolt']; useCard(0, [[1, 0]]);
+    out.chainHit = 16 - allSquares(s => { const q = pieceAt(G, s); return !!q && q.color === 'b'; }).length;
+    // 피리: 내 턴이 시작되면 상대 폰이 다가옴
+    newGame(); enterGame(); G.slot = null; G.turns.w = 5; G.turns.b = 5; G.hands.w = ['piper']; useCard(0, [[5, 3]]); evaluate(); doMove(LEGAL.find(m => sqEq(m.from, [6, 0])));
+    startTurn(); evaluate(); doMove(LEGAL.find(m => sqEq(m.from, [0, 1]))); startTurn();
+    out.piperPulled = [2, 3].reduce((n, r) => n + [0, 1, 2, 3, 4, 5, 6, 7].filter(c => { const q = pieceAt(G, [r, c]); return q && q.type === 'P' && q.color === 'b'; }).length, 0);
+    out.newOk = out.lockstepPawns >= 6 && out.bribe.col === 'w' && out.bribe.hand === 0 && out.chainHit === 4 && out.piperPulled >= 6;
     return out;
   });
   console.log(JSON.stringify(r, null, 1)); console.log(errs.slice(0, 3));
-  const ok = r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giant.hp === 5 && r.giant.pawnsLeft === 6 && r.armFirst === 6 && r.armLeft === 4 && !errs.length;
+  const ok = r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giant.hp === 5 && r.giant.pawnsLeft === 6 && r.armFirst === 6 && r.armLeft === 4 && !errs.length;
   console.log(ok ? '카드 조정 확인 통과' : '카드 조정 확인 실패'); await b.close(); process.exit(ok ? 0 : 1);
 })();
