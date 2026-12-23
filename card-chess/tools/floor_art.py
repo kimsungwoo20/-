@@ -37,18 +37,32 @@ def gust(N, t):   # 바람이 지나갈 칸: 굽은 바람 두 줄기
     x, y = grid(N); im = blank(N); w = .045 if N > 16 else .035; m = np.zeros_like(x, bool); s = .06 * t
     for cx, cy, q, L in ((.62, .34, .13, .1), (.72, .66, .11, .2)): d = np.hypot(x - cx - s, y - cy); m |= (np.abs(d - q) < w) & ~((x < cx + s) & (y > cy)); m |= (np.abs(y - cy - q) < w) & (x > L + s) & (x < cx + s)
     put(im, np.roll(np.roll(m, 1, 0), 1, 1) & ~m, '6f7c93'); return put(im, m, 'ffffff')
-TW = ["....oooooooooo....", "..oolllllllllloo..", ".ollddddddddddllo.", "ollddddddddddddllo", "olllddddddddddllgo", ".ogllllllllllllgo.", "..oogglllllllggoo.", "..olloooggggooogo.", "..ollllloooogggo..", "...oggllllllggo...", "....oooggggooggo..", "....olloooogggo...", "....ogllllggoo....", ".....ooggggoo.....", ".....olloogggo....", ".....oglllgoo.....", "......oogggo......", "......olloggo.....", ".......oglgo......", "........oggo......", ".......ologo......", ".......oglo.......", "........oo........"]
-def tornado(N, t):   # 폭 1.25칸, 높이 1.875칸. 손으로 찍은 투박한 깔때기(테두리·본색·그늘·구멍 네 색), 두 번째 장은 층마다 한 점씩 흔들림
-    k = N // 16; im = np.zeros((30, 20, 4), np.uint8); C = dict(o=INK, l='e3e8ef', g='8b96ab', d='4a4a63')
-    for y, row in enumerate(TW):
-        dx = 0 if t == 0 or y < 7 else (1 if (y - 7) // 4 % 2 == 0 else -1)
-        for x, c in enumerate(row):
-            if c != '.': put(im, (y + 6, x + 1 + dx), C[c])
-    return im.repeat(k, 0).repeat(k, 1)
+def tornado(N, t):   # 폭 2.5칸, 높이 3.25칸. 투박(16점)은 테두리+세 가지 색, 정교(32점)는 음영과 흙먼지까지
+    fine = N > 16; W, H = N * 5 // 2, N * 13 // 4; x, y = np.meshgrid((np.arange(W) + .5) / N - 1.25, (np.arange(H) + .5) / N); im = np.zeros((H, W, 4), np.uint8); q = t if fine else t // 2 * 2
+    u = np.clip((3.02 - y) / 2.72, 0, 1); hw = .1 + .98 * u ** 1.35; cx = .13 * np.sin(u * 5 + q * np.pi / 2) * (1 - u) * (1.6 - u); n = (x - cx) / hw; inn = np.abs(n) < 1
+    top, ry = .3, .2; bow = np.sqrt(np.clip(1 - n * n, 0, 1)); body = inn & (y > top) & (y < 2.95 + .06 * bow); mouth = (x / 1.08) ** 2 + ((y - top) / ry) ** 2 < 1; m = body | mouth
+    v = (y - bow * (.06 + .16 * u) + n * .07) * (4.2 if fine else 2.6) + (1 - u) * 1.6 - q / 4; f = v % 1
+    if not fine:
+        rag = inn & (f > .72) & (np.abs(n) > .86) & (y > .6); m &= ~rag
+        put(im, edge(m), INK); put(im, m, 'e3e8ef'); put(im, m & (n > .3), '8b96ab'); put(im, m & (f < .3) & (y > .55), '4a4a63'); put(im, m & (f < .3) & (n < -.55) & (y > .55), '8b96ab')
+        put(im, mouth, 'e3e8ef'); put(im, (x / .88) ** 2 + ((y - top) / .12) ** 2 < 1, '4a4a63')
+    else:
+        rng = np.random.default_rng(7 + t); wob = np.sin(v * 9 + n * 4) * .05; L = .62 - n * .42 - n * n * .18 + np.where(f < .34, -.34, 0) + np.where((f > .5) & (f < .66), .2, 0) + wob; ij = np.add.outer(np.arange(H), np.arange(W)) % 2
+        ramp = ['2b2730', '46424c', '666169', '88838a', 'aba6a8', 'cbc5c0', 'e9e3d8']; k = np.clip(np.floor(L * 7 + (ij - .5) * .55), 0, 6).astype(int); m &= ~(inn & (np.abs(n) > .9) & (f > .7) & (y > .6)); put(im, edge(m), INK)
+        for a, c in enumerate(ramp): put(im, m & (k == a), c)
+        put(im, mouth, '88838a'); put(im, mouth & (y < top - .1), '666169'); r = (x / .94) ** 2 + ((y - top) / .145) ** 2; put(im, r < 1, '46424c'); put(im, (r < 1) & (np.abs((np.arctan2((y - top) * 6, x) / np.pi + r * 1.5 - t / 4) % 1 - .5) < .16), '666169'); put(im, r < .3, '2b2730')
+    # 바닥 흙먼지와 휘말린 조각
+    D = np.zeros((H, W), bool); cols = [('9a7a50', 'c9a878')] if fine else [('9a6236', 'd39a62')]
+    for a in range(7):
+        th = a / 7 * 2 * np.pi + q * .45; px_, py_ = .5 * np.cos(th), 2.98 + .09 * np.sin(th); r = .13 + .05 * (a % 3); D |= (x - px_) ** 2 + ((y - py_) * 1.25) ** 2 < r * r
+    put(im, edge(D), INK); put(im, D, cols[0][0]); put(im, D & (y < 2.98) , cols[0][1])
+    for a in range(9 if fine else 5):
+        th = a * 2.4 + q * np.pi / 2; yy = .7 + a * (2.0 / 9 if fine else .42); h = .1 + .98 * np.clip((3.02 - yy) / 2.72, 0, 1) ** 1.35 + .1; px_, py_ = h * np.cos(th), yy + .08 * np.sin(th); z = .035 if fine else .06; b = (np.abs(x - px_) < z) & (np.abs(y - py_) < z); put(im, edge(b), INK); put(im, b, '9a6236' if a % 2 else '6cc04a')
+    return im
 def iceblock(N, t):   # 말을 가둔 얼음덩이: 테두리와 반짝임만 그리고 속은 CSS로 옅게
     x, y = grid(N); im = blank(N); e = 1 / 16; b = (x > e) & (x < 1 - e) & (y > e) & (y < 1 - e); put(im, b & ((x < e * 2) | (y < e * 2)), 'ffffff'); put(im, b & ((x > 1 - e * 2) | (y > 1 - e * 2)), '4f8de8')
     c = ~b & ~(((x < e) | (x > 1 - e)) & ((y < e) | (y > 1 - e))); put(im, c, '2a4f9a'); s = x + y; return put(im, b & (((s > .5) & (s < .58)) | ((s > .66) & (s < .7))) & (x < .5) & (y < .5), 'ffffff')
-T = dict(gust=(gust, 2), tornado=(tornado, 2), iceblock=(iceblock, 1), fire=(fire, 2), levi=(wave(3, '2a4f9a', '9fe3ff'), 4), kraken=(wave(2, '123c7a', '4f8de8'), 4), void=(void, 1), crack=(crack, 1), belt=(belt, 4), portal0=(portal('4fc3ff'), 4), portal1=(portal('b48cf0'), 4), portal2=(portal('7be08c'), 4), portal3=(portal('ff9f5f'), 4), meteor=(meteor, 2), banana=(banana, 1))
+T = dict(gust=(gust, 2), tornado=(tornado, 4), iceblock=(iceblock, 1), fire=(fire, 2), levi=(wave(3, '2a4f9a', '9fe3ff'), 4), kraken=(wave(2, '123c7a', '4f8de8'), 4), void=(void, 1), crack=(crack, 1), belt=(belt, 4), portal0=(portal('4fc3ff'), 4), portal1=(portal('b48cf0'), 4), portal2=(portal('7be08c'), 4), portal3=(portal('ff9f5f'), 4), meteor=(meteor, 2), banana=(banana, 1))
 def warm(im): c = im[..., :3].astype(float); l = (c @ np.array([.3, .55, .15]))[..., None]; im = im.copy(); im[..., :3] = np.clip((c + (l - c) * .15) * np.array([1, .98, .93]), 0, 255); return im
 def strip(k, N): f, n = T[k]; a = np.concatenate([f(N, t) for t in range(n)], 1); return warm(a) if N > 16 else a
 def uri(a):   # 뚫린 곳이 있을 때만 0번 색을 투명으로
