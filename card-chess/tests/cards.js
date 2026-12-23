@@ -30,8 +30,15 @@ const { chromium } = require('playwright');
     out.chainQueen = st[1].ok(G, [[2, 3]], [3, 3], 'w'); out.chainSecondFar = st[1].ok(G, [[2, 2]], [5, 5], 'w');
     CARDS.chain.apply(G, [[2, 2], [2, 3]], 'w'); G.ply += 8; damage(G, 2, 2, 'w'); out.chainExpired = !!pieceAt(G, [2, 3]);
     // 거신병: 폰 2개로, 체력 5, 옆으로도
-    newGame(); const okG = CARDS.giant.canUse(G, 'w'); CARDS.giant.apply(G, [[6, 3], [6, 4], [6, 0]], 'w'); out.copyGiant = CARDS.copier.steps[0].ok(G, [], [5, 3], 'w') || CARDS.copier.steps[0].ok(G, [], [6, 3], 'w') || CARDS.copier.steps[0].ok(G, [], [6, 4], 'w'); const g = pieceAt(G, [5, 3]); evaluate();
-    out.giant = { okG, hp: g && g.hp, side: LEGAL.filter(m => m.kind === 'big').map(m => sqName(m.click)), pawnsLeft: allSquares(s => isOwn(G, s, 'w', ['P'])).length };
+    // 거신병: 지고 있을 때만, 폰을 다 바치고 킹이 탐. 한 턴에 1씩 다치고, 무너지면 킹은 살아남음
+    newGame(); const okG = CARDS.giant.canUse(G, 'w'); clear();
+    const gPut = (s, o, t) => G.board[s[0]][s[1]] = mk(G, o, t); gPut([7, 4], 'w', 'K'); gPut([6, 4], 'w', 'P'); gPut([6, 0], 'w', 'P'); gPut([0, 4], 'b', 'K'); gPut([5, 2], 'b', 'N'); gPut([3, 4], 'b', 'R'); gPut([3, 0], 'b', 'Q');
+    const okL = CARDS.giant.canUse(G, 'w'), spots = allSquares(s => CARDS.giant.steps[0].ok(G, [], s, 'w')).map(sqName).join(); G.turn = 'w'; G.slot = null; CARDS.giant.apply(G, [[6, 3]], 'w'); evaluate();
+    const gMech = pieceAt(G, [6, 3]), g0 = { okG: okG === true, okL, spots, hp: gMech.hp, check: inCheck(G, 'w'), pawns: allSquares(s => isOwn(G, s, 'w', ['P'])).length, again: CARDS.giant.canUse(G, 'w') === true, moves: LEGAL.filter(m => m.kind === 'big').length, stomp: LEGAL.some(m => m.caps.some(c => sqEq(c, [5, 2]))) };
+    damage(G, 7, 4, 'b'); damage(G, 6, 4, 'b'); g0.oneHit = gMech.hp; G.ply++; const sR = clone(G); damage(G, 6, 3, 'b'); const k9 = kingPos(G, 'w');
+    out.giant = Object.assign(g0, { fell: !gMech.mech && !!k9 && !G.over, parts: allSquares(s => (pieceAt(G, s) || {}).type === 'gpart').length, crushed: !pieceAt(G, [5, 2]), safe: !inCheck(G, 'w') });
+    G = sR; moveTo(G, [6, 3], [0, 0]); fixBig(G); out.giant.regrow = pieceAt(G, [0, 0]).mech === true && allSquares(s => (pieceAt(G, s) || {}).type === 'gpart').length === 3;
+    const g9 = out.giant; out.giantOk = !g9.okG && g9.okL === true && g9.spots === 'd2,f2' && g9.hp === 2 && !g9.check && g9.pawns === 0 && !g9.again && g9.moves > 0 && g9.stomp && g9.oneHit === 1 && g9.fell && g9.parts === 0 && g9.crushed && g9.safe && g9.regrow;
     // 아마겟돈: 한 번에 6개, 모두 5번
     newGame(); G.ply = 40; CARDS.armageddon.apply(G, [], 'w'); out.armFirst = G.meteors.length; out.armLeft = G.armageddon.left;
     // 저격: 조준형, 내 말도 맞고, 킹은 튕겨 냄, 빈칸은 빗나감
@@ -110,6 +117,6 @@ const { chromium } = require('playwright');
   const end = await p.evaluate(() => ({ t: G.turn, shown: !!document.querySelector('#blitz') }));
   r.blitz = { hid, mid, end }; r.blitzOk = hid && mid.t === 'b' && mid.shown && end.t === 'w' && !end.shown;
   console.log(JSON.stringify(r, null, 1)); console.log(errs.slice(0, 3));
-  const ok = r.sealOk && r.guardOk && r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giant.hp === 3 && !r.copyGiant && r.giant.pawnsLeft === 5 && r.armFirst === 6 && r.armLeft === 4 && !errs.length;
+  const ok = r.sealOk && r.guardOk && r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giantOk && r.armFirst === 6 && r.armLeft === 4 && !errs.length;
   console.log(ok ? '카드 조정 확인 통과' : '카드 조정 확인 실패'); await b.close(); process.exit(ok ? 0 : 1);
 })();
