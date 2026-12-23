@@ -39,6 +39,16 @@ const { chromium } = require('playwright');
     out.giant = Object.assign(g0, { fell: !gMech.mech && !!k9 && !G.over, parts: allSquares(s => (pieceAt(G, s) || {}).type === 'gpart').length, crushed: !pieceAt(G, [5, 2]), safe: !inCheck(G, 'w') });
     G = sR; moveTo(G, [6, 3], [0, 0]); fixBig(G); out.giant.regrow = pieceAt(G, [0, 0]).mech === true && allSquares(s => (pieceAt(G, s) || {}).type === 'gpart').length === 3;
     const g9 = out.giant; out.giantOk = !g9.okG && g9.okL === true && g9.spots === 'd2,f2' && g9.hp === 2 && !g9.check && g9.pawns === 0 && !g9.again && g9.moves > 0 && g9.stomp && g9.oneHit === 1 && g9.fell && g9.parts === 0 && g9.crushed && g9.safe && g9.regrow;
+    // 빙하기: 물리(무게·킹 튕김·결정적), 5번 뒤 녹음, 카드·체크 없음, 폰은 끝 줄에 안 섬
+    { const d = {}, sp = iceSpeed(4), one = iceSim([[1, 1.5, 4.5, 1, .3, 0]], 0, sp, 0, 0); d.range = Math.abs(one.b[0].x - 5.5) < .05;
+      const hit = (m1, m2) => iceSim([[1, 1.5, 4.5, m1, .34, 0], [2, 3.5, 4.5, m2, .34, 0]], 0, iceSpeed(5), 0, 0).b; const lh = hit(1, 5), hl = hit(5, 1); d.light = lh[0].x < 2.8 && lh[1].x < 4.2; d.heavy = hl[1].x > lh[1].x + 1 && hl[0].x > lh[0].x + 1;
+      const kg = iceSim([[1, 6.5, 4.5, 4.6, .37, 2]], 0, iceSpeed(11), 0, 0); d.king = !kg.falls.length && kg.b[0].x < 8; d.fall = iceSim([[1, 6.5, 4.5, 1, .3, 0]], 0, iceSpeed(5), 0, 0).falls.length === 1;
+      const wl = iceSim([[1, 1.5, 4.5, 4, .37, 0], [2, 3.5, 4.5, 1, .37, 1]], 0, iceSpeed(11), 0, 0); d.wall = wl.b[1].x === 3.5 && wl.b[0].x < 2.8;
+      newGame(); G.turns = { w: 5, b: 5 }; G.slot = null; G.hands.w = ['guard']; CARDS.iceage.apply(G, [], 'w'); evaluate(); d.noCard = /얼음/.test(cardBlock(G, 'guard', 'w')); d.turns = ''; let ok = true;
+      const B = iceBodies(G), k = B.findIndex(a => a[2] === 6.5 && a[1] === 4.5), h = () => JSON.stringify(iceSim(B, k, 1.3, -9.7, 0).b); d.same = h() === h();
+      for (let i = 0; i < 5; i++) { d.turns += G.turn; const n0 = allSquares(s => pieceAt(G, s)).length; G.fx = []; const m = allSquares(s => iceCan(G, s))[(i * 5) % 9], D = iceDirs(pieceAt(G, m)); iceShoot(m, D[i % D.length], 4 + i); if (ui.icePlay) ui.icePlay();
+        const ids = new Set(); eachPiece(G, (q, r) => { if (ids.has(q.id) || (PAWNLIKE.has(q.type) && (r === 0 || r === 7))) ok = false; ids.add(q.id); }); if (ids.size > n0 || !kingPos(G, 'w') || !kingPos(G, 'b')) ok = false; }
+      d.order = d.turns === 'wbwbw'; d.board = ok; d.thaw = !G.ice && G.turn === 'b' && (LEGAL.length > 0 || !!G.over); out.ice = d; out.iceOk = Object.values(d).every(Boolean); }
     // 드래곤 강림: 첫 턴엔 안 먹고, 세 번 충성(상대 말만) → 폭주 → 마지막 일격에 길들여짐
     newGame(); clear(); G.board[7][0] = mk(G, 'w', 'K', { moved: true }); G.board[0][7] = mk(G, 'b', 'K', { moved: true }); G.board[5][3] = mk(G, 'w', 'Q'); for (const s of [[1, 2], [1, 3], [1, 4], [1, 5]]) G.board[s[0]][s[1]] = mk(G, 'b', 'N');
     { const dq = () => { let a = null; eachPiece(G, (q, r, c) => { if (q.type === 'drake') a = [r, c]; }); return a; }, nk = o => { let n = 0; eachPiece(G, q => { if (q.color === o && q.type !== 'K') n++; }); return n; };
@@ -124,6 +134,6 @@ const { chromium } = require('playwright');
   const end = await p.evaluate(() => ({ t: G.turn, shown: !!document.querySelector('#blitz') }));
   r.blitz = { hid, mid, end }; r.blitzOk = hid && mid.t === 'b' && mid.shown && end.t === 'w' && !end.shown;
   console.log(JSON.stringify(r, null, 1)); console.log(errs.slice(0, 3));
-  const ok = r.drakeOk && r.sealOk && r.guardOk && r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giantOk && r.armFirst === 10 && r.armLeft === 3 && !errs.length;
+  const ok = r.iceOk && r.drakeOk && r.sealOk && r.guardOk && r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giantOk && r.armFirst === 10 && r.armLeft === 3 && !errs.length;
   console.log(ok ? '카드 조정 확인 통과' : '카드 조정 확인 실패'); await b.close(); process.exit(ok ? 0 : 1);
 })();

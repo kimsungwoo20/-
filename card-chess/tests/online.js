@@ -57,6 +57,21 @@ async function scenario(name, hostP, joinP, opt = {}) {
     await J.reload(); await J.evaluate(() => { const o = spriteOf; window.spriteOf = function (t, w) { if (!SPRITES[t] && !ICONS[t] && t !== 'giant') console.log('BADSPR ' + t + ' ' + new Error().stack.split('\n').slice(2, 6).join(' | ')); return o(t, w); }; }); await J.evaluate(() => { const s = savedRoom(); if (s && s.code && !NET) netJoin(s.code, s.seat); });
     if (!(await wait(J, () => NET && NET.started, null, 15000))) throw new Error('rejoin after reload failed');
     r = await play(A, J, 2, 'after reload'); if (r !== 'ok') throw new Error(r); res.push('reload ok');
+    if (name.startsWith('2 live')) { // 빙하기: 진짜 포인터로 당겨 쏘고, 상대 화면도 같은 재생·같은 판이 됩니다
+      const aT = await A.evaluate(() => myTurn()), [me, ot] = aT ? [A, J] : [J, A];
+      for (const p of [me, ot]) await p.evaluate(() => { const o = iceShotFx; window.ICEN = 0; window.iceShotFx = (f, r) => { window.ICEN++; const m = iceSim(f.b, f.k, f.v[0], f.v[1], f.hop); window.ICEH = JSON.stringify([m.t, m.hits.length, m.falls, m.b.map(q => [q.x, q.y])]); return o(f, r); }; });
+      await me.evaluate(() => { G.ice = { by: G.turn, left: 2 }; G.slot = null; evaluate(); render(); });
+      for (const [p, q, n] of [[me, ot, 1], [ot, me, 2]]) {
+        if (!(await wait(p, () => iceReady(), null, 12000))) throw new Error('ice turn not ready ' + n);
+        const g = await p.evaluate(() => { const c = allSquares(s => iceCan(G, s) && 'RNBQ'.includes(pieceAt(G, s).type)), s = c[0] || allSquares(s => iceCan(G, s))[0], d = iceDirs(pieceAt(G, s))[0], b = boardEl.getBoundingClientRect(), z = b.width / 8, [x, y] = iceXY(s[1] + .5, s[0] + .5), k = flipped() ? -1 : 1, l = Math.hypot(d[0], d[1]); return { x: b.left + x * z, y: b.top + y * z, dx: -k * d[0] / l * z * 2.2, dy: -k * d[1] / l * z * 2.2, d, ply: G.ply }; });
+        await p.mouse.move(g.x, g.y); await p.mouse.down(); await p.mouse.move(g.x + g.dx, g.y + g.dy, { steps: 3 });
+        const dir = await p.evaluate(() => JSON.stringify(ui.ice && ui.ice.dir)); if (dir !== JSON.stringify(g.d)) throw new Error('ice aim ' + dir + ' wanted ' + JSON.stringify(g.d));
+        await p.mouse.up();
+        for (const w of [p, q]) if (!(await wait(w, n => window.ICEN === n && !ui.icePlay, n, 12000))) throw new Error('ice shot not replayed ' + n);
+        const [x, y] = await Promise.all([p, q].map(w => w.evaluate(() => JSON.stringify(G.board) + window.ICEH))); if (x !== y) throw new Error('ice boards differ');
+      }
+      if (await me.evaluate(() => !!G.ice || !myTurn())) throw new Error('ice did not thaw'); res.push('ice ok');
+    }
     if (name.startsWith('2 live')) { // 러시안 룰렛: 번갈아 버튼을 누르고, 양쪽 화면에 컷신과 결과가 뜹니다
       const aT = await A.evaluate(() => myTurn()), [me, ot] = aT ? [A, J] : [J, A];
       for (const p of [me, ot]) await p.evaluate(() => { const o = rouletteFx; window.SAWRL = 0; window.rouletteFx = f => { window.SAWRL++; return o(f); }; });
