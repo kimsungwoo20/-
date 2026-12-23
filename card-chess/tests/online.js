@@ -74,7 +74,7 @@ async function scenario(name, hostP, joinP, opt = {}) {
     }
     if (name.startsWith('2 live')) { // 러시안 룰렛: 번갈아 버튼을 누르고, 양쪽 화면에 컷신과 결과가 뜹니다
       const aT = await A.evaluate(() => myTurn()), [me, ot] = aT ? [A, J] : [J, A];
-      for (const p of [me, ot]) await p.evaluate(() => { const o = rouletteFx; window.SAWRL = 0; window.rouletteFx = f => { window.SAWRL++; return o(f); }; });
+      for (const p of [me, ot]) await p.evaluate(() => { const o = rouletteFx; window.SAWRL = 0; window.rouletteFx = f => { if (!ui.cine) window.SAWRL++; return o(f); }; });
       await me.evaluate(() => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) G.board[i][j] = null; G.board[7][4] = mk(G, 'w', 'K', { moved: true }); G.board[0][4] = mk(G, 'b', 'K', { moved: true }); G.slot = null; G.roulette = { by: G.turn, bullet: 1, pull: 0 }; evaluate(); render(); pullTrigger(); });
       if (!(await wait(ot, () => window.SAWRL === 1 && !ui.cine && myTurn() && document.querySelector('#slotCall.gun'), null, 15000))) throw new Error('roulette button not shown to opponent');
       await ot.evaluate(() => document.querySelector('#slotCall.gun').click());
