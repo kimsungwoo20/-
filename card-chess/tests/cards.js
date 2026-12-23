@@ -84,7 +84,7 @@ const { chromium } = require('playwright');
     newGame(); enterGame(); G.slot = null; G.turns.w = 5; G.turns.b = 5; G.board[4][3] = mk(G, 'w', 'N', { moved: true }); G.board[3][4] = mk(G, 'b', 'P', { moved: true }); G.hands.w = ['guard']; useCard(0, [[4, 3]]); evaluate();
     const gm = () => LEGAL.some(m => sqEq(m.from, [4, 3])); const g1 = !gm() && LEGAL.length > 0; doMove(LEGAL.find(m => sqEq(m.from, [6, 0]))); evaluate();
     const g2 = !LEGAL.some(m => m.caps.some(s => sqEq(s, [4, 3]))); doMove(LEGAL.find(m => sqEq(m.from, [1, 0]))); evaluate(); out.guard = [g1, g2, gm()]; out.guardOk = g1 && g2 && gm();
-    // 봉인된 마왕: 못 쓰고, 2개면 경고, 3개째를 고르는 순간 승리. 손패가 찬 상태·서로 다른 조각이 아닐 때·슬롯 확률도 확인
+    // 이름 없는 것: 못 쓰고, 2개면 경고, 3개째를 고르는 순간 승리. 손패가 찬 상태·서로 다른 조각이 아닐 때·슬롯 확률도 확인
     const sealSet = (h, pick, col) => { newGame(); enterGame(); G.turns.w = 8; G.turns.b = 8; G.hands.w = h; G.slot = { col: 'w', cards: [pick, 'dud', 'guard'], ply: G.ply, id: 9999 }; pickSlot(0); return G.over && G.over.winner; };
     out.seal = { two: sealSet(['sealhorn'], 'sealheart'), warned: !!(G.sealWarn && G.sealWarn.w), unusable: !!cardBlock(G, 'sealhorn', 'w'), noDraw: !Array.from({ length: 400 }, () => randomCard(G, 'w', true, 4)).some(id => CARDS[id].seal),
       dup: sealSet(['sealhorn', 'sealhorn'], 'sealheart'), three: sealSet(['sealhorn', 'sealheart'], 'sealclaw'), full: sealSet(['sealhorn', 'sealheart', 'guard'], 'sealclaw') };
@@ -99,6 +99,8 @@ const { chromium } = require('playwright');
     out.newOk = out.lockstepPawns >= 6 && !CARD_ORDER.includes('bribe') && out.boltPawnOnly && out.chainHit === 1 && shocked.length === 2 && out.shockHeld && out.shockEnds && out.piperPulled >= 6;
     return out;
   });
+  // 앞 단계에서 시작된 컷신이 뒤에서 돌면 시간을 재는 점검이 밀리므로, 끝난 뒤에 진행
+  await p.waitForFunction(() => !ui.cine, null, { timeout: 40000 });
   // 초읽기: 상대 차례가 열리면 10초 뒤 저절로 둬지고, 그 다음 턴에는 걸리지 않음
   await p.evaluate(() => { newGame(); enterGame(); ui.revealed = true; G.slot = null; G.turns.w = 5; G.turns.b = 5; G.hands.w = ['countdown']; useCard(0, []); evaluate(); doMove(LEGAL.find(m => sqEq(m.from, [6, 0]))); });
   await p.waitForTimeout(1200);

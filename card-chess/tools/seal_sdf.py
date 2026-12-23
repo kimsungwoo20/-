@@ -1,4 +1,4 @@
-"""봉인된 마왕의 몸과 머리를 3D(부호 거리 함수)로 조각해 도트로 찍습니다. seal_art.py가 불러 씁니다."""
+"""이름 없는 것의 몸과 머리를 3D(부호 거리 함수)로 조각해 도트로 찍습니다. seal_art.py가 불러 씁니다."""
 import math
 import numpy as np
 from PIL import Image

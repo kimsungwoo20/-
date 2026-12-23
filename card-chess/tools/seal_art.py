@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""봉인된 마왕 그림을 만들어 index.html의 SEAL_ART에 넣습니다.  pip install numpy pillow; python3 tools/seal_art.py [카드 미리보기.png]"""
+"""이름 없는 것 그림을 만들어 index.html의 SEAL_ART에 넣습니다.  pip install numpy pillow; python3 tools/seal_art.py [카드 미리보기.png]"""
 import base64, io, json, os, re, sys
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

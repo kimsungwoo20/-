@@ -57,7 +57,7 @@ async function scenario(name, hostP, joinP, opt = {}) {
     await J.reload(); await J.evaluate(() => { const o = spriteOf; window.spriteOf = function (t, w) { if (!SPRITES[t] && !ICONS[t] && t !== 'giant') console.log('BADSPR ' + t + ' ' + new Error().stack.split('\n').slice(2, 6).join(' | ')); return o(t, w); }; }); await J.evaluate(() => { const s = savedRoom(); if (s && s.code && !NET) netJoin(s.code, s.seat); });
     if (!(await wait(J, () => NET && NET.started, null, 15000))) throw new Error('rejoin after reload failed');
     r = await play(A, J, 2, 'after reload'); if (r !== 'ok') throw new Error(r); res.push('reload ok');
-    { // 봉인된 마왕: 한쪽이 세 조각을 모으면 상대 화면에도 연출과 패배가 뜹니다
+    { // 이름 없는 것: 한쪽이 세 조각을 모으면 상대 화면에도 연출과 패배가 뜹니다
       const aT = await A.evaluate(() => myTurn()), [me, ot] = aT ? [A, J] : [J, A];
       await ot.evaluate(() => { const o = sealCine; window.sealCine = b => { window.SAWSEAL = 1; return o(b); }; });
       await me.evaluate(() => { const c = NET.me; G.hands[c] = ['sealhorn', 'sealheart']; G.slot = { col: c, cards: ['sealclaw', 'dud', 'guard'], ply: G.ply, id: G.nid++ }; pickSlot(0); });
