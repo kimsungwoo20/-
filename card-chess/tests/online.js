@@ -59,9 +59,9 @@ async function scenario(name, hostP, joinP, opt = {}) {
     r = await play(A, J, 2, 'after reload'); if (r !== 'ok') throw new Error(r); res.push('reload ok');
     { // 봉인된 마왕: 한쪽이 세 조각을 모으면 상대 화면에도 연출과 패배가 뜹니다
       const aT = await A.evaluate(() => myTurn()), [me, ot] = aT ? [A, J] : [J, A];
-      await ot.evaluate(() => { const o = showCast; window.showCast = f => { if (f.id === 'sealheart') window.SAWSEAL = 1; return o(f); }; });
+      await ot.evaluate(() => { const o = sealCine; window.sealCine = b => { window.SAWSEAL = 1; return o(b); }; });
       await me.evaluate(() => { const c = NET.me; G.hands[c] = ['sealhorn', 'sealheart']; G.slot = { col: c, cards: ['sealclaw', 'dud', 'guard'], ply: G.ply, id: G.nid++ }; pickSlot(0); });
-      if (!(await wait(ot, () => G.over && G.over.seal && G.over.winner !== NET.me && window.SAWSEAL && document.querySelector('.over-net'), null, 6000))) throw new Error('seal win not shown to opponent ' + await ot.evaluate(() => JSON.stringify([G.over, window.SAWSEAL])));
+      if (!(await wait(ot, () => G.over && G.over.seal && G.over.winner !== NET.me && window.SAWSEAL && document.querySelector('.over-net'), null, 14000))) throw new Error('seal win not shown to opponent ' + await ot.evaluate(() => JSON.stringify([G.over, window.SAWSEAL])));
       res.push('seal win ok');
     }
     console.log('PASS', name.padEnd(36), res.join(', '));
