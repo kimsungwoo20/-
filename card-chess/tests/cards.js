@@ -84,6 +84,14 @@ const { chromium } = require('playwright');
     newGame(); enterGame(); G.slot = null; G.turns.w = 5; G.turns.b = 5; G.board[4][3] = mk(G, 'w', 'N', { moved: true }); G.board[3][4] = mk(G, 'b', 'P', { moved: true }); G.hands.w = ['guard']; useCard(0, [[4, 3]]); evaluate();
     const gm = () => LEGAL.some(m => sqEq(m.from, [4, 3])); const g1 = !gm() && LEGAL.length > 0; doMove(LEGAL.find(m => sqEq(m.from, [6, 0]))); evaluate();
     const g2 = !LEGAL.some(m => m.caps.some(s => sqEq(s, [4, 3]))); doMove(LEGAL.find(m => sqEq(m.from, [1, 0]))); evaluate(); out.guard = [g1, g2, gm()]; out.guardOk = g1 && g2 && gm();
+    // 봉인된 마왕: 못 쓰고, 2개면 경고, 3개째를 고르는 순간 승리. 손패가 찬 상태·서로 다른 조각이 아닐 때·슬롯 확률도 확인
+    const sealSet = (h, pick, col) => { newGame(); enterGame(); G.turns.w = 8; G.turns.b = 8; G.hands.w = h; G.slot = { col: 'w', cards: [pick, 'dud', 'guard'], ply: G.ply, id: 9999 }; pickSlot(0); return G.over && G.over.winner; };
+    out.seal = { two: sealSet(['sealhorn'], 'sealheart'), warned: !!(G.sealWarn && G.sealWarn.w), unusable: !!cardBlock(G, 'sealhorn', 'w'), noDraw: !Array.from({ length: 400 }, () => randomCard(G, 'w', true, 4)).some(id => CARDS[id].seal),
+      dup: sealSet(['sealhorn', 'sealhorn'], 'sealheart'), three: sealSet(['sealhorn', 'sealheart'], 'sealclaw'), full: sealSet(['sealhorn', 'sealheart', 'guard'], 'sealclaw') };
+    newGame(); G.turns.w = 5; out.seal.early = Array.from({ length: 300 }, () => makeSlot(G, 'w')).some(x => x.cards.some(id => CARDS[id].seal));
+    // 조각만 보이면 무조건 집는 사람이 n턴까지 완성할 비율
+    const reach = n => { let w = 0; for (let g = 0; g < 1500; g++) { const h = new Set(); for (let k = 6; k <= n; k++) if (Math.random() < SEAL_ODDS[h.size]) { h.add(h.size); if (h.size === 3) { w++; break; } } } return Math.round(w / 15); }; out.seal.pct = { t20: reach(20), t30: reach(30), t40: reach(40) };
+    const q = out.seal; out.sealOk = !q.two && q.warned && q.unusable && q.noDraw && !q.dup && q.three === 'w' && q.full === 'w' && !q.early;
     // 피리: 내 턴이 시작되면 상대 폰이 다가옴
     newGame(); enterGame(); G.slot = null; G.turns.w = 5; G.turns.b = 5; G.hands.w = ['piper']; useCard(0, [[5, 3]]); evaluate(); doMove(LEGAL.find(m => sqEq(m.from, [6, 0])));
     startTurn(); evaluate(); doMove(LEGAL.find(m => sqEq(m.from, [0, 1]))); startTurn();
@@ -100,6 +108,6 @@ const { chromium } = require('playwright');
   const end = await p.evaluate(() => ({ t: G.turn, shown: !!document.querySelector('#blitz') }));
   r.blitz = { hid, mid, end }; r.blitzOk = hid && mid.t === 'b' && mid.shown && end.t === 'w' && !end.shown;
   console.log(JSON.stringify(r, null, 1)); console.log(errs.slice(0, 3));
-  const ok = r.guardOk && r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giant.hp === 5 && r.giant.pawnsLeft === 6 && r.armFirst === 6 && r.armLeft === 4 && !errs.length;
+  const ok = r.sealOk && r.guardOk && r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giant.hp === 5 && r.giant.pawnsLeft === 6 && r.armFirst === 6 && r.armLeft === 4 && !errs.length;
   console.log(ok ? '카드 조정 확인 통과' : '카드 조정 확인 실패'); await b.close(); process.exit(ok ? 0 : 1);
 })();
