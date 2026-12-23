@@ -1,5 +1,5 @@
 """칸에 깔리는 바닥 그림을 index.html의 FLOOR_ART에 넣습니다. 단순한 모양에 색은 두세 가지만, 점 크기는 말과 같게.
-python3 tools/floor_art.py [--preview 파일.png]    투박 = 16점, 정교 = 32점. 여러 장이면 가로로 이어 붙임"""
+python3 tools/floor_art.py [--preview 파일.png]    한 칸 16점(말과 같음). 여러 장이면 가로로 이어 붙임"""
 import base64, io, json, os, re, sys
 import numpy as np
 from PIL import Image
@@ -75,4 +75,4 @@ if __name__ == '__main__':
                 for t in range(min(T[k][1], 2)): c = Image.fromarray(strip(k, N)[:, t * N:(t + 1) * N]).resize((128, 128), 0); q = Image.new('RGB', (128, 128), (168, 150, 111) if t == 0 else (125, 107, 78)); q.paste(c, (0, 0), c); o.paste(q, ((i % 2) * 620 + j * 270 + t * 132, i // 2 * 134))
         o.save(sys.argv[sys.argv.index('--preview') + 1])
     else:
-        d = {k: [T[k][1], uri(strip(k, 16)), uri(strip(k, 32))] for k in T}; js = 'const FLOOR_ART = ' + json.dumps(d, separators=(',', ':')) + '; // tools/floor_art.py'; F = os.path.join(ROOT, 'index.html'); s = open(F, encoding='utf-8').read(); s, n = re.subn(r'^const FLOOR_ART = \{.*$', lambda m: js, s, flags=re.M); assert n == 1; open(F, 'w', encoding='utf-8').write(s); print('FLOOR_ART', len(d), len(js) // 1024, 'KB')
+        d = {k: [T[k][1], uri(strip(k, 16))] for k in T}; js = 'const FLOOR_ART = ' + json.dumps(d, separators=(',', ':')) + '; // tools/floor_art.py'; F = os.path.join(ROOT, 'index.html'); s = open(F, encoding='utf-8').read(); s, n = re.subn(r'^const FLOOR_ART = \{.*$', lambda m: js, s, flags=re.M); assert n == 1; open(F, 'w', encoding='utf-8').write(s); print('FLOOR_ART', len(d), len(js) // 1024, 'KB')

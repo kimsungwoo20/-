@@ -1,10 +1,17 @@
 """러시안 룰렛 컷신용 큰 리볼버와 왕을 3D로 조각해 도트로 찍고 index.html의 ROUL_ART를 갱신합니다.  python3 tools/gun_art.py [--preview out.png]"""
-import json, os, re, sys
+import base64, io, json, os, re, sys
+import numpy as np
 from math import cos, pi, sin
 from PIL import Image
-import unit_art
+import card_art, card_shapes
 from card_art import *
-from unit_art import UN, uri
+# 컷신은 따뜻한 조명 아래라 색을 조금 누렇게 낮춤
+def grade(c, sat, mul): g = c[0] * .3 + c[1] * .59 + c[2] * .11; return tuple(int(max(0, min(255, (g + (x - g) * sat) * m))) for x, m in zip(c, mul))
+for _k, _v in RAMPS.items(): RAMPS[_k] = [grade(c, .9, (.98, .92, .8)) if _k in GLOW else grade(c, .78, (.9, .83, .71)) for c in _v]
+RAMPS['A'] = [hx(c) for c in '4a3d33 7d6c57 a8967a cdbd9b e2d5b5 f2e8cf'.split()]
+RAMPS['Z'] = [hx(c) for c in '140f12 211a1d 332a2c 463b3a 65574f 91816f'.split()]
+def uri(im):
+    A = np.array(im); px = A.reshape(-1, 4); keys, inv = np.unique(np.where(px[:, 3:] > 0, px, 0), axis=0, return_inverse=True); q = Image.fromarray(inv.reshape(A.shape[:2]).astype(np.uint8), 'P'); q.putpalette([int(x) for k in keys for x in k[:3]]); b = io.BytesIO(); q.save(b, 'PNG', transparency=0, optimize=True); return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
 def gun(ph, up):   # 총구가 왼쪽. ph = 약실 회전(0~3), up = 공이치기가 젖혀짐
     a0 = ph * pi / 12; ring = [(a0 + k * pi / 3) for k in range(6)]
     cyl = D(Cy(.12, .3, 0, .33, .3, 'x', .04), U(0, *[C((-.3, .3 + .35 * cos(a), .35 * sin(a)), (.26, .3 + .35 * cos(a), .35 * sin(a)), .085) for a in ring]))
@@ -16,7 +23,7 @@ def gun(ph, up):   # 총구가 왼쪽. ph = 약실 회전(0~3), up = 공이치�
     ham = P([(.68, .5, 0), (.92, .66, 0), (1.1, .62, 0)] if up else [(.68, .5, 0), (.76, .8, 0), (.92, .9, 0)], .07, .05)
     return [('s', barrel), ('s', frame), ('k', cyl), ('y', nots), ('k', Cy(-1.71, .5, 0, .075, .03, 'x', .01)), ('n', grip), ('y', U(0, E(1.02, -.5, .2, .06, .06, .04), guard)), ('s', U(0, trig, ham))]
 def king(o):
-    p = UN['K'](0); p = p[0] if isinstance(p, tuple) else p; old = dict(RAMPS)
+    p = card_shapes.king('A'); old = dict(RAMPS)
     try: return draw([('Z' if c == 'A' and o == 'b' else c, f) for c, f in p], view=(0, .2, 0), S=72, H=108, sc=46, at=(0, .1), dark=.9 if o == 'b' else 1)
     finally: RAMPS.update(old)
 if __name__ == '__main__':

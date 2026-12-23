@@ -1,5 +1,5 @@
 """카드 연출에 나오는 소품(미사일, 왕관, 고래 …)을 3D로 조각해 도트로 찍고 index.html의 FX_ART에 넣습니다.
-투박용(1배, 말과 같은 굵은 도트, 디더 없음)과 정교용(2배, 디더) 두 벌을 만듭니다.
+게임에는 1배(말과 같은 굵은 도트, 디더 없음)만 넣습니다.
 python3 tools/fx_art.py [--preview 파일.png] [이름 ...]"""
 import base64, io, os, re, sys
 import numpy as np
@@ -161,6 +161,6 @@ if __name__ == '__main__':
             for f in (0, 1): q = r[n, bool(f)].resize((w * k, h * k) if not f or k > 1 else (w, h), 0) if k == 1 or not f else r[n, True].resize((w * 4, h * 4), 0).resize((w * 3, h * 3), 0); o.paste(q, (i % W * 150 + 4 + f * 72, i // W * 100 + 4), q)
         o.save(pv)
     else:
-        at, u1 = sheet(r, names, 1); _, u2 = sheet(r, names, 2); js = 'const FX_ART = { at: %s, url: ["%s", "%s"] };' % (json.dumps(at, separators=(',', ':')), u1, u2)
+        at, u = sheet(r, names, 1); js = 'const FX_ART = { at: %s, url: "%s" };' % (json.dumps(at, separators=(',', ':')), u)
         F = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'index.html'); s = open(F, encoding='utf-8').read()
         s, n = re.subn(r'^const FX_ART = \{.*;$', lambda m: js, s, flags=re.M); assert n == 1; open(F, 'w', encoding='utf-8').write(s); print('FX_ART', len(names), len(js) // 1024, 'KB')
