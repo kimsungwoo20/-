@@ -45,5 +45,5 @@ def flat(parts,W,H,sc,at,yaw=0,q=5,line=True):
         for y,x in zip(*np.nonzero(S)):
             for a,b in ((0,1),(0,-1),(1,0),(-1,0)):
                 j,i=y+a,x+b
-                if 0<=j<H and 0<=i<W and S[j,i] and D[y,x]-D[j,i]>.13 and keys[K[y,x]] not in 'xF': im[y,x]=(*(np.array(F[keys[K[y,x]]][0])*.45+INK*.55).astype(int),255)
+                if 0<=j<H and 0<=i<W and S[j,i] and D[y,x]-D[j,i]>(.13 if K[j,i]!=K[y,x] else .24) and keys[K[y,x]] not in 'xF': im[y,x]=(*(np.array(F[keys[K[y,x]]][0])*.45+INK*.55).astype(int),255)
     e=np.pad(S,1); im[(e[:-2,1:-1]|e[2:,1:-1]|e[1:-1,:-2]|e[1:-1,2:])&~S]=(*INK,255); return Image.fromarray(im)
