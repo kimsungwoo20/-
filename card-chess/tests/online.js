@@ -57,7 +57,15 @@ async function scenario(name, hostP, joinP, opt = {}) {
     await J.reload(); await J.evaluate(() => { const o = spriteOf; window.spriteOf = function (t, w) { if (!SPRITES[t] && !ICONS[t] && t !== 'giant') console.log('BADSPR ' + t + ' ' + new Error().stack.split('\n').slice(2, 6).join(' | ')); return o(t, w); }; }); await J.evaluate(() => { const s = savedRoom(); if (s && s.code && !NET) netJoin(s.code, s.seat); });
     if (!(await wait(J, () => NET && NET.started, null, 15000))) throw new Error('rejoin after reload failed');
     r = await play(A, J, 2, 'after reload'); if (r !== 'ok') throw new Error(r); res.push('reload ok');
-    { // 이름 없는 것: 한쪽이 세 조각을 모으면 상대 화면에도 연출과 패배가 뜹니다
+    if (name.startsWith('2 live')) { // 러시안 룰렛: 번갈아 버튼을 누르고, 양쪽 화면에 컷신과 결과가 뜹니다
+      const aT = await A.evaluate(() => myTurn()), [me, ot] = aT ? [A, J] : [J, A];
+      for (const p of [me, ot]) await p.evaluate(() => { const o = rouletteFx; window.SAWRL = 0; window.rouletteFx = f => { window.SAWRL++; return o(f); }; });
+      await me.evaluate(() => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) G.board[i][j] = null; G.board[7][4] = mk(G, 'w', 'K', { moved: true }); G.board[0][4] = mk(G, 'b', 'K', { moved: true }); G.slot = null; G.roulette = { by: G.turn, bullet: 1, pull: 0 }; evaluate(); render(); pullTrigger(); });
+      if (!(await wait(ot, () => window.SAWRL === 1 && !ui.cine && myTurn() && document.querySelector('#slotCall.gun'), null, 15000))) throw new Error('roulette button not shown to opponent');
+      await ot.evaluate(() => document.querySelector('#slotCall.gun').click());
+      for (const p of [me, ot]) if (!(await wait(p, () => window.SAWRL === 2 && G.over && /룰렛/.test(G.over.reason) && document.querySelector('.over-net'), null, 15000))) throw new Error('roulette result missing');
+      res.push('roulette ok');
+    } else { // 이름 없는 것: 한쪽이 세 조각을 모으면 상대 화면에도 연출과 패배가 뜹니다
       const aT = await A.evaluate(() => myTurn()), [me, ot] = aT ? [A, J] : [J, A];
       await ot.evaluate(() => { const o = sealCine; window.sealCine = b => { window.SAWSEAL = 1; return o(b); }; });
       await me.evaluate(() => { const c = NET.me; G.hands[c] = ['sealhorn', 'sealheart']; G.slot = { col: c, cards: ['sealclaw', 'dud', 'guard'], ply: G.ply, id: G.nid++ }; pickSlot(0); });

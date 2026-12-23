@@ -63,7 +63,7 @@ const { chromium } = require('playwright');
     kOnly(); let fin = 0; for (let i = 0; i < 40; i++) { G.legendSeen = { w: [], b: [] }; if (CARDS[randomCard(G, 'w', true)].finale) fin++; }
     newGame(); out.finaleHidden = cardPlayable(G, 'roulette', 'w') === false && cardPlayable(G, 'giganto', 'w') === false;
     out.finaleShows = fin >= 15;
-    let rlEnd = 0; for (let t = 0; t < 30; t++) { kOnly(); G.hands.w = ['roulette']; useCard(0, []); let n = 0; while (!G.over && n < 12) { endTurn(); if (!G.over) { startTurn(); evaluate(); doMove(LEGAL[0]); } n++; } if (G.over && G.over.winner) rlEnd++; }
+    let rlEnd = 0; for (let t = 0; t < 30; t++) { kOnly(); G.hands.w = ['roulette']; useCard(0, []); let n = 0; let good = true; while (!G.over && n < 12) { ui.revealed = true; ui.cine = null; if (G.slot || LEGAL.length) good = false; render(); const b = document.querySelector('#slotCall.gun'); if (!b) { good = false; break; } b.click(); document.querySelectorAll('#sealcine').forEach(x => x.remove()); n++; } ui.cine = null; ui.rlQ = null; if (good && n <= 6 && G.over && G.over.winner) rlEnd++; }
     out.rouletteAlwaysKills = rlEnd === 30;
     kOnly(); G.hands.w = ['giganto']; useCard(0, []); const tw = pieceAt(G, [7, 4]), tb = pieceAt(G, [0, 4]); G.board[7][4] = null; G.board[0][4] = null; G.board[4][4] = tw; G.board[3][4] = tb; evaluate();
     doMove(LEGAL.find(m => m.to[0] === 3 && m.to[1] === 4)); const bp = kingPos(G, 'b');

@@ -49,9 +49,6 @@ def giant(t):
     p = [x for a, b, z, s, ro in q for x in pawn('A', s=s, at=(a, b, z), roll=ro)]; hy = .62 - .03 * t + .42 * .52
     return [('A', U(.06, *[f for _, f in p]))] + [('n', U(0, M(T(0, 0, 0, .56, .06, 'y'), at=(0, -.02, 0), roll=.12), M(T(0, 0, 0, .56, .06, 'y'), at=(0, -.1, 0), roll=-.1))), ('F', Mx(E(.065, hy + .02, .27, .035, .03, .03)))], dict(S=64, H=96, sc=40, at=(0, .12))
 @unit
-def giantC(t): return giant(t)   # 같은 거신병을 투박한 그림의 백·흑 색으로
-CHUNK = dict(A='4a5470 7f8aa6 aab3c8 d3d9e6 eceff6 ffffff', Z='14141f 23263a 343a54 4b5273 6b7396 98a1c0')   # 투박한 그림의 백·흑 색
-@unit
 def troll(t): return ped(-.7) + card('troll', .82, .12 - .02 * t, .02, drop=(6,)) + [('A', M(T(-.1, -.02, .02, .36, .08, 'y'), s=.82, at=(0, .1, 0)))]
 @unit
 def dragon(t): return queen('A') + wing('r', t, .8, .1) + [('F', Mx(E(.12, .5, .28, .045)))]
@@ -176,12 +173,7 @@ def shot(k, o, t):
     if o == 'b': parts = [('Z' if c == 'A' else c, f) for c, f in parts]
     return draw(parts, **{**dict(view=(yaw, .2, 0), S=32, H=48, sc=19.5, at=(0, .2), dark=.8 if o == 'b' else 1), **opt})
 def one(a):
-    k, o = a; old = dict(card_art.RAMPS)
-    if k == 'giantC': card_art.RAMPS.update({c: [hx(x) for x in v.split()] for c, v in CHUNK.items()})
-    try: return one_(k, o)
-    finally: card_art.RAMPS.update(old)
-def one_(k, o):
-    f0 = shot(k, o, 0); w, h = f0.size; src = inspect.getsource(UN[k]).split('(t):', 1)[1]
+    k, o = a; f0 = shot(k, o, 0); w, h = f0.size; src = inspect.getsource(UN[k]).split('(t):', 1)[1]
     if re.search(r'\bt\b', src): f1 = shot(k, o, 1)
     else:   # 움직이는 부분이 없으면 몸통 한 줄을 눌러 숨 쉬는 모습으로
         A = np.array(f0); y = int(h * .66); Bx = A.copy(); Bx[1:y + 1] = A[0:y]; Bx[0] = 0; f1 = Image.fromarray(Bx)
@@ -198,4 +190,4 @@ if __name__ == '__main__':
             q = res[k + ':' + ow]; q = q.crop((0 if '--f2' not in a else q.width // 2, 0, q.width // 2 * (1 if '--f2' not in a else 2), q.height)); q = q.resize((64, 96), 0); o.paste(q, (i % W * cw + 5, i // W * ch + 4), q)
         o.save(pv)
     else:
-        js = 'const UNIT_ART = ' + json.dumps({**(json.loads(re.search(r'^const UNIT_ART = (\{.*\});$', open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read(), re.M)[1]) if len(ids) < len(UN) else {}), **{k: uri(res[k]) for k in sorted(res)}}, separators=(',', ':')) + ';'; F = os.path.join(ROOT, 'index.html'); s = open(F, encoding='utf-8').read(); s, n = re.subn(r'^const UNIT_ART = \{.*;$', lambda m: js, s, flags=re.M); assert n == 1; open(F, 'w', encoding='utf-8').write(s); print('UNIT_ART', len(res), len(js) // 1024, 'KB')
+        js = 'const UNIT_ART = ' + json.dumps({k: uri(res[k]) for k in sorted(res)}, separators=(',', ':')) + ';'; F = os.path.join(ROOT, 'index.html'); s = open(F, encoding='utf-8').read(); s, n = re.subn(r'^const UNIT_ART = \{.*;$', lambda m: js, s, flags=re.M); assert n == 1; open(F, 'w', encoding='utf-8').write(s); print('UNIT_ART', len(res), len(js) // 1024, 'KB')
