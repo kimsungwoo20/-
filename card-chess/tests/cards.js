@@ -30,7 +30,7 @@ const { chromium } = require('playwright');
     out.chainQueen = st[1].ok(G, [[2, 3]], [3, 3], 'w'); out.chainSecondFar = st[1].ok(G, [[2, 2]], [5, 5], 'w');
     CARDS.chain.apply(G, [[2, 2], [2, 3]], 'w'); G.ply += 8; damage(G, 2, 2, 'w'); out.chainExpired = !!pieceAt(G, [2, 3]);
     // 거신병: 폰 2개로, 체력 5, 옆으로도
-    newGame(); const okG = CARDS.giant.canUse(G, 'w'); CARDS.giant.apply(G, [[6, 3], [6, 4]], 'w'); const g = pieceAt(G, [5, 3]); evaluate();
+    newGame(); const okG = CARDS.giant.canUse(G, 'w'); CARDS.giant.apply(G, [[6, 3], [6, 4], [6, 0]], 'w'); out.copyGiant = CARDS.copier.steps[0].ok(G, [], [5, 3], 'w') || CARDS.copier.steps[0].ok(G, [], [6, 3], 'w') || CARDS.copier.steps[0].ok(G, [], [6, 4], 'w'); const g = pieceAt(G, [5, 3]); evaluate();
     out.giant = { okG, hp: g && g.hp, side: LEGAL.filter(m => m.kind === 'big').map(m => sqName(m.click)), pawnsLeft: allSquares(s => isOwn(G, s, 'w', ['P'])).length };
     // 아마겟돈: 한 번에 6개, 모두 5번
     newGame(); G.ply = 40; CARDS.armageddon.apply(G, [], 'w'); out.armFirst = G.meteors.length; out.armLeft = G.armageddon.left;
@@ -110,6 +110,6 @@ const { chromium } = require('playwright');
   const end = await p.evaluate(() => ({ t: G.turn, shown: !!document.querySelector('#blitz') }));
   r.blitz = { hid, mid, end }; r.blitzOk = hid && mid.t === 'b' && mid.shown && end.t === 'w' && !end.shown;
   console.log(JSON.stringify(r, null, 1)); console.log(errs.slice(0, 3));
-  const ok = r.sealOk && r.guardOk && r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giant.hp === 5 && r.giant.pawnsLeft === 6 && r.armFirst === 6 && r.armLeft === 4 && !errs.length;
+  const ok = r.sealOk && r.guardOk && r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giant.hp === 3 && !r.copyGiant && r.giant.pawnsLeft === 5 && r.armFirst === 6 && r.armLeft === 4 && !errs.length;
   console.log(ok ? '카드 조정 확인 통과' : '카드 조정 확인 실패'); await b.close(); process.exit(ok ? 0 : 1);
 })();
