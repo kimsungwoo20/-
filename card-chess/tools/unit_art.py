@@ -1,4 +1,4 @@
-"""판 위의 말을 3D로 조각해 32x48 도트(두 장면)로 찍고 index.html의 UNIT_ART에 넣습니다.
+"""판 위의 말을 3D로 조각해 48x72 도트(두 장면)로 찍고 index.html의 UNIT_ART에 넣습니다.
 python3 tools/unit_art.py [--preview 파일.png] [말 이름 ...]   재질 'A'는 편 색(백/흑)으로 바뀝니다."""
 import base64, inspect, io, json, math, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -9,11 +9,10 @@ from card_art import B, C, Cy, D, E, I, L, M, Mx, N, P, T, U, X, draw, hx, mv, n
 from card_shapes import ARC, BASE, SKULL, bishop, bolt, dwing, king, knight, pawn, queen, rook, wolf
 import card_art
 pi, sin, cos = math.pi, math.sin, math.cos
-# 판(따뜻한 갈색)에 묻어나게: 백은 상아색, 흑은 흑갈색, 나머지는 채도를 낮추고 누런빛을 입힘
-def grade(c, sat, mul): g = c[0] * .3 + c[1] * .59 + c[2] * .11; return tuple(int(max(0, min(255, (g + (x - g) * sat) * m))) for x, m in zip(c, mul))
-for _k, _v in card_art.RAMPS.items(): card_art.RAMPS[_k] = [grade(c, .9, (.98, .92, .8)) if _k in card_art.GLOW else grade(c, .78, (.9, .83, .71)) for c in _v]
-card_art.RAMPS['A'] = [hx(c) for c in '4a3d33 7d6c57 a8967a cdbd9b e2d5b5 f2e8cf'.split()]
-card_art.RAMPS['Z'] = [hx(c) for c in '140f12 211a1d 332a2c 463b3a 65574f 91816f'.split()]
+# 편 색: 백은 푸른빛 도는 흰색, 흑은 남색. 나머지 재질은 card_art의 선명한 색 그대로
+card_art.RAMPS['A'] = [hx(c) for c in '39415c 6a7690 97a3ba c3ccdb e6ebf2 ffffff'.split()]
+card_art.RAMPS['Z'] = [hx(c) for c in '0d0f1c 1c2036 2d3250 444a6b 6a7196 a3abc9'.split()]
+from hq_draw import hq
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 UN = {}; NEUTRAL = {'wall', 'chicken', 'drake', 'zed'}
 def unit(f): UN[f.__name__.rstrip('_')] = f; return f
@@ -126,7 +125,7 @@ def windup(t): return pw([('r', U(0, T(0, .1, 0, .28, .06, 'y'), B(0, -.35, .2, 
 @unit
 def wall(t): return [('e', N(U(0, *[B(-.51 + .34 * i + .17 * (j % 2), -.82 + .25 * j, 0, .155, .105, .24, .03) for j in range(5) for i in range(4 - (j % 2))], *[B(x, -.82 + .25 * j, 0, .07, .105, .24, .03) for j in (1, 3) for x in (-.6, .6)]), .008, 11)), ('g', U(.03, E(-.4, .3, .22, .13, .05, .07), E(-.34, .18, .25, .05, .12, .03), E(.4, -.2, .26, .12, .05, .04), E(.1, -.92, .26, .3, .06, .06)))], dict(yaw=.25)
 @unit
-def ninja(t): return knight('A', 'k', False, at=(.04, 0, 0), s=.98) + [('k', M(U(.04, C((-.4, .02, 0), (-.05, .28, 0), .24, .22), C((-.05, .5, 0), (.05, .6, 0), .2, .15)), at=(0, .04, 0))), ('r', U(.02, M(B(0, 0, 0, .3, .055, .26, .03), at=(-.1, .5, 0), roll=.75), P([(.12, .62, 0), (.4, .66 + .08 * t, .05), (.62, .5 + .16 * t, .05)], .07, .03), P([(.12, .6, 0), (.4, .5 + .04 * t, -.05), (.6, .3 + .12 * t, -.05)], .06, .03))), ('Y', E(-.24, .36, .22, .05))], dict(yaw=.25)
+def ninja(t): return knight('A', 'A', False, at=(.04, 0, 0), s=.98) + [('r', M(U(.03, C((-.34, .3, 0), (.2, .52, 0), .21, .25)), at=(.02, 0, 0))), ('w', C((-.24, .4, .2), (-.08, .46, .24), .055)), ('x', E(-.15, .43, .27, .045)), ('r', U(.03, C((.3, .5, 0), (.62, .4 + .04 * t, -.05), .06, .03), C((.3, .5, 0), (.6, .22 + .05 * t, -.05), .06, .03), T(.06, -.42, 0, .3, .06, 'y'))), ('s', mv([('s', B(0, 0, 0, .035, .5, .02))], at=(.42, .0, -.2), roll=-.5)[0][1])], dict(yaw=.25)
 def slime_(t, m='g'): q = .05 * t; return [(m, U(.08, E(0, -.52 - q, 0, .5 + q, .42 - q, .46), E(0, -.2 - q * 1.6, 0, .3, .34, .28), E(0, -.84, 0, .58 + q, .12, .52))), ('w', E(-.2, -.12 - q, .26, .07, .09, .05)), ('x', U(0, Mx(E(.17, -.42 - q, .44, .07, .1, .06)), P([(-.1, -.62 - q, .47), (0, -.67 - q, .49), (.1, -.62 - q, .47)], .03)))]
 @unit
 def slime(t): return slime_(t) + [('A', T(0, -.88, 0, .52, .07, 'y'))]
@@ -172,7 +171,7 @@ def shot(k, o, t):
     r = UN[k](t); parts, opt = r if isinstance(r, tuple) else (r, {}); opt = dict(opt); yaw = opt.pop('yaw', 0)
     if k == 'drake': parts = [('F', E(-.54, .69, .19, .05)) if c == 'Y' and o == 'n' else (c, f) for c, f in parts] + ([] if o == 'n' else [('A', M(T(0, 0, 0, .215, .06, 'y'), at=(-.4, .14, 0), roll=-.15)), ('y', E(-.5, .06, .2, .06))])
     if o == 'b': parts = [('Z' if c == 'A' else c, f) for c, f in parts]
-    return draw(parts, **{**dict(view=(yaw, .2, 0), S=32, H=48, sc=19.5, at=(0, .2), dark=.8 if o == 'b' else 1), **opt})
+    return hq(parts, (yaw, .2, 0), int(opt.get('S', 32) * 1.5), int(opt.get('H', 48) * 1.5), opt.get('sc', 19.5) * 1.5, opt.get('at', (0, .2)), .85 if o == 'b' else 1)
 def one(a):
     k, o = a; f0 = shot(k, o, 0); w, h = f0.size; src = inspect.getsource(UN[k]).split('(t):', 1)[1]
     if re.search(r'\bt\b', src): f1 = shot(k, o, 1)
