@@ -11,7 +11,7 @@ RAMPS = {k: [hx(c) for c in s.split()] for k, s in dict(
     w='3a3548 6f7c93 a8b2c4 e3e8ef ffffff ffffff', s='1a1220 3a3548 6f7c93 a8b2c4 e3e8ef ffffff', k='0a0612 1a1220 1a1220 3a3548 6f7c93 a8b2c4', y='3f2614 6e4325 c08a1e ffb02e ffd23f fff1a8',
     r='3f2614 8e2730 8e2730 d8433a d8433a ff8fa8', b='1a1220 123c7a 2a4f9a 4f8de8 4fc3ff 9fe3ff', c='123c7a 2a4f9a 4fc3ff 9fe3ff ffffff ffffff', g='1a1220 2f7a35 2f7a35 6cc04a 6cc04a b4ec8e',
     n='1a1220 3f2614 6e4325 9a6236 d39a62 f1e6cf', t='3f2614 6e4325 d39a62 ffd6a8 f1e6cf ffffff', p='3f2614 8e2730 d8433a ff8fa8 ffd6a8 ffffff', o='3f2614 8e2730 ff5a1e ff8a2e ffb02e ffd23f', e='1a1220 3a3548 3a3548 6f7c93 a8b2c4 f1e6cf',
-    F='8e2730 d8433a ff5a1e ff8a2e ffd23f fff1a8', Y='c08a1e ffb02e ffd23f fff1a8 ffffff ffffff', C='2a4f9a 4f8de8 4fc3ff 9fe3ff ffffff ffffff', G='2f7a35 2f7a35 6cc04a 6cc04a b4ec8e ffffff', x='0a0612 0a0612 0a0612 1a1220 1a1220 3a3548').items()}
+    F='8e2730 d8433a ff5a1e ff8a2e ffd23f fff1a8', Y='c08a1e ffb02e ffd23f fff1a8 ffffff ffffff', C='2a4f9a 4f8de8 4fc3ff 9fe3ff ffffff ffffff', G='2f7a35 2f7a35 6cc04a 6cc04a b4ec8e ffffff', x='0a0612 0a0612 0a0612 1a1220 1a1220 3a3548', A='3a3548 6f7c93 a8b2c4 e3e8ef ffffff ffffff', Z='0a0612 1a1220 3a3548 3a3548 6f7c93 a8b2c4').items()}
 GLOW = 'FYCG'   # 스스로 빛나는 재질: 그림자 대신 가운데가 밝음
 # ---- 도형 (모두 점 배열 -> 거리) ----
 def E(x, y, z, a, b=None, c=None): b = b or a; c = c or a; return lambda p: ell(p, (x, y, z), (a, b, c))
@@ -58,33 +58,33 @@ def ring(f, n, ax='z', off=0): return lambda p: np.min([f((rz if ax == 'z' else 
 def star(n=5, r=.42, R=1): return [((R if i % 2 == 0 else r) * math.sin(math.pi * i / n), (R if i % 2 == 0 else r) * math.cos(math.pi * i / n)) for i in range(2 * n)]
 def mv(parts, **k): return [(c, M(f, **k)) for c, f in parts]
 SS = 40
-def draw(parts, view=(.45, .3, 0), zoom=1, at=(0, 0), fx=(), outline=True, S=SS):
-    sc = S / 2.15 * zoom; ys, xs = np.mgrid[0:S, 0:S].astype(np.float32); o = np.stack([(xs - (S - 1) / 2) / sc + at[0], -(ys - (S - 1) / 2) / sc + at[1], np.full_like(xs, 3)], -1); yaw, pit, rol = view
+def draw(parts, view=(.45, .3, 0), zoom=1, at=(0, 0), fx=(), outline=True, S=SS, H=None, sc=None, dark=1):
+    W, H = S, H or S; sc = sc or S / 2.15 * zoom; ys, xs = np.mgrid[0:H, 0:W].astype(np.float32); o = np.stack([(xs - (W - 1) / 2) / sc + at[0], -(ys - (H - 1) / 2) / sc + at[1], np.full_like(xs, 3)], -1); yaw, pit, rol = view
     inv = lambda p: rx(ry(rz(p, rol), yaw), pit)
     def f(p, ids=False):
         q = inv(p); a = [g(q) for _, g in parts]
         return (np.min(a, 0), np.argmin(a, 0)) if ids else np.min(a, 0)
-    t = np.zeros((S, S), np.float32); d3 = v(0, 0, -1)
+    t = np.zeros((H, W), np.float32); d3 = v(0, 0, -1)
     for _ in range(90): t = np.minimum(t + np.clip(f(o + d3 * t[..., None]), -.05, .5) * .7, 6)
-    hit = (t < 5.9) & (f(o + d3 * t[..., None]) < .03); img = np.zeros((S, S, 4), np.uint8); h = np.nonzero(hit)
+    hit = (t < 5.9) & (f(o + d3 * t[..., None]) < .03); img = np.zeros((H, W, 4), np.uint8); h = np.nonzero(hit)
     if len(h[0]):
         p = (o + d3 * t[..., None])[h]; e = .012; n = np.stack([f(p + v(*[e * (k == a) for k in range(3)])) - f(p - v(*[e * (k == a) for k in range(3)])) for a in range(3)], -1); n /= ln(n)[:, None] + 1e-6
         Li = v(-.55, .7, .62); Li /= ln(Li); ao = np.ones(len(p)); sh = np.ones(len(p)); tt = .06
         for q in (.08, .2): ao -= np.clip(q - f(p + n * q), 0, q) / q * .3
         for _ in range(10): sh = np.minimum(sh, np.clip(f(p + n * .03 + Li * tt) * 8 / tt, 0, 1)); tt += .09
-        dif = np.clip(n @ Li, 0, 1) * (.35 + .65 * sh); H = Li + v(0, 0, 1); H /= ln(H); spec = np.clip(n @ H, 0, 1) ** 22 * sh; _, ids = f(p, True); yy, xx = h; bay = BAYER[yy % 4, xx % 4]
+        dif = np.clip(n @ Li, 0, 1) * (.35 + .65 * sh); hv = Li + v(0, 0, 1); hv /= ln(hv); spec = np.clip(n @ hv, 0, 1) ** 22 * sh; _, ids = f(p, True); yy, xx = h; bay = BAYER[yy % 4, xx % 4]
         lum = (.17 + dif * .72 + np.clip(n[:, 2], 0, 1) * .13) * np.clip(ao, .2, 1); keys = [c for c, _ in parts]; front = np.clip(n[:, 2], 0, 1)
         for i, c in enumerate(keys):
             k = ids == i
             if not k.any(): continue
-            l = front[k] ** 1.4 if c in GLOW else lum[k] + spec[k] * (.35 if c in 'sykcbgr' else .12); img[yy[k], xx[k], :3] = np.array(RAMPS[c])[np.clip((l * 5.3 + bay[k] * .55 + .15).astype(int), 0, 5)]
+            l = front[k] ** 1.4 if c in GLOW else (lum[k] + spec[k] * (.35 if c in 'sykcbgrAZ' else .12)) * (1 if c in 'AZx' else dark); img[yy[k], xx[k], :3] = np.array(RAMPS[c])[np.clip((l * 5.3 + bay[k] * .55 + .15).astype(int), 0, 5)]
         img[yy, xx, 3] = 255
     im = Image.fromarray(img)
     if outline:
         a = np.pad(img[..., 3] > 0, 1); e = (a[:-2, 1:-1] | a[2:, 1:-1] | a[1:-1, :-2] | a[1:-1, 2:]) & (img[..., 3] == 0); img[e] = (*OUT, 255); im = Image.fromarray(img)
     for x, y, c in fx:   # 불꽃·별 같은 낱점: 뒤쪽 빈 곳에만 찍으려면 색 앞에 '-'
         back = c[0] == '-'; c = hx(c.lstrip('-'))
-        if 0 <= x < S and 0 <= y < S and not (back and im.getpixel((x, y))[3]): im.putpixel((x, y), (*c, 255))
+        if 0 <= x < W and 0 <= y < H and not (back and im.getpixel((x, y))[3]): im.putpixel((x, y), (*c, 255))
     return im
 def one(k):
     import card_shapes
