@@ -174,7 +174,7 @@ def grim(t): return card('grim', .96, -.02 + .04 * t, .04)
 def shot(k, o, t):
     r = UN[k](t); parts, opt = r if isinstance(r, tuple) else (r, {}); opt = dict(opt); yaw = opt.pop('yaw', 0)
     if k == 'drake': parts = [('F', E(-.54, .69, .19, .05)) if c == 'Y' and o == 'n' else (c, f) for c, f in parts] + ([] if o == 'n' else [('A', M(T(0, 0, 0, .215, .06, 'y'), at=(-.4, .14, 0), roll=-.15)), ('y', E(-.5, .06, .2, .06))])
-    if k == 'drake': opt = {**opt, 'S': 48, 'H': 72, 'sc': 22, 'at': (.12, .61)}   # 날개 끝이 잘리지 않게
+    if k == 'drake': opt = {**opt, 'S': 64, 'H': 96, 'sc': 28, 'at': (.08, .7)}   # 날개 끝이 잘리지 않게
     if o == 'b': parts = [('Z' if c == 'A' else c, f) for c, f in parts]
     return draw(parts, **{**dict(view=(yaw, .2, 0), S=32, H=48, sc=19.5, at=(0, .2), dark=1), **opt})
 def one(a):
