@@ -80,6 +80,10 @@ const { chromium } = require('playwright');
     const shocked = allSquares(s => { const q = pieceAt(G, s); return !!q && q.frozen >= G.ply + 1; }); out.shocked = shocked.map(s => pieceAt(G, s).type).join('');
     evaluate(); doMove(LEGAL.find(m => sqEq(m.from, [6, 0]))); evaluate(); out.shockHeld = G.turn === 'b' && !LEGAL.some(m => shocked.some(s => sqEq(s, m.from)));
     doMove(LEGAL.find(m => sqEq(m.from, [1, 7]))); out.shockEnds = shocked.every(s => !(pieceAt(G, s).frozen >= G.ply + 1));
+    // 수비 태세: 그 턴엔 못 움직이고, 상대 턴엔 안 잡히고, 다음 내 턴엔 다시 움직임
+    newGame(); enterGame(); G.slot = null; G.turns.w = 5; G.turns.b = 5; G.board[4][3] = mk(G, 'w', 'N', { moved: true }); G.board[3][4] = mk(G, 'b', 'P', { moved: true }); G.hands.w = ['guard']; useCard(0, [[4, 3]]); evaluate();
+    const gm = () => LEGAL.some(m => sqEq(m.from, [4, 3])); const g1 = !gm() && LEGAL.length > 0; doMove(LEGAL.find(m => sqEq(m.from, [6, 0]))); evaluate();
+    const g2 = !LEGAL.some(m => m.caps.some(s => sqEq(s, [4, 3]))); doMove(LEGAL.find(m => sqEq(m.from, [1, 0]))); evaluate(); out.guard = [g1, g2, gm()]; out.guardOk = g1 && g2 && gm();
     // 피리: 내 턴이 시작되면 상대 폰이 다가옴
     newGame(); enterGame(); G.slot = null; G.turns.w = 5; G.turns.b = 5; G.hands.w = ['piper']; useCard(0, [[5, 3]]); evaluate(); doMove(LEGAL.find(m => sqEq(m.from, [6, 0])));
     startTurn(); evaluate(); doMove(LEGAL.find(m => sqEq(m.from, [0, 1]))); startTurn();
@@ -96,6 +100,6 @@ const { chromium } = require('playwright');
   const end = await p.evaluate(() => ({ t: G.turn, shown: !!document.querySelector('#blitz') }));
   r.blitz = { hid, mid, end }; r.blitzOk = hid && mid.t === 'b' && mid.shown && end.t === 'w' && !end.shown;
   console.log(JSON.stringify(r, null, 1)); console.log(errs.slice(0, 3));
-  const ok = r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giant.hp === 5 && r.giant.pawnsLeft === 6 && r.armFirst === 6 && r.armLeft === 4 && !errs.length;
+  const ok = r.guardOk && r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giant.hp === 5 && r.giant.pawnsLeft === 6 && r.armFirst === 6 && r.armLeft === 4 && !errs.length;
   console.log(ok ? '카드 조정 확인 통과' : '카드 조정 확인 실패'); await b.close(); process.exit(ok ? 0 : 1);
 })();
