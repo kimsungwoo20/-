@@ -31,6 +31,12 @@ def portal(c):   # 점선 네모가 돌아감
     return g
 def meteor(N, t):   # 빨간 빗금 + 구석의 작은 운석
     x, y = grid(N); im = blank(N); put(im, ((np.round((x + y) * N) / N * 4) % 1) < .45, 'd8433a'); r = np.hypot(x - .2, y - .3) < .13; f = (seg(x, y, (.2, .3), (.4, .1)) < .1 * np.clip(1.25 - (x - .2) * 3, .25, 1)); put(im, edge(r | f), INK); put(im, f, 'ffd23f' if t else 'ff8a2e'); put(im, r, '6f7c93'); return put(im, np.hypot(x - .17, y - .27) < .05, 'a8b2c4')
+def lava(N, t):   # 용암: 붉은 바탕에 느린 주황 줄기 하나, 굳은 딱지 두 조각
+    x, y = grid(N); im = put(blank(N), x > -1, 'b8382f'); d = np.abs(y - .5 - .14 * np.sin(2 * np.pi * (x + t / 4))); put(im, d < .2, 'ff8a2e'); put(im, d < .08, 'ffd23f')
+    for a, b in ((.25, .12), (.72, .88)): put(im, (np.abs(x - a) < .13) & (np.abs(y - b) < .07), '6e2430')
+    return im
+def hot(N, t):   # 곧 용암이 될 칸: 달아오른 금
+    im = crack(N, 0); m = im[..., 3] > 0; put(im, np.roll(m, 1, 0) & ~m, '8e2730'); return put(im, m, 'ffb02e' if t else 'ff5a1e')
 def banana(N, t):   # 왼쪽 아래 구석의 작은 바나나
     x, y = grid(N); im = blank(N); m = (np.hypot(x - .14, y - .58) < .32) & (np.hypot(x - .08, y - .5) > .285) & (x > .08) & (y > .52); put(im, edge(m), INK); put(im, m, 'ffd23f'); return put(im, m & (y < .6), '6e4325')
 def gust(N, t):   # 바람이 지나갈 칸: 굽은 바람 두 줄기
@@ -62,7 +68,7 @@ def tornado(N, t):   # 폭 2.5칸, 높이 3.25칸. 투박(16점)은 테두리+�
 def iceblock(N, t):   # 말을 가둔 얼음덩이: 테두리와 반짝임만 그리고 속은 CSS로 옅게
     x, y = grid(N); im = blank(N); e = 1 / 16; b = (x > e) & (x < 1 - e) & (y > e) & (y < 1 - e); put(im, b & ((x < e * 2) | (y < e * 2)), 'ffffff'); put(im, b & ((x > 1 - e * 2) | (y > 1 - e * 2)), '4f8de8')
     c = ~b & ~(((x < e) | (x > 1 - e)) & ((y < e) | (y > 1 - e))); put(im, c, '2a4f9a'); s = x + y; return put(im, b & (((s > .5) & (s < .58)) | ((s > .66) & (s < .7))) & (x < .5) & (y < .5), 'ffffff')
-T = dict(gust=(gust, 2), tornado=(tornado, 4), iceblock=(iceblock, 1), fire=(fire, 2), levi=(wave(3, '2a4f9a', '9fe3ff'), 4), kraken=(wave(2, '123c7a', '4f8de8'), 4), void=(void, 1), crack=(crack, 1), belt=(belt, 4), portal0=(portal('4fc3ff'), 4), portal1=(portal('b48cf0'), 4), portal2=(portal('7be08c'), 4), portal3=(portal('ff9f5f'), 4), meteor=(meteor, 2), banana=(banana, 1))
+T = dict(lava=(lava, 4), hot=(hot, 2), gust=(gust, 2), tornado=(tornado, 4), iceblock=(iceblock, 1), fire=(fire, 2), levi=(wave(3, '2a4f9a', '9fe3ff'), 4), kraken=(wave(2, '123c7a', '4f8de8'), 4), void=(void, 1), crack=(crack, 1), belt=(belt, 4), portal0=(portal('4fc3ff'), 4), portal1=(portal('b48cf0'), 4), portal2=(portal('7be08c'), 4), portal3=(portal('ff9f5f'), 4), meteor=(meteor, 2), banana=(banana, 1))
 def warm(im): c = im[..., :3].astype(float); l = (c @ np.array([.3, .55, .15]))[..., None]; im = im.copy(); im[..., :3] = np.clip((c + (l - c) * .15) * np.array([1, .98, .93]), 0, 255); return im
 def strip(k, N): f, n = T[k]; a = np.concatenate([f(N, t) for t in range(n)], 1); return warm(a) if N > 16 else a
 def uri(a):   # 뚫린 곳이 있을 때만 0번 색을 투명으로
