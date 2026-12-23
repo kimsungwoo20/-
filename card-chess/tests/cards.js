@@ -74,20 +74,28 @@ const { chromium } = require('playwright');
     // 제식 행진: e2 폰을 한 칸 올리면 다른 폰들도 한 칸씩
     newGame(); enterGame(); G.slot = null; G.turns.w = 5; G.turns.b = 5; G.hands.w = ['lockstep']; useCard(0, []); evaluate(); doMove(LEGAL.find(m => sqEq(m.from, [6, 4]) && sqEq(m.to, [5, 4])));
     out.lockstepPawns = [0, 1, 2, 3, 4, 5, 6, 7].filter(c => { const q = pieceAt(G, [5, c]); return q && q.type === 'P' && q.color === 'w'; }).length;
-    // 매수: 손패 2장 → 상대 나이트가 내 편, 손패 0장
-    newGame(); enterGame(); G.slot = null; G.turns.w = 5; G.turns.b = 5; G.hands.w = ['bribe', 'taunt']; useCard(0, [[0, 1]]);
-    out.bribe = { col: (pieceAt(G, [0, 1]) || {}).color, hand: G.hands.w.length };
-    // 연쇄 번개: 뭉친 폰 4개가 맞음
-    newGame(); enterGame(); G.slot = null; G.turns.w = 5; G.turns.b = 5; G.hands.w = ['chainbolt']; useCard(0, [[1, 0]]);
+    // 매수는 빠짐. 연쇄 번개: 폰 1개만 쓰러지고 옆의 말 2개는 다음 턴에만 못 움직임, 폰만 고를 수 있음
+    newGame(); enterGame(); G.slot = null; G.turns.w = 5; G.turns.b = 5; G.hands.w = ['chainbolt']; out.boltPawnOnly = !CARDS.chainbolt.steps[0].ok(G, [], [0, 3], 'w') && CARDS.chainbolt.steps[0].ok(G, [], [1, 3], 'w'); useCard(0, [[1, 3]]);
     out.chainHit = 16 - allSquares(s => { const q = pieceAt(G, s); return !!q && q.color === 'b'; }).length;
+    const shocked = allSquares(s => { const q = pieceAt(G, s); return !!q && q.frozen >= G.ply + 1; }); out.shocked = shocked.map(s => pieceAt(G, s).type).join('');
+    evaluate(); doMove(LEGAL.find(m => sqEq(m.from, [6, 0]))); evaluate(); out.shockHeld = G.turn === 'b' && !LEGAL.some(m => shocked.some(s => sqEq(s, m.from)));
+    doMove(LEGAL.find(m => sqEq(m.from, [1, 7]))); out.shockEnds = shocked.every(s => !(pieceAt(G, s).frozen >= G.ply + 1));
     // 피리: 내 턴이 시작되면 상대 폰이 다가옴
     newGame(); enterGame(); G.slot = null; G.turns.w = 5; G.turns.b = 5; G.hands.w = ['piper']; useCard(0, [[5, 3]]); evaluate(); doMove(LEGAL.find(m => sqEq(m.from, [6, 0])));
     startTurn(); evaluate(); doMove(LEGAL.find(m => sqEq(m.from, [0, 1]))); startTurn();
     out.piperPulled = [2, 3].reduce((n, r) => n + [0, 1, 2, 3, 4, 5, 6, 7].filter(c => { const q = pieceAt(G, [r, c]); return q && q.type === 'P' && q.color === 'b'; }).length, 0);
-    out.newOk = out.lockstepPawns >= 6 && out.bribe.col === 'w' && out.bribe.hand === 0 && out.chainHit === 4 && out.piperPulled >= 6;
+    out.newOk = out.lockstepPawns >= 6 && !CARD_ORDER.includes('bribe') && out.boltPawnOnly && out.chainHit === 1 && shocked.length === 2 && out.shockHeld && out.shockEnds && out.piperPulled >= 6;
     return out;
   });
+  // 초읽기: 상대 차례가 열리면 10초 뒤 저절로 둬지고, 그 다음 턴에는 걸리지 않음
+  await p.evaluate(() => { newGame(); enterGame(); ui.revealed = true; G.slot = null; G.turns.w = 5; G.turns.b = 5; G.hands.w = ['countdown']; useCard(0, []); evaluate(); doMove(LEGAL.find(m => sqEq(m.from, [6, 0]))); });
+  await p.waitForTimeout(1200);
+  const hid = await p.evaluate(() => !document.querySelector('#blitz')); // 기기를 넘기기 전에는 안 감
+  await p.evaluate(() => { ui.revealed = true; render(); }); await p.waitForTimeout(3000);
+  const mid = await p.evaluate(() => ({ t: G.turn, shown: !!document.querySelector('#blitz') })); await p.waitForTimeout(8000);
+  const end = await p.evaluate(() => ({ t: G.turn, shown: !!document.querySelector('#blitz') }));
+  r.blitz = { hid, mid, end }; r.blitzOk = hid && mid.t === 'b' && mid.shown && end.t === 'w' && !end.shown;
   console.log(JSON.stringify(r, null, 1)); console.log(errs.slice(0, 3));
-  const ok = r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giant.hp === 5 && r.giant.pawnsLeft === 6 && r.armFirst === 6 && r.armLeft === 4 && !errs.length;
+  const ok = r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giant.hp === 5 && r.giant.pawnsLeft === 6 && r.armFirst === 6 && r.armLeft === 4 && !errs.length;
   console.log(ok ? '카드 조정 확인 통과' : '카드 조정 확인 실패'); await b.close(); process.exit(ok ? 0 : 1);
 })();
