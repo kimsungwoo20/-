@@ -170,6 +170,7 @@ def sword(t): return knight('A', 'r', at=(-.06, 0, 0), s=.98) + mv([('s', X([(-.
 def mole(t): return [('n', N(U(.05, E(0, -.8, 0, .6, .2, .46), E(-.4, -.72, .1, .2), E(.42, -.76, .05, .2)), .04, 9)), ('A', U(.05, E(0, -.3 + .03 * t, 0, .36, .44, .32))), ('p', U(.02, E(0, -.12 + .03 * t, .36, .1, .08, .09), Mx(E(.34, -.46 + .03 * t, .24, .13, .1, .1)))), ('t', Mx(U(0, *[C((.28 + .06 * i, -.5 + .03 * t, .32), (.28 + .06 * i, -.64, .42), .035, .008) for i in range(3)]))), ('x', U(0, Mx(E(.13, .0 + .03 * t, .29, .035)))), ('y', U(0, I(E(0, .06 + .03 * t, 0, .33, .28, .3), B(0, .4, 0, 1, .32, 1)), T(0, .1 + .03 * t, 0, .3, .04, 'y'))), ('Y', E(0, .22 + .03 * t, .26, .08))]
 def shot(k, o, t):
     r = UN[k](t); parts, opt = r if isinstance(r, tuple) else (r, {}); opt = dict(opt); yaw = opt.pop('yaw', 0)
+    if k == 'drake': parts = [('F', E(-.54, .69, .19, .05)) if c == 'Y' and o == 'n' else (c, f) for c, f in parts] + ([] if o == 'n' else [('A', M(T(0, 0, 0, .215, .06, 'y'), at=(-.4, .14, 0), roll=-.15)), ('y', E(-.5, .06, .2, .06))])
     if o == 'b': parts = [('Z' if c == 'A' else c, f) for c, f in parts]
     return draw(parts, **{**dict(view=(yaw, .2, 0), S=32, H=48, sc=19.5, at=(0, .2), dark=.8 if o == 'b' else 1), **opt})
 def one(a):
@@ -182,7 +183,7 @@ def uri(im):
     A = np.array(im); px = A.reshape(-1, 4); keys, inv = np.unique(np.where(px[:, 3:] > 0, px, 0), axis=0, return_inverse=True); q = Image.fromarray(inv.reshape(A.shape[:2]).astype(np.uint8), 'P'); q.putpalette([int(x) for k in keys for x in k[:3]]); b = io.BytesIO(); q.save(b, 'PNG', transparency=0, optimize=True); return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
 if __name__ == '__main__':
     from multiprocessing import Pool
-    a = sys.argv[1:]; pv = a[a.index('--preview') + 1] if '--preview' in a else None; ids = [x for x in a if x in UN] or list(UN); jobs = [(k, o) for k in ids for o in (('n',) if k in NEUTRAL else ('w', 'b'))]
+    a = sys.argv[1:]; pv = a[a.index('--preview') + 1] if '--preview' in a else None; ids = [x for x in a if x in UN] or list(UN); jobs = [(k, o) for k in ids for o in (('n', 'w', 'b') if k == 'drake' else ('n',) if k in NEUTRAL else ('w', 'b'))]
     with Pool(4) as p: res = dict(p.imap_unordered(one, jobs, 2))
     if pv:
         W = 20; cw, ch = 74, 104; o = Image.new('RGB', (W * cw, (len(jobs) + W - 1) // W * ch), hx('b08a5c'))

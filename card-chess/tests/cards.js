@@ -39,6 +39,13 @@ const { chromium } = require('playwright');
     out.giant = Object.assign(g0, { fell: !gMech.mech && !!k9 && !G.over, parts: allSquares(s => (pieceAt(G, s) || {}).type === 'gpart').length, crushed: !pieceAt(G, [5, 2]), safe: !inCheck(G, 'w') });
     G = sR; moveTo(G, [6, 3], [0, 0]); fixBig(G); out.giant.regrow = pieceAt(G, [0, 0]).mech === true && allSquares(s => (pieceAt(G, s) || {}).type === 'gpart').length === 3;
     const g9 = out.giant; out.giantOk = !g9.okG && g9.okL === true && g9.spots === 'd2,f2' && g9.hp === 2 && !g9.check && g9.pawns === 0 && !g9.again && g9.moves > 0 && g9.stomp && g9.oneHit === 1 && g9.fell && g9.parts === 0 && g9.crushed && g9.safe && g9.regrow;
+    // 드래곤 강림: 첫 턴엔 안 먹고, 세 번 충성(상대 말만) → 폭주 → 마지막 일격에 길들여짐
+    newGame(); clear(); G.board[7][0] = mk(G, 'w', 'K', { moved: true }); G.board[0][7] = mk(G, 'b', 'K', { moved: true }); G.board[5][3] = mk(G, 'w', 'Q'); for (const s of [[1, 2], [1, 3], [1, 4], [1, 5]]) G.board[s[0]][s[1]] = mk(G, 'b', 'N');
+    { const dq = () => { let a = null; eachPiece(G, (q, r, c) => { if (q.type === 'drake') a = [r, c]; }); return a; }, nk = o => { let n = 0; eachPiece(G, q => { if (q.color === o && q.type !== 'K') n++; }); return n; };
+      CARDS.dragonfall.apply(G, [[3, 3]], 'w'); worldEvents(G); const d = { first: nk('b') === 4, safe: invulnerable(G, 3, 3) }; G.ply = 2; worldEvents(G); G.turn = 'b'; G.ply++; worldEvents(G); d.foeTurn = nk('b') === 3; G.turn = 'w';
+      for (let i = 0; i < 2; i++) { G.ply += 2; worldEvents(G); } const at = dq(), D = pieceAt(G, at); d.loyal = nk('b') === 1 && nk('w') === 1; d.wild = !D.loyal && !invulnerable(G, at[0], at[1]);
+      for (let i = 0; i < 3; i++) damage(G, at[0], at[1], 'b'); d.tamed = pieceAt(G, at) === D && D.color === 'b' && genRaw(G, at[0], at[1], false).length > 5; const n0 = G.drakeLife; worldEvents(G); d.calm = nk('w') === 1 && n0 === undefined;
+      out.drake = d; out.drakeOk = Object.values(d).every(Boolean); }
     // 아마겟돈: 10 → 14 → 18 → 22개
     newGame(); G.ply = 40; CARDS.armageddon.apply(G, [], 'w'); out.armFirst = G.meteors.length; out.armLeft = G.armageddon.left;
     // 저격: 조준형, 내 말도 맞고, 킹은 튕겨 냄, 빈칸은 빗나감
@@ -117,6 +124,6 @@ const { chromium } = require('playwright');
   const end = await p.evaluate(() => ({ t: G.turn, shown: !!document.querySelector('#blitz') }));
   r.blitz = { hid, mid, end }; r.blitzOk = hid && mid.t === 'b' && mid.shown && end.t === 'w' && !end.shown;
   console.log(JSON.stringify(r, null, 1)); console.log(errs.slice(0, 3));
-  const ok = r.sealOk && r.guardOk && r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giantOk && r.armFirst === 10 && r.armLeft === 3 && !errs.length;
+  const ok = r.drakeOk && r.sealOk && r.guardOk && r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giantOk && r.armFirst === 10 && r.armLeft === 3 && !errs.length;
   console.log(ok ? '카드 조정 확인 통과' : '카드 조정 확인 실패'); await b.close(); process.exit(ok ? 0 : 1);
 })();
