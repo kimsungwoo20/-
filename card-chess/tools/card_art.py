@@ -58,7 +58,7 @@ def ring(f, n, ax='z', off=0): return lambda p: np.min([f((rz if ax == 'z' else 
 def star(n=5, r=.42, R=1): return [((R if i % 2 == 0 else r) * math.sin(math.pi * i / n), (R if i % 2 == 0 else r) * math.cos(math.pi * i / n)) for i in range(2 * n)]
 def mv(parts, **k): return [(c, M(f, **k)) for c, f in parts]
 SS = 40
-def draw(parts, view=(.45, .3, 0), zoom=1, at=(0, 0), fx=(), outline=True, S=SS, H=None, sc=None, dark=1):
+def draw(parts, view=(.45, .3, 0), zoom=1, at=(0, 0), fx=(), outline=True, dith=1, S=SS, H=None, sc=None, dark=1):
     W, H = S, H or S; sc = sc or S / 2.15 * zoom; ys, xs = np.mgrid[0:H, 0:W].astype(np.float32); o = np.stack([(xs - (W - 1) / 2) / sc + at[0], -(ys - (H - 1) / 2) / sc + at[1], np.full_like(xs, 3)], -1); yaw, pit, rol = view
     inv = lambda p: rx(ry(rz(p, rol), yaw), pit)
     def f(p, ids=False):
@@ -77,7 +77,7 @@ def draw(parts, view=(.45, .3, 0), zoom=1, at=(0, 0), fx=(), outline=True, S=SS,
         for i, c in enumerate(keys):
             k = ids == i
             if not k.any(): continue
-            l = front[k] ** 1.4 if c in GLOW else (lum[k] + spec[k] * (.35 if c in 'sykcbgrAZ' else .12)) * (1 if c in 'AZx' else dark); img[yy[k], xx[k], :3] = np.array(RAMPS[c])[np.clip((l * 5.3 + bay[k] * .55 + .15).astype(int), 0, 5)]
+            l = front[k] ** 1.4 if c in GLOW else (lum[k] + spec[k] * (.35 if c in 'sykcbgrAZ' else .12)) * (1 if c in 'AZx' else dark); img[yy[k], xx[k], :3] = np.array(RAMPS[c])[np.clip((l * 5.3 + (bay[k] * .55 if dith else .28) + .15).astype(int), 0, 5)]
         img[yy, xx, 3] = 255
     im = Image.fromarray(img)
     if outline:
