@@ -7,7 +7,13 @@ from PIL import Image
 import card_shapes as cs
 from card_art import B, C, Cy, D, E, I, L, M, Mx, N, P, T, U, X, draw, hx, mv, noise, ring, star
 from card_shapes import ARC, BASE, SKULL, bishop, bolt, dwing, king, knight, pawn, queen, rook, wolf
+import card_art
 pi, sin, cos = math.pi, math.sin, math.cos
+# 판(따뜻한 갈색)에 묻어나게: 백은 상아색, 흑은 흑갈색, 나머지는 채도를 낮추고 누런빛을 입힘
+def grade(c, sat, mul): g = c[0] * .3 + c[1] * .59 + c[2] * .11; return tuple(int(max(0, min(255, (g + (x - g) * sat) * m))) for x, m in zip(c, mul))
+for _k, _v in card_art.RAMPS.items(): card_art.RAMPS[_k] = [grade(c, .9, (.98, .92, .8)) if _k in card_art.GLOW else grade(c, .78, (.9, .83, .71)) for c in _v]
+card_art.RAMPS['A'] = [hx(c) for c in '4a3d33 7d6c57 a8967a cdbd9b e2d5b5 f2e8cf'.split()]
+card_art.RAMPS['Z'] = [hx(c) for c in '140f12 211a1d 332a2c 463b3a 65574f 91816f'.split()]
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 UN = {}; NEUTRAL = {'wall', 'chicken', 'drake', 'zed'}
 def unit(f): UN[f.__name__.rstrip('_')] = f; return f
