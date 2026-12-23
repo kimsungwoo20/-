@@ -37,17 +37,18 @@ def gust(N, t):   # 바람이 지나갈 칸: 굽은 바람 두 줄기
     x, y = grid(N); im = blank(N); w = .045 if N > 16 else .035; m = np.zeros_like(x, bool); s = .06 * t
     for cx, cy, q, L in ((.62, .34, .13, .1), (.72, .66, .11, .2)): d = np.hypot(x - cx - s, y - cy); m |= (np.abs(d - q) < w) & ~((x < cx + s) & (y > cy)); m |= (np.abs(y - cy - q) < w) & (x > L + s) & (x < cx + s)
     put(im, np.roll(np.roll(m, 1, 0), 1, 1) & ~m, '6f7c93'); return put(im, m, 'ffffff')
-def tornado(N, t):   # 폭 1.24칸, 높이 1.86칸짜리 깔때기
-    W, H = N * 5 // 4, N * 15 // 8; x, y = np.meshgrid((np.arange(W) + .5) / W - .5, (np.arange(H) + .5) / H); im = np.zeros((H, W, 4), np.uint8); m = np.zeros_like(x, bool); n = 9; C = []
-    for k in range(n):
-        u = k / (n - 1); cy = .93 - u * .84; hw = .07 + u ** 1.3 * .36; cx = .05 * np.sin(k * .8 + t * np.pi / 2) * (1 - u * .5); e = ((x - cx) / hw) ** 2 + ((y - cy) / .06) ** 2 < 1; m |= e; C.append((e, cx, cy, hw, k))
-    put(im, edge(m), INK)
-    for e, cx, cy, hw, k in C: put(im, e, 'a8b2c4' if k % 2 else '6f7c93'); h = ((x - cx) / hw + .9 - (t * .45 + k * .3) % 1.8); put(im, e & (np.abs(h) < .32) & (y > cy - .01), 'e3e8ef'); put(im, e & (np.abs(h) < .14) & (y > cy - .01), 'ffffff')
-    e, cx, cy, hw, k = C[-1]; put(im, ((x - cx) / hw / .72) ** 2 + ((y - cy + .004) / .03) ** 2 < 1, '3a3548'); return im
+TW = ["....oooooooooo....", "..oolllllllllloo..", ".ollddddddddddllo.", "ollddddddddddddllo", "olllddddddddddllgo", ".ogllllllllllllgo.", "..oogglllllllggoo.", "..olloooggggooogo.", "..ollllloooogggo..", "...oggllllllggo...", "....oooggggooggo..", "....olloooogggo...", "....ogllllggoo....", ".....ooggggoo.....", ".....olloogggo....", ".....oglllgoo.....", "......oogggo......", "......olloggo.....", ".......oglgo......", "........oggo......", ".......ologo......", ".......oglo.......", "........oo........"]
+def tornado(N, t):   # 폭 1.25칸, 높이 1.875칸. 손으로 찍은 투박한 깔때기(테두리·본색·그늘·구멍 네 색), 두 번째 장은 층마다 한 점씩 흔들림
+    k = N // 16; im = np.zeros((30, 20, 4), np.uint8); C = dict(o=INK, l='e3e8ef', g='8b96ab', d='4a4a63')
+    for y, row in enumerate(TW):
+        dx = 0 if t == 0 or y < 7 else (1 if (y - 7) // 4 % 2 == 0 else -1)
+        for x, c in enumerate(row):
+            if c != '.': put(im, (y + 6, x + 1 + dx), C[c])
+    return im.repeat(k, 0).repeat(k, 1)
 def iceblock(N, t):   # 말을 가둔 얼음덩이: 테두리와 반짝임만 그리고 속은 CSS로 옅게
     x, y = grid(N); im = blank(N); e = 1 / 16; b = (x > e) & (x < 1 - e) & (y > e) & (y < 1 - e); put(im, b & ((x < e * 2) | (y < e * 2)), 'ffffff'); put(im, b & ((x > 1 - e * 2) | (y > 1 - e * 2)), '4f8de8')
     c = ~b & ~(((x < e) | (x > 1 - e)) & ((y < e) | (y > 1 - e))); put(im, c, '2a4f9a'); s = x + y; return put(im, b & (((s > .5) & (s < .58)) | ((s > .66) & (s < .7))) & (x < .5) & (y < .5), 'ffffff')
-T = dict(gust=(gust, 2), tornado=(tornado, 4), iceblock=(iceblock, 1), fire=(fire, 2), levi=(wave(3, '2a4f9a', '9fe3ff'), 4), kraken=(wave(2, '123c7a', '4f8de8'), 4), void=(void, 1), crack=(crack, 1), belt=(belt, 4), portal0=(portal('4fc3ff'), 4), portal1=(portal('b48cf0'), 4), portal2=(portal('7be08c'), 4), portal3=(portal('ff9f5f'), 4), meteor=(meteor, 2), banana=(banana, 1))
+T = dict(gust=(gust, 2), tornado=(tornado, 2), iceblock=(iceblock, 1), fire=(fire, 2), levi=(wave(3, '2a4f9a', '9fe3ff'), 4), kraken=(wave(2, '123c7a', '4f8de8'), 4), void=(void, 1), crack=(crack, 1), belt=(belt, 4), portal0=(portal('4fc3ff'), 4), portal1=(portal('b48cf0'), 4), portal2=(portal('7be08c'), 4), portal3=(portal('ff9f5f'), 4), meteor=(meteor, 2), banana=(banana, 1))
 def warm(im): c = im[..., :3].astype(float); l = (c @ np.array([.3, .55, .15]))[..., None]; im = im.copy(); im[..., :3] = np.clip((c + (l - c) * .15) * np.array([1, .98, .93]), 0, 255); return im
 def strip(k, N): f, n = T[k]; a = np.concatenate([f(N, t) for t in range(n)], 1); return warm(a) if N > 16 else a
 def uri(a):   # 뚫린 곳이 있을 때만 0번 색을 투명으로
