@@ -52,6 +52,15 @@ const { chromium } = require('playwright');
     { newGame(); G.traps = { b: 'reflect', w: 'hook' }; G.tiles[3][3].banana = 'b'; G.tiles[3][4].banana = 'w'; G.tiles[4][4].fire = 99; G.belt = { r: 3, until: 99 }; G.meteors = [{ r: 4, c: 4, fall: 9 }, { r: 4, c: 5, fall: 9, arm: true }]; CARDS.sweep.apply(G, [], 'w');
       out.sweep = { trap: !G.traps.b && G.traps.w === 'hook', ban: !G.tiles[3][3].banana && G.tiles[3][4].banana === 'w', fire: !G.tiles[4][4].fire, belt: !G.belt, met: G.meteors.length === 1, gone: !CARD_ORDER.includes('recharge') && !CARD_ORDER.includes('flashlight') }; }
     out.new30 = [out.tag, out.gale, out.sweep].every(o => Object.values(o).every(Boolean));
+    // 턴 중간(카드)에 생긴 체크: 양쪽 킹 모두 그 순간 알림·빨간 칸·글자가 나와야 하고, 이미 체크면 다시 울리지 않음
+    { const d = {}, L = [], o = window.checkFx; window.checkFx = c => L.push(c); const S = ui.screen; ui.screen = 'game'; ui.revealed = true;
+      const set = () => { newGame(); G.slot = null; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) G.board[i][j] = null; G.board[7][6] = mk(G, 'w', 'K', { moved: true }); G.board[0][4] = mk(G, 'b', 'K', { moved: true }); G.board[5][0] = mk(G, 'w', 'R'); G.board[2][6] = mk(G, 'b', 'P'); G.turns = { w: 9, b: 9 }; G.ply = 20; evaluate(); render(); L.length = 0; };
+      const red = s => { const e = document.querySelector('.sq[data-r="' + s[0] + '"][data-c="' + s[1] + '"]'); return e.classList.contains('check'); };
+      set(); G.hands.w = ['blink']; const st = CARDS.blink.steps, to = allSquares(s => st[1].ok(G, [[5, 0]], s, 'w')); d.none = !red([0, 4]); moveTo(G, [5, 0], [5, 4]); evaluate(); render(); d.foe = L.join() === 'b' && red([0, 4]) && $('#status').textContent.includes('상대 킹 체크!'); render(); d.once = L.length === 1; moveTo(G, [5, 4], [5, 0]); render(); d.off = !red([0, 4]);
+      set(); G.board[3][6] = mk(G, 'b', 'R'); evaluate(); render(); d.own = L.join() === 'w' && red([7, 6]);
+      set(); G.hands.w = ['cavalry', 'blink']; const f = { t: 'cast', id: 'blink', picks: [[5, 0], to[0]], by: 'w' }; const pl = castPlan(f); d.sync = pl.hit >= 100 && pl.hit <= 1000; d.plans = CARD_ORDER.filter(id => { const q = castPlan({ t: 'cast', id, by: 'w', picks: [[4, 4], [3, 3]] }); return !(q.hit >= 0 && q.hit <= 1000 && q.span > 0) && !CARDS[id].seal; }).filter(id => id !== 'snipe').join() || true;
+      window.checkFx = o; ui.screen = S; out.chk = d; }
+    out.chkOk = Object.values(out.chk).every(v => v === true);
     // 빙하기: 물리(무게·킹 튕김·결정적), 5번 뒤 녹음, 카드·체크 없음, 폰은 끝 줄에 안 섬
     { const d = {}, sp = iceSpeed(4), one = iceSim([[1, 1.5, 4.5, 1, .3, 0]], 0, sp, 0, 0); d.range = Math.abs(one.b[0].x - 5.5) < .05;
       const hit = (m1, m2) => iceSim([[1, 1.5, 4.5, m1, .34, 0], [2, 3.5, 4.5, m2, .34, 0]], 0, iceSpeed(5), 0, 0).b; const lh = hit(1, 5), hl = hit(5, 1); d.light = lh[0].x < 2.8 && lh[1].x < 4.2; d.heavy = hl[1].x > lh[1].x + 1 && hl[0].x > lh[0].x + 1;
@@ -147,6 +156,6 @@ const { chromium } = require('playwright');
   const end = await p.evaluate(() => ({ t: G.turn, shown: !!document.querySelector('#blitz') }));
   r.blitz = { hid, mid, end }; r.blitzOk = hid && mid.t === 'b' && mid.shown && end.t === 'w' && !end.shown;
   console.log(JSON.stringify(r, null, 1)); console.log(errs.slice(0, 3));
-  const ok = r.new30 && r.iceOk && r.drakeOk && r.sealOk && r.guardOk && r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giantOk && r.armFirst === 10 && r.armLeft === 3 && !errs.length;
+  const ok = r.chkOk && r.new30 && r.iceOk && r.drakeOk && r.sealOk && r.guardOk && r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giantOk && r.armFirst === 10 && r.armLeft === 3 && !errs.length;
   console.log(ok ? '카드 조정 확인 통과' : '카드 조정 확인 실패'); await b.close(); process.exit(ok ? 0 : 1);
 })();
