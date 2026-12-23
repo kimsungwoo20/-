@@ -1,4 +1,4 @@
-"""판 위의 말을 3D로 조각해 48x72 도트(두 장면)로 찍고 index.html의 UNIT_ART에 넣습니다.
+"""판 위의 말을 3D로 조각해 32x48 평면 도트(두 장면)로 찍고 index.html의 UNIT_ART에 넣습니다.
 python3 tools/unit_art.py [--preview 파일.png] [말 이름 ...]   재질 'A'는 편 색(백/흑)으로 바뀝니다."""
 import base64, inspect, io, json, math, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -9,10 +9,19 @@ from card_art import B, C, Cy, D, E, I, L, M, Mx, N, P, T, U, X, draw, hx, mv, n
 from card_shapes import ARC, BASE, SKULL, bishop, bolt, dwing, king, knight, pawn, queen, rook, wolf
 import card_art
 pi, sin, cos = math.pi, math.sin, math.cos
+# 정면에서 봤을 때 또렷하도록 카드용 기본 말을 조금 바꿈: 받침의 홈('1'은 편 색의 그늘), 성벽 톱니 셋, 큰 십자가
+groove = lambda c, **k: mv([('1', T(0, -.755, 0, .43, .026, 'y'))], **k) if c == 'A' else []
+_p, _b, _q, _n = pawn, bishop, queen, knight
+def pawn(c='w', **k): return _p(c, **k) + groove(c, **k)
+def bishop(c='w', **k): return _b(c, **k) + groove(c, **k)
+def queen(c='w', g='y', **k): return _q(c, g, **k) + groove(c, **k)
+def knight(c='w', mane='s', eye=True, **k): return _n(c, mane, eye, **k) + groove(c, **k)
+def rook(c='w', **k): return mv([(c, D(L(BASE + [(.27, -.3), (.25, .25), (.4, .4), (.42, .82)]), Mx(B(.16, .86, 0, .055, .2, .7, .0))))], **k) + groove(c, **k)
+def king(c='w', g='y', **k): return mv([(c, L(BASE + [(.24, -.3), (.19, .15), (.34, .22), (.34, .28), (.22, .32), (.34, .6), (.2, .7)])), (g, U(0, B(0, .95, 0, .055, .27, .05, .0), B(0, 1.0, 0, .2, .055, .05, .0), T(0, .6, 0, .32, .045, 'y')))], **k) + groove(c, **k)
 # 편 색: 백은 푸른빛 도는 흰색, 흑은 남색. 나머지 재질은 card_art의 선명한 색 그대로
 card_art.RAMPS['A'] = [hx(c) for c in '39415c 6a7690 97a3ba c3ccdb e6ebf2 ffffff'.split()]
 card_art.RAMPS['Z'] = [hx(c) for c in '0d0f1c 1c2036 2d3250 444a6b 6a7196 a3abc9'.split()]
-from hq_draw import hq
+from flat_draw import flat
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 UN = {}; NEUTRAL = {'wall', 'chicken', 'drake', 'zed'}
 def unit(f): UN[f.__name__.rstrip('_')] = f; return f
@@ -170,13 +179,13 @@ def mole(t): return [('n', N(U(.05, E(0, -.8, 0, .6, .2, .46), E(-.4, -.72, .1, 
 def shot(k, o, t):
     r = UN[k](t); parts, opt = r if isinstance(r, tuple) else (r, {}); opt = dict(opt); yaw = opt.pop('yaw', 0)
     if k == 'drake': parts = [('F', E(-.54, .69, .19, .05)) if c == 'Y' and o == 'n' else (c, f) for c, f in parts] + ([] if o == 'n' else [('A', M(T(0, 0, 0, .215, .06, 'y'), at=(-.4, .14, 0), roll=-.15)), ('y', E(-.5, .06, .2, .06))])
-    if o == 'b': parts = [('Z' if c == 'A' else c, f) for c, f in parts]
-    return hq(parts, (yaw, .2, 0), int(opt.get('S', 32) * 1.5), int(opt.get('H', 48) * 1.5), opt.get('sc', 19.5) * 1.5, opt.get('at', (0, .2)), .85 if o == 'b' else 1)
+    if o == 'b': parts = [({'A': 'Z', '1': '2'}.get(c, c), f) for c, f in parts]
+    return flat(parts, opt.get('S', 32), opt.get('H', 48), opt.get('sc', 19.5), opt.get('at', (0, .2)), yaw * .5)
 def one(a):
     k, o = a; f0 = shot(k, o, 0); w, h = f0.size; src = inspect.getsource(UN[k]).split('(t):', 1)[1]
     if re.search(r'\bt\b', src): f1 = shot(k, o, 1)
     else:   # 움직이는 부분이 없으면 몸통 한 줄을 눌러 숨 쉬는 모습으로
-        A = np.array(f0); y = int(h * .66); Bx = A.copy(); Bx[1:y + 1] = A[0:y]; Bx[0] = 0; f1 = Image.fromarray(Bx)
+        A = np.array(f0); y = int(h * .7); Bx = A.copy(); Bx[1:y + 1] = A[0:y]; Bx[0] = 0; f1 = Image.fromarray(Bx)
     s = Image.new('RGBA', (w * 2, h)); s.paste(f0, (0, 0)); s.paste(f1, (w, 0)); return k + ':' + o, s
 def uri(im):
     A = np.array(im); px = A.reshape(-1, 4); keys, inv = np.unique(np.where(px[:, 3:] > 0, px, 0), axis=0, return_inverse=True); q = Image.fromarray(inv.reshape(A.shape[:2]).astype(np.uint8), 'P'); q.putpalette([int(x) for k in keys for x in k[:3]]); b = io.BytesIO(); q.save(b, 'PNG', transparency=0, optimize=True); return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
