@@ -80,6 +80,13 @@ async function scenario(name, hostP, joinP, opt = {}) {
       await ot.evaluate(() => document.querySelector('#slotCall.gun').click());
       for (const p of [me, ot]) if (!(await wait(p, () => window.SAWRL === 2 && G.over && /룰렛/.test(G.over.reason) && document.querySelector('.over-net'), null, 15000))) throw new Error('roulette result missing');
       res.push('roulette ok');
+    } else if (name.startsWith('host A+B')) { // 회오리: 무작위로 날아간 자리까지 양쪽 판이 같아야 합니다
+      for (let k = 0; k < 4; k++) { const aT = await A.evaluate(() => myTurn()), [me, ot] = aT ? [A, J] : [J, A];
+        await ot.evaluate(() => { if (!window.GALE) { const o = galePlay; window.GALE = 1; window.galePlay = f => { window.GALE++; return o(f); }; } window.G0 = window.GALE; });
+        const ply = await me.evaluate(k => { G.slot = null; if (!k) { const e = allSquares(s => CARDS.tornado.steps[0].ok(G, [], s))[0]; CARDS.tornado.apply(G, [e], G.turn); G.tornado.born = -1; } evaluate(); const p = G.ply; doMove(LEGAL[0]); return p; }, k);
+        if (!(await wait(ot, p => G.ply > p && window.GALE > window.G0, ply, 8000))) throw new Error('gale not replayed');
+        const [x, y] = await Promise.all([me, ot].map(w => w.evaluate(() => JSON.stringify([G.board, G.tornado])))); if (x !== y) throw new Error('gale boards differ'); }
+      res.push('gale ok');
     } else { // 이름 없는 것: 한쪽이 세 조각을 모으면 상대 화면에도 연출과 패배가 뜹니다
       const aT = await A.evaluate(() => myTurn()), [me, ot] = aT ? [A, J] : [J, A];
       await ot.evaluate(() => { const o = sealCine; window.sealCine = b => { window.SAWSEAL = 1; return o(b); }; });
