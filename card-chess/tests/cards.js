@@ -10,17 +10,24 @@ const { chromium } = require('playwright');
     const fm = legalMoves(G, 'w').filter(m => sqEq(m.from, [5, 2]) && !m.skill).map(m => sqName(m.to)).sort();
     const bm = (() => { const s = clone(G.board); G.board[5][2] = mk(G, 'w', 'B'); const x = legalMoves(G, 'w').filter(m => sqEq(m.from, [5, 2])).map(m => sqName(m.to)).sort(); G.board = s; return x; })();
     out.foxMovesLikeBishop = JSON.stringify(fm) === JSON.stringify(bm);
-    G.board[2][5] = mk(G, 'b', 'Q'); evaluate(); LOG.length = 0;
-    const cap = LEGAL.find(m => sqEq(m.from, [5, 2]) && sqEq(m.to, [2, 5])); doMove(cap);
-    out.logHidesFox = !LOG.some(l => !l.ev && /구미호|🦊/.test(l.text)); out.log = JSON.stringify(LOG).slice(0, 160);
-    const f = pieceAt(G, [2, 5]); out.foxKeepsSkinOnQueen = f && f.type === 'fox' && f.as === 'B';
-    // 허물 벗기: 잡히면 잡힌 것처럼 보이고, 2칸 안의 내 말로 몰래 도망
-    newGame(); clear(); G.board[5][2] = mk(G, 'w', 'B'); CARDS.fox.apply(G, [[5, 2]], 'w'); G.board[6][3] = mk(G, 'w', 'P', { moved: true }); G.board[1][2] = mk(G, 'b', 'R'); G.turn = 'b'; evaluate(); LOG.length = 0;
-    doMove(LEGAL.find(m => sqEq(m.from, [1, 2]) && sqEq(m.to, [5, 2])));
-    const atk = pieceAt(G, [5, 2]), host = pieceAt(G, [6, 3]);
-    out.shedLog = JSON.stringify(LOG); out.shed = { attackerLanded: !!atk && atk.color === 'b', hostIsFox: !!host && host.type === 'fox' && host.as === 'P', tails: host && host.tails, silent: !LOG.some(l => !l.ev && /구미호|🦊/.test(l.text)) };
-    // ✦ 둔갑: 내 말로도 옮겨 탐
-    newGame(); CARDS.fox.apply(G, [[7, 1]], 'w'); pieceAt(G, [7, 1]).cd = 0; evaluate(); out.possessOwn = LEGAL.some(m => m.kind === 'possess' && pieceAt(G, m.click).color === 'w');
+    { const F = {}, put = (r, c, col, ty) => (G.board[r][c] = mk(G, col, ty, { moved: true })), hide = (r, c) => { CARDS.fox.apply(G, [[r, c]], 'w'); }, mv = (a, b, k) => LEGAL.find(m => sqEq(m.from, a) && sqEq(m.click, b) && (!k || m.kind === k));
+      // 쓴 턴에는 못 덮치고, 준비되면 2칸 안을 말을 넘어 덮침. 멀면 안 되고 킹도 안 됨
+      newGame(); clear(); put(5, 2, 'w', 'B'); put(4, 2, 'w', 'P'); put(3, 2, 'b', 'Q'); put(2, 2, 'b', 'R'); hide(5, 2); evaluate(); F.notNow = !mv([5, 2], [3, 2]); pieceAt(G, [5, 2]).cd = 0; evaluate(); F.far = !mv([5, 2], [2, 2]);
+      doMove(mv([5, 2], [3, 2], 'ambush')); const a = pieceAt(G, [3, 2]); F.ambush = !!a && a.type === 'fox' && a.color === 'w' && a.revealed === true;
+      newGame(); clear(); put(2, 4, 'w', 'N'); hide(2, 4); pieceAt(G, [2, 4]).cd = 0; evaluate(); F.noKing = !mv([2, 4], [0, 4]) && !inCheck(G, 'b');
+      // 가죽으로 평범하게 잡으면 계속 숨어 있음
+      newGame(); clear(); put(5, 2, 'w', 'B'); put(3, 4, 'b', 'P'); hide(5, 2); pieceAt(G, [5, 2]).cd = 0; evaluate(); const q = LEGAL.filter(m => sqEq(m.from, [5, 2]) && sqEq(m.to, [3, 4])); doMove(q[0]); F.quiet = q.length === 1 && !q[0].kind && !pieceAt(G, [3, 4]).revealed;
+      // 건드리면 물려 죽음. 킹은 안 물리고, 드러난 뒤에는 그냥 잡힘
+      const hit = (ty, shown) => { newGame(); clear(); put(5, 2, 'w', 'R'); hide(5, 2); if (shown) pieceAt(G, [5, 2]).revealed = true; if (ty === 'K') { G.board[0][4] = null; put(4, 1, 'b', 'K'); } else put(2, 2, 'b', ty); G.turn = 'b'; evaluate(); const m = mv(ty === 'K' ? [4, 1] : [2, 2], [5, 2]); if (!m) return 'no move'; doMove(m); const x = pieceAt(G, [5, 2]); return x.color + x.type + (x.revealed ? '!' : ''); };
+      F.bite = hit('Q'); F.king = hit('K'); F.open = hit('Q', true);
+      // 체크를 거는 구미호를 잡는 수도 보통 말처럼 둘 수 있어야 함(못 두면 정체가 샘)
+      newGame(); clear(); put(4, 4, 'w', 'R'); hide(4, 4); put(4, 0, 'b', 'R'); G.turn = 'b'; evaluate(); F.legalSame = !!mv([4, 0], [4, 4]) && checkers('b').length === 1;
+      // 둔갑: 내 말로만 옮기고, 드러났어도 다시 숨음
+      newGame(); clear(); put(5, 2, 'w', 'B'); put(5, 3, 'w', 'N'); put(4, 3, 'b', 'N'); hide(5, 2); Object.assign(pieceAt(G, [5, 2]), { cd: 0, revealed: true }); evaluate(); F.noFoeHop = !mv([5, 2], [4, 3], 'possess') && !mv([5, 2], [4, 3], 'ambush'); doMove(mv([5, 2], [5, 3], 'possess')); const h = pieceAt(G, [5, 3]), o = pieceAt(G, [5, 2]); F.hop = h.type === 'fox' && h.as === 'N' && !h.revealed && h.cd > 0 && o.type === 'B' && o.color === 'w';
+      // 상대 화면: 쓴 직후, 쉬는 중에도 판이 하나도 안 달라지고 이펙트에도 칸이 안 담김
+      newGame(); enterGame(); ui.revealed = true; G.slot = null; G.turns.w = G.turns.b = 5; const snap = () => { const v = viewer; NET = { me: 'b', started: true }; G.fx = []; const x = allSquares(s => pieceAt(G, s)).map(s => pieceHTML(pieceAt(G, s)).replace(/animation[^;"]*/g, '')).join(); NET = null; return x; };
+      const s0 = snap(); G.hands.w = ['fox']; useCard(0, [[7, 1]]); F.fxHides = !/7,1/.test(JSON.stringify(G.fx)); pieceAt(G, [7, 1]).cd = 3; F.noLeak = snap() === s0;
+      out.fox = F; out.foxOk = F.notNow && F.far && F.ambush && F.noKing && F.quiet && F.bite === 'wfox!' && F.king === 'bK' && F.open === 'bQ' && F.legalSame && F.noFoeHop && F.hop && F.fxHides && F.noLeak; }
     // 구미호 폰: 처음엔 두 칸 전진 가능(진짜 폰과 똑같이)
     newGame(); CARDS.fox.apply(G, [[6, 3]], 'w'); evaluate(); out.foxPawnDouble = LEGAL.some(m => sqEq(m.from, [6, 3]) && sqEq(m.to, [4, 3]));
     // 운명의 사슬: 떨어진 두 말 안 됨, 붙은 두 말 됨, 퀸 안 됨, 에픽
@@ -170,6 +177,6 @@ const { chromium } = require('playwright');
   const end = await p.evaluate(() => ({ t: G.turn, shown: !!document.querySelector('#blitz') }));
   r.blitz = { hid, mid, end }; r.blitzOk = hid && mid.t === 'b' && mid.shown && end.t === 'w' && !end.shown;
   console.log(JSON.stringify(r, null, 1)); console.log(errs.slice(0, 3));
-  const ok = r.chkOk && r.new30 && r.iceOk && r.drakeOk && r.sealOk && r.guardOk && r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.logHidesFox && r.foxKeepsSkinOnQueen && r.shed.attackerLanded && r.shed.hostIsFox && r.shed.tails === 0 && r.shed.silent && r.possessOwn && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giantOk && r.armFirst === 10 && r.armLeft === 3 && !errs.length;
+  const ok = r.chkOk && r.new30 && r.iceOk && r.drakeOk && r.sealOk && r.guardOk && r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.foxOk && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giantOk && r.armFirst === 10 && r.armLeft === 3 && !errs.length;
   console.log(ok ? '카드 조정 확인 통과' : '카드 조정 확인 실패'); await b.close(); process.exit(ok ? 0 : 1);
 })();
