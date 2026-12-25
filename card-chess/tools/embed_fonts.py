@@ -34,6 +34,7 @@ def main():
     html = open(HTML, encoding='utf-8').read()
     text = BLOCK.sub(r'\1\3', html)
     chars = set(text) | {chr(c) for c in range(32, 127)}
+    chars |= {bytes([a, b]).decode('euc-kr') for a in range(0xB0, 0xC9) for b in range(0xA1, 0xFF)}  # 닉네임에 쓸 수 있게 자주 쓰는 한글 2350자
     chars = {c for c in chars if ord(c) >= 32}
     rules = []
     for family, file in FACES:

@@ -5,11 +5,12 @@ const HTML = 'file://' + (process.argv[2] || require('path').resolve(__dirname, 
 const U = p => 'ws://127.0.0.1:' + p + '/mqtt';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let fails = 0;
+page.n = 10;
 async function page(br, ports) {
   const p = await (await br.newContext()).newPage();
   p.on('pageerror', e => { console.log('   PAGEERR', e.stack.split('\n').slice(0,4).join(' | ')); });
   await p.route('https://unpkg.com/**', r => r.fulfill({ body: LIB, contentType: 'application/javascript' }));
-  await p.addInitScript(b => { window.CC_BROKERS = b; }, ports.map(U));
+  await p.addInitScript(([b, n]) => { window.CC_BROKERS = b; try { if (!localStorage.getItem('check-and-card-names')) localStorage.setItem('check-and-card-names', JSON.stringify({ me: '<i>' + n, pal: '' })); } catch (e) {} }, [ports.map(U), ++page.n]);
   p.on('console', m => { if (m.text().startsWith('BADSPR')) console.log('   ', m.text()); });
   await p.goto(HTML);
   await p.evaluate(() => { const o = spriteOf; window.spriteOf = function (t, w) { if (!SPRITES[t] && !ICONS[t] && t !== 'giant') console.log('BADSPR ' + t + ' ' + new Error().stack.split('\n').slice(2, 6).join(' | ')); return o(t, w); }; });
@@ -80,6 +81,11 @@ async function scenario(name, hostP, joinP, opt = {}) {
       await ot.evaluate(() => document.querySelector('#slotCall.gun').click());
       for (const p of [me, ot]) if (!(await wait(p, () => window.SAWRL === 2 && G.over && /룰렛/.test(G.over.reason) && document.querySelector('.over-net'), null, 15000))) throw new Error('roulette result missing');
       res.push('roulette ok');
+      const nm = await Promise.all([me, ot].map(p => p.evaluate(() => ({ mine: NAMES.me, seen: rawName(opp(NET.me)), html: document.querySelector('.tally').innerHTML, row: Object.values(SCORE.rows).pop(), n: SCORE.done.length, win: G.over.winner === NET.me }))));
+      if (!nm[0].mine || nm[0].mine === nm[1].mine || nm[0].seen !== nm[1].mine || nm[1].seen !== nm[0].mine) throw new Error('names not exchanged ' + JSON.stringify(nm));
+      if (nm.some(x => /<i>\d/.test(x.html))) throw new Error('name not escaped');
+      if (nm.some(x => x.row[x.win ? 0 : 1] < 1) || nm[0].row[0] !== nm[1].row[1] || nm[0].row[1] !== nm[1].row[0]) throw new Error('score mismatch ' + JSON.stringify(nm));
+      res.push('names+score ok');
     } else if (name.startsWith('host A+B')) { // 회오리: 무작위로 날아간 자리까지 양쪽 판이 같아야 합니다
       for (let k = 0; k < 4; k++) { const aT = await A.evaluate(() => myTurn()), [me, ot] = aT ? [A, J] : [J, A];
         await ot.evaluate(() => { if (!window.GALE) { const o = galePlay; window.GALE = 1; window.galePlay = f => { window.GALE++; return o(f); }; } window.G0 = window.GALE; });
