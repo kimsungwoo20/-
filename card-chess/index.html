@@ -291,6 +291,7 @@ input { font-size: 16px; }
 .fxo.label small { font-family: var(--font); font-size: clamp(11px, 2.6cqw, 18px); color: rgba(255,250,235,.7); }
 @keyframes label { 0% { opacity: 0; transform: translateY(6%); } 15% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6%); } }
 /* 연출 v2 */
+.fxo.fr { z-index: 21; } .fxo.frm { z-index: 23; } .frcv { width: 100%; height: 100%; image-rendering: pixelated; } .sq.sel .pc[data-k]:not(.frozen) { animation: frsel .64s steps(1, end) infinite; transform-origin: 50% 97%; } @keyframes frsel { 0% { transform: none; } 25% { transform: scale(1.06, .94); } 50% { transform: translateY(-3%) scale(.97, 1.04); } 75% { transform: translateY(-1%); } }
 .fxo.ko.kx { animation: none; } .fxo.ko > .pc, .fxo.stay > .pc { left: 0; right: 0; top: 0; bottom: 0; height: 100%; }
 .fxo.ko { z-index: 21; animation: ko .62s cubic-bezier(.3,.6,.4,1) forwards; }
 @keyframes ko { 0% { transform: none; filter: none; } 3% { filter: brightness(3); } 14% { filter: brightness(3); } 30% { filter: none; opacity: 1; } 100% { transform: translate(var(--kx), var(--ky)) rotate(var(--kr)) scale(.6); opacity: 0; } }
@@ -5245,7 +5246,7 @@ function pieceHTML(p) {
   if (disguised(p)) badges = '';
   if (p.mech) return '<span class="pc ' + p.color + mods + '" data-id="' + p.id + '"><span class="mbody" style="animation-delay:-' + (ui.rise ? Date.now() - ui.rise.t : 0) + 'ms"><span class="rider">' + spriteSpan('K', p.color, 'fit', p.id) + '</span>' + spriteSpan('giant', p.color, 'fit', p.id) + badges + '</span></span>';
   const pcol = p.type === 'drake' && p.loyal || p.color; if (p.type === 'drake' && p.loyal) badges += '<span class="badge tl">🍖' + p.meals + '</span>';
-  return neck + '<span class="pc ' + pcol + mods + '" data-id="' + p.id + '">' + spriteSpan(shown, pcol, 'fit', p.id) + badges + extra + '</span>';
+  return neck + '<span class="pc ' + pcol + mods + '" data-id="' + p.id + '"' + (FR_KIND[shown] ? ' data-k="' + shown + '"' : '') + '>' + spriteSpan(shown, pcol, 'fit', p.id) + badges + extra + '</span>';
 }
 const MECH_RISE = 2100;
 let lastOrient = null, lastMask = '', lastW = 0;
@@ -5253,7 +5254,8 @@ function renderBoard() {
   // 렌더 전에 말들의 위치를 기억해 두고, 새로 그린 뒤 그 차이만큼 미끄러지게 합니다(FLIP).
   const old = {};
   const look = e => e.className + '|' + ((e.querySelector('.spr') || {}).outerHTML || '');
-  boardEl.querySelectorAll('.pc[data-id]').forEach(e => { old[e.dataset.id] = { rect: e.getBoundingClientRect(), html: e.outerHTML, look: look(e) }; });
+  ui.oldBoard = boardEl.getBoundingClientRect();
+  boardEl.querySelectorAll('.pc[data-id]').forEach(e => { old[e.dataset.id] = { rect: e.getBoundingClientRect(), art: frArt(e), html: e.outerHTML, look: look(e) }; });
   const boardRect = boardEl.getBoundingClientRect();
   const me = G.turn, h = highlights(), chks = G.over ? [] : [W, BL].filter(c => inCheck(G, c)).map(c => kingPos(G, c)), orient = flipped(), mask = viewMask(), av = afterView();
   const iceShot = G.fx.some(f => f.t === 'iceshot'), iceOn = !!(G.ice || ui.icePlay || iceShot); if (iceOn && !ui.iceT) ui.iceT = Date.now(); if (!iceOn) ui.iceT = 0; boardEl.classList.toggle('iced', iceOn);
@@ -5292,6 +5294,10 @@ function renderBoard() {
   lastOrient = orient; lastMask = mask; lastW = boardEl.clientWidth;
   if (!animate) return;
   const seen = new Set(), moved = [], castF = G.fx.find(f => f.t === 'cast'), plan = castF && castPlan(castF), D = plan ? plan.hit : 0, relBox = q => ({ x: q.left - boardRect.left, y: q.top - boardRect.top, w: q.width, h: q.height });
+  const sx = boardRect.left - (ui.oldBoard || boardRect).left, sy = boardRect.top - (ui.oldBoard || boardRect).top; // 위아래 막대 높이가 바뀌어 판이 밀렸으면 옛 자리도 같이 옮김
+  if (sx || sy) for (const id in old) { const q = old[id].rect; old[id].rect = new DOMRect(q.left + sx, q.top + sy, q.width, q.height); if (old[id].art) { const z = old[id].art.rect; old[id].art.rect = new DOMRect(z.left + sx, z.top + sy, z.width, z.height); } }
+  const live = new Set([...boardEl.querySelectorAll('.pc[data-id]')].map(e => e.dataset.id)), gone = Object.keys(old).filter(id => !live.has(id)).map(id => old[id].rect);
+  const seenAt = n => gone.some(q => Math.abs(n.left - q.left) < q.width * .6 && Math.abs(n.top - q.top) < q.height * .6); // 도착 칸에서 잡힌 말이 있는지
   const stay = (o, ms) => { const g = fxEl('stay', relBox(o.rect), o.html.replace(/data-id="[^"]*"/, ''), ms); g.style.zIndex = 8; }; // 카드가 닿기 전까지 예전 모습을 그 자리에 둠
   boardEl.querySelectorAll('.pc[data-id]').forEach(e => {
     const id = e.dataset.id, o = old[id], sq = e.closest('.sq'), ot = plan && D && sq ? plan.app.get(sq.dataset.r + ',' + sq.dataset.c) : null, own = ot != null; seen.add(id); // own: 카드 연출이 직접 나타나게 하는 말
@@ -5301,6 +5307,7 @@ function renderBoard() {
     const n = e.getBoundingClientRect(), dx = o.rect.left - n.left, dy = o.rect.top - n.top, went = Math.abs(dx) > 1 || Math.abs(dy) > 1;
     if (D && (own ? went || o.look !== look(e) : !went && o.look !== look(e))) { stay(o, own ? ot : D); if (!own) e.animate([{ opacity: 0 }, { opacity: 0 }], { duration: D }); if (!own) e.animate([{ filter: 'brightness(4) saturate(0)', transform: 'scale(1.18,.84)' }, { filter: 'brightness(4) saturate(0)', transform: 'scale(.92,1.12)', offset: .4 }, { filter: 'none', transform: 'scale(1.05,.96)', offset: .7 }, { filter: 'none', transform: 'none' }], { duration: 340, delay: D }); return; }
     if (went && !own) {
+      const fm = frMove(e, o, n, boardRect, dx, dy, D, seenAt(n)); if (fm) { moved.push({ from: o.rect, to: n, land: fm.land, e, id, fr: e.dataset.k }); return; } // 프레임으로 움직이는 말
       e.style.zIndex = 9;
       const dist = Math.hypot(dx, dy), H = e.offsetHeight || 40, cell = boardEl.clientWidth / 8, ax = Math.abs(Math.round(dx / cell)), ay = Math.abs(Math.round(dy / cell)), jump = Math.min(ax, ay) > 0 && ax !== ay; // 나이트처럼 꺾인 이동은 높이 뜀
       const hop = (jump ? .75 : .1 + Math.min(.12, dist / boardEl.clientWidth * .2)) * H, dur = jump ? 460 : Math.min(560, 280 + dist * .5), lean = jump ? 0 : Math.max(-9, Math.min(9, -dx / cell * 4)), T = (p, up, x) => 'translate(' + dx * p + 'px,' + (dy * p - up) + 'px) ' + x;
@@ -5329,11 +5336,80 @@ function renderBoard() {
     const nf = G.fx.find(z => (z.t === 'note' || z.t === 'foxhunt') && String(z.id) === id); // 공책: 심장이 멎는 순간, 구미호: 덮치는 순간까지 서 있음
     if (nf) { const nt = nf.t === 'note', T = nt ? NOTE_T.dead : FOX_LEAP; stay(o, T + 30); setTimeout(() => killAnim(nt ? 'topple' : 'gulp', box, o.html.replace(/data-id="[^"]*"/, ''), nt ? 1 : 0, 0, 0, null), T); continue; }
     const how = hitBy && killStyle(hitBy.id);
-    if (how) { killAnim(how, box, o.html.replace(/data-id="[^"]*"/, ''), vx, vy, delay, hitBy.e); continue; }
+    if (how) { killAnim(how, box, o.html.replace(/data-id="[^"]*"/, ''), vx, vy, delay, hitBy.e, hitBy.fr && o.art); continue; }
     const k = fxEl('ko', box, o.html.replace(/data-id="[^"]*"/, ''), 700 + delay, '--kx:' + (vx * 1.6 * box.w).toFixed(0) + 'px;--ky:' + (vy * 1.6 * box.w - box.w * 0.6).toFixed(0) + 'px;--kr:' + (vx >= 0 ? 200 : -200) + 'deg;animation-delay:' + delay + 'ms');
     k.style.animationFillMode = 'both';
     setTimeout(() => { fxEl('hit', box, '', 260); if (hitBy) { const E = fxKit(fxAPI(G.turn)), z = boardEl.clientWidth / 8, x = (box.x + box.w / 2) / z * FXS + FXM * FXS, y = (Math.floor((box.y + box.h * .7) / z) + .5) * FXS + FXM * FXS; E.impact(x, y, '#ffd23f'); E.debris(x, y, ['#ffffff', '#ffd23f', '#d39a62'], 0, 7, 6, true); E.shake(4); } }, delay);
   }
+}
+/* ---- 도트 프레임 애니메이션: 말 그림을 점 단위로 찌그러뜨리고 기울여 한 장씩 찍음(부드럽게 밀거나 돌리지 않음) ---- */
+const FR_KIND = { P: 1, N: 1, Q: 1 }, FR_IMG = {};
+function frImg(url) { // 그림의 원래 점과, 실제로 칠해진 범위
+  let m = FR_IMG[url]; if (m) return m.ok ? m : null;
+  m = FR_IMG[url] = { ok: false }; const im = new Image(); im.onload = () => { m.im = im; m.ok = true; }; im.src = url; return null;
+}
+function frArt(e) { // 화면의 말 → { 그림, 점 크기, 자리 }
+  const sp = e.querySelector('.spr'); if (!sp || /frozen|dive|shadow|drake|titan|tyrant|phoenix|big|seg/.test(e.className)) return null;
+  const u = /url\(["']?(.*?)["']?\)/.exec(sp.style.backgroundImage); if (!u) return null;
+  frImg(u[1]); return { url: u[1], n: sp.classList.contains('anim') ? 2 : 1, rect: sp.getBoundingClientRect() };
+}
+function frBake(art) {
+  const m = frImg(art.url); if (!m) return null; if (m.cv) return m;
+  const W = m.w = Math.round(m.im.naturalWidth / art.n), H = m.h = m.im.naturalHeight, mk1 = fn => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(m.im, 0, 0, W, H, 0, 0, W, H); if (fn) fn(g); return c; };
+  m.cv = mk1(); const d = m.cv.getContext('2d').getImageData(0, 0, W, H).data; let x0 = W, x1 = 0, y0 = H, y1 = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
+  Object.assign(m, { x0, x1, y0, y1 }); const tint = c => mk1(g => { g.globalCompositeOperation = 'source-in'; g.fillStyle = c; g.fillRect(0, 0, W, H); });
+  m.white = tint('#ffffff'); m.ghost = tint('#a8b2c4');
+  const my = (y0 + y1) / 2, sl = (y1 - y0) * .3, half = up => mk1(g => { for (let x = 0; x < W; x++) { const y = Math.round(my + sl * (.5 - x / W)); if (up) g.clearRect(x, y, 1, H); else g.clearRect(x, 0, 1, y); } });
+  m.half = [half(true), half(false)]; return m;
+}
+// F: 한 장 { t: ms, x, y(위로), r: 기울기, sx, sy, k: 밀림, w: 하얗게, v: 회전축(-1 왼발 0 가운데 1 오른발 2 몸통), gone, half: [[x, y, r], [x, y, r]], tr: [[x, y]…] 잔상 }  단위는 그림의 점
+function frPlay(art, m, F, delay, cls, first) {
+  const u = art.rect.width / m.w, bd = boardEl.getBoundingClientRect(), all = F.concat(first ? [first] : []), P = Math.ceil(Math.max(m.w, m.h) * 1.1); let a = 0, b = 0, c = 0, d = 0;
+  for (const f of all) for (const q of [[f.x || 0, -(f.y || 0)]].concat(f.half || [])) { a = Math.min(a, q[0]); b = Math.max(b, q[0]); c = Math.min(c, q[1]); d = Math.max(d, q[1]); }
+  const X = Math.ceil(P - a), Y = Math.ceil(P - c), w = Math.ceil(X + b + m.w + P), h = Math.ceil(Y + d + m.h + P), total = F.reduce((n, f) => n + f.t, 0);
+  const el = fxEl(cls, { x: art.rect.left - bd.left - X * u, y: art.rect.top - bd.top - Y * u, w: w * u, h: h * u }, '', delay + total), cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.className = 'frcv'; el.appendChild(cv);
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+  const put = (im, x, y, f) => { const v = f.v || 0, px = v === 2 || !v ? (m.x0 + m.x1) / 2 : v < 0 ? m.x0 + 1 : m.x1 - 1, py = v === 2 ? (m.y0 + m.y1) / 2 : m.y1; g.save(); g.translate(X + Math.round(x) + px, Y + Math.round(y) + py); if (f.r) g.rotate(f.r * Math.PI / 180); g.transform(1, 0, f.k || 0, 1, 0, 0); g.scale(f.sx || 1, f.sy || 1); g.drawImage(im, -px, -py); g.restore(); };
+  const draw = f => { g.clearRect(0, 0, w, h); if (!f || f.gone) return; const x = f.x || 0, y = -(f.y || 0);
+    if (f.gy != null) { const z = Math.max(3, Math.round((m.x1 - m.x0) * .36 - (f.y || 0) * .12)); g.fillStyle = 'rgba(10,8,6,.42)'; g.fillRect(X + Math.round(x + (m.x0 + m.x1) / 2) - z, Y + Math.round(f.gy) + m.y1 - 1, z * 2, 2); g.fillRect(X + Math.round(x + (m.x0 + m.x1) / 2) - z + 2, Y + Math.round(f.gy) + m.y1 - 2, z * 2 - 4, 4); }
+    (f.tr || []).forEach(([tx, ty], i, L) => { g.globalAlpha = .18 + .3 * (i + 1) / L.length; put(m.ghost, tx, ty, { k: f.k }); }); g.globalAlpha = 1;
+    if (f.half) f.half.forEach((q, i) => put(m.half[i], q[0], q[1], { r: q[2], v: 2 })); else put(f.w ? m.white : m.cv, x, y, f); };
+  draw(first); let i = -1; const T0 = performance.now() + delay, tick = () => { if (!el.isConnected) return; let t = performance.now() - T0, k = -1; if (t >= 0) { k = 0; while (k < F.length && t >= F[k].t) { t -= F[k].t; k++; } } if (k !== i) { i = k; if (k >= 0) draw(F[Math.min(k, F.length - 1)]); } requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+  return total;
+}
+/* 말마다의 동작. d: [가는 거리 x, y], hit: 잡는 수인지. L: 부딪히거나 내려앉는 프레임의 번호 */
+const FR_MOVE = {
+  P: (p, hit, side) => hit ? { L: 7, F: [ // 웅크림 → 폴짝 → 공중에서 몸을 젖혔다가 → 머리로 쾅
+    p(0, 0, 45, { sx: 1.12, sy: .86 }), p(0, 0, 60, { sx: 1.2, sy: .74 }), p(.12, 5, 40, { sx: .88, sy: 1.16, r: side * 6 }), p(.34, 13, 45, { sx: .92, sy: 1.1 }), p(.5, 18, 45, { r: -side * 10 }), p(.58, 20, 70, { r: -side * 20 }), p(.8, 10, 30, { r: side * 12, sy: 1.12, sx: .9 }),
+    p(1, 1, 100, { r: side * 16, sx: 1.1, sy: .92 }), p(1, 0, 50, { sx: 1.24, sy: .72 }), p(1, 0, 45, { sx: .92, sy: 1.12 }), p(1, 0, 40, { sx: 1.04, sy: .96 })] }
+    : { L: 6, F: [p(0, 0, 45, { sx: 1.12, sy: .86 }), p(0, 0, 55, { sx: 1.2, sy: .74 }), p(.14, 5, 45, { sx: .88, sy: 1.16 }), p(.4, 10, 50, { sx: .94, sy: 1.08 }), p(.66, 11, 50, {}), p(.88, 5, 40, { sx: .94, sy: 1.08 }), p(1, 0, 60, { sx: 1.24, sy: .72 }), p(1, 0, 50, { sx: .92, sy: 1.12 }), p(1, 0, 40, { sx: 1.05, sy: .96 })] },
+  N: (p, hit) => { const up = [p(0, 0, 50, { sx: 1.14, sy: .84 }), p(0, 0, 50, { r: 12, v: 1 }), p(0, 1, 60, { r: 24, v: 1 }), p(.06, 5, 50, { r: 30, v: 1 }), p(.26, 18, 45, { r: 16, v: 2, sy: 1.08, sx: .94 }), p(.5, 27, 50, { r: 4, v: 2 })]; // 앞발 들기 → 도약
+    return hit ? { L: 9, F: up.concat([p(.74, 30, 55, { r: 14, v: 2 }), p(.84, 30, 70, { r: 26, v: 2 }), p(.95, 14, 30, { r: -8, v: 2, sy: 1.14, sx: .9 }), p(1, 0, 100, { r: -12, v: -1, sx: 1.08, sy: .9 }), p(1, 0, 50, { sx: 1.24, sy: .72 }), p(1, 2, 45, { sx: .94, sy: 1.1 }), p(1, 0, 40, { sx: 1.05, sy: .96 })]) }
+      : { L: 8, F: up.concat([p(.74, 22, 45, { r: -8, v: 2 }), p(.92, 9, 40, { r: -14, v: 2, sy: 1.08, sx: .94 }), p(1, 0, 60, { sx: 1.26, sy: .7 }), p(1, 3, 45, { sx: .94, sy: 1.1 }), p(1, 0, 40, { sx: 1.06, sy: .95 })]) }; },
+  Q: (p, hit, side, cells) => { const n = Math.max(2, Math.min(7, cells)), end = hit ? .86 : 1, F = [p(0, 0, 45, { sx: 1.08, sy: .9 }), p(-.02, 0, 65, { k: side * .22, sx: 1.06, sy: .92 })]; // 옷자락을 뒤로 → 칸마다 잔상을 남기며 질주
+    for (let i = 1; i <= n; i++) F.push(p(end * i / n, 2, cells > 4 ? 34 : 42, { k: -side * .3, sx: 1.04, sy: .96, tr: [2, 1].filter(j => i - j >= 0).map(j => end * (i - j) / n) }));
+    if (!hit) { const L = F.length; return { L, F: F.concat([p(1, 0, 55, { k: side * .26, sx: 1.12, sy: .86 }), p(1, 0, 50, { k: side * .1, sx: .94, sy: 1.1 }), p(1, 0, 40, { sx: 1.04, sy: .97 })]) }; }
+    F.push(p(.84, 0, 75, { k: side * .3, sx: 1.08, sy: .92 }), p(.94, 5, 30, { sx: .34, sy: 1.1 })); const L = F.length; // 뒤로 젖혔다가 → 휙 돌며 벰
+    return { L, F: F.concat([p(1, 4, 100, { sx: -1.12, sy: .96 }), p(1, 3, 35, { sx: .34, sy: 1.08 }), p(1, 0, 55, { sx: 1.18, sy: .82 }), p(1, 0, 45, { sx: .94, sy: 1.1 }), p(1, 0, 40, { sx: 1.04, sy: .97 })]) }; }
+};
+function frMove(e, o, n, bd, dx, dy, D, hit) {
+  const kind = e.dataset.k; if (!FR_MOVE[kind] || !o.art) return null; const art = frArt(e), m = art && frBake(art); if (!m) return null;
+  const u = art.rect.width / m.w, S = m.w / 32, X = dx / u, Y = dy / u, side = dx > 1 ? -1 : 1, cells = Math.round(Math.max(Math.abs(dx), Math.abs(dy)) / (boardEl.clientWidth / 8));
+  const at = q => [X * (1 - q), Y * (1 - q)], p = (q, up, t, z) => { const [x, y] = at(q), f = Object.assign({ t, x, y: up * S - y, gy: y }, z); if (f.tr) f.tr = f.tr.map(at); return f; };
+  const A = FR_MOVE[kind](p, hit, side, cells), tot = frPlay(art, m, A.F, D, 'fr frm', p(0, 0, 0, {})), land = D + A.F.slice(0, A.L).reduce((k, f) => k + f.t, 0);
+  e.animate([{ opacity: 0 }, { opacity: 0 }], { duration: D + tot });
+  const nb = { x: n.left - bd.left, y: n.top - bd.top, w: n.width, h: n.height }; setTimeout(() => { fxEl('dust', nb, '<i style="left:10%;--dx:-60%"></i><i style="right:10%;--dx:60%"></i>', 500); if (kind === 'N' && !hit) fxKit(fxAPI(G.turn)).shake(2); }, land);
+  return { land };
+}
+const FR_KILL = {
+  topple: (S, vx, vy, side) => { const v = side, q = (t, r, y, z) => Object.assign({ t, r: side * r, y: (y || 0) * S - vy * S * Math.min(16, r / 4), x: S * (side * Math.min(8, r / 11) + vx * Math.min(12, r / 6)), v }, z); return [q(100, 0, 0, { w: 1 }), q(45, 9), q(45, 22), q(40, 42), q(40, 68), q(60, 90, 0), q(45, 80, 2), q(120, 90), q(45, 90, 0, { gone: 1 }), q(45, 90), q(45, 90, 0, { gone: 1 }), q(45, 90)]; },
+  kick: (S, vx, vy, side) => { const q = (t, d, up, r, z) => Object.assign({ t, x: vx * d * 32 * S, y: -vy * d * 32 * S + up * S, r: side * r, v: 2 }, z); return [q(100, 0, 0, 0, { w: 1 }), q(35, .35, 14, 40), q(35, .7, 24, 85), q(40, 1.05, 27, 135), q(40, 1.4, 22, 180), q(40, 1.7, 10, 225), q(50, 1.9, -4, 270), q(40, 2.1, 5, 300), q(40, 2.3, 4, 335), q(50, 2.45, -4, 360, { sx: 1.15, sy: .8 }), q(45, 2.45, -4, 360, { gone: 1 }), q(45, 2.45, -4, 360), q(45, 2.45, -4, 360, { gone: 1 }), q(45, 2.45, -4, 360)]; },
+  slash: (S) => { const h = (t, x, y, r) => ({ t, half: [[-x * S, y[0] * S, -r], [x * S, y[1] * S, r * .5]] }), e = [18, 1]; return [{ t: 100, w: 1 }, h(60, 1, [-1, 0], 0), h(45, 5, [-5, -1], 6), h(45, 10, [-7, -2], 16), h(45, 15, [-3, -1], 32), h(45, 19, [6, 1], 50), h(80, 21, e, 70), { t: 45, gone: 1 }, h(45, 21, e, 70), { t: 45, gone: 1 }, h(45, 21, e, 70)]; }
+};
+function frKill(how, art, vx, vy, delay) {
+  const m = FR_KILL[how] && frBake(art); if (!m) return false;
+  frPlay(art, m, FR_KILL[how](m.w / 32, vx, vy, vx < 0 ? -1 : 1), delay, 'fr kx', {}); return true;
 }
 /* 잡는 말마다 다른 잡기 연출. 겉모습만 보고 고르므로 숨은 구미호의 정체가 새지 않음 */
 const KILL = { bat: ['troll', 'golem', 'giant', 'titanK', 'monkey', 'engineer'], stomp: ['R', 'elephant', 'turtle', 'train', 'cannon', 'trojan', 'sub'], stone: ['medusa'], slash: ['Q', 'ninja', 'sword', 'berserker', 'pirate', 'thief', 'tyrantK'],
@@ -5343,10 +5419,11 @@ function killStyle(id) {
   let p = null; eachPiece(G, q => { if (String(q.id) === String(id)) p = q; }); if (!p) return null;
   return KILL_OF[p.mech ? 'giant' : disguised(p) ? 'P' : p.titan ? 'titanK' : p.tyrant ? 'tyrantK' : p.type] || null;
 }
-function killAnim(how, box, html, vx, vy, delay, e) {
+function killAnim(how, box, html, vx, vy, delay, e, art) {
   const n = { stone: 4, slash: 2 }[how] || 1, w = box.w, up = Math.abs(vx) < .3, side = vx < 0 ? -1 : 1, CUT = { stone: ['0 0,55% 0,45% 48%,0 40%', '55% 0,100% 0,100% 52%,45% 48%', '0 40%,45% 48%,58% 100%,0 100%', '45% 48%,100% 52%,100% 100%,58% 100%'], slash: ['0 0,100% 0,100% 38%,0 72%', '0 72%,100% 38%,100% 100%,0 100%'] }[how];
   const GREY = 'grayscale(1) brightness(1.15) contrast(.8)', T = (x, y, z) => 'translate(' + x * w + 'px,' + y * w + 'px) ' + (z || ''), dur = how === 'bat' ? 520 : how === 'stone' ? 500 : 430;
-  for (let k = 0; k < n; k++) {
+  const framed = art && frKill(how, art, vx, vy, delay);
+  if (!framed) for (let k = 0; k < n; k++) {
     const d = fxEl('ko kx', box, html, delay + dur + 60); if (CUT) d.style.clipPath = 'polygon(' + CUT[k] + ')'; d.style.transformOrigin = '50% 100%';
     let f;
     if (how === 'bat') { d.style.transformOrigin = '50% 60%'; f = [{ transform: 'none', filter: 'brightness(3)' }, { transform: T(0, 0, 'scale(.8,1.15)'), filter: 'none', offset: .14 }, { transform: T(vx * 2.6, vy * 2.6 - 1.6, 'rotate(' + side * 420 + 'deg) scale(1.15)'), offset: .6, opacity: 1 }, { transform: T(vx * 4.6, vy * 4.6 - 1.2, 'rotate(' + side * 760 + 'deg) scale(.5)'), opacity: 0 }]; }
@@ -5361,18 +5438,18 @@ function killAnim(how, box, html, vx, vy, delay, e) {
     d.animate(f, { duration: dur, delay, fill: 'both' });
   }
   setTimeout(() => {
-    SFX.play('k_' + how); const E = fxKit(fxAPI(G.turn)), z = boardEl.clientWidth / 8, x = (box.x + w / 2) / z * FXS + FXM * FXS, y = (Math.floor((box.y + box.h * .7) / z) + .5) * FXS + FXM * FXS;
+    SFX.play('k_' + how); const E = fxKit(fxAPI(G.turn)), z = boardEl.clientWidth / 8, x = (box.x + w / 2) / z * FXS + FXM * FXS, y = (Math.floor((box.y + box.h * .7) / z) + .5) * FXS + FXM * FXS, hx = framed ? x + vx * 11 : x, hy = framed ? y + vy * 11 - 3 : y; // 맞은 쪽에서 번쩍여 때리는 말이 안 가려지게
     const deb = (c, m, wt) => setTimeout(() => E.debris(x, y, c, 0, m, 6, true), wt || 0);
-    if (how === 'bat') { E.impact(x, y, '#ffd23f'); E.shake(8); deb(['#ffffff', '#ffd23f', '#9a6236'], 9); }
+    if (how === 'bat') { E.impact(hx, hy, '#ffd23f'); E.shake(8); deb(['#ffffff', '#ffd23f', '#9a6236'], 9); }
     else if (how === 'stomp') { E.ring(x, y + 5, { r1: 15, c: '#d39a62', dur: 300 }); E.shake(7); deb(['#d39a62', '#9a6236', '#6e4325'], 10); }
     else if (how === 'stone') { E.ring(x, y, { r1: 11, c: '#b4ec8e', dur: 200 }); setTimeout(() => E.shake(4), 210); deb(['#a8b2c4', '#6f7c93', '#e3e8ef'], 12, 210); }
     else if (how === 'slash') { E.beam(x - 13, y + 4, x + 13, y - 9, { c: '#ffffff', c2: '#a8b2c4', w: 2, dur: 260 }); E.shake(3); deb(['#ffffff', '#a8b2c4'], 5, 120); }
     else if (how === 'gulp') { E.shake(3); setTimeout(() => E.ring(x, y, { r1: 8, c: '#f1e6cf', dur: 220 }), 260); }
     else if (how === 'burn') { E.ring(x, y, { r1: 13, c: '#ff8a2e', dur: 300 }); E.shake(4); deb(['#ff5a1e', '#ffb02e', '#ffd23f'], 10); deb(['#3a3548', '#1a1220'], 7, 230); }
     else if (how === 'holy') { E.beam(x, y + 6, x, y - 26, { c: '#fff1a8', c2: '#ffd23f', w: 4, dur: 360 }); E.ring(x, y + 4, { r1: 11, c: '#fff1a8', dur: 320 }); }
-    else if (how === 'kick') { E.impact(x, y, '#ffffff'); E.shake(4); deb(['#d39a62', '#ffffff'], 6); }
-    else { E.impact(x, y, '#ffd23f'); E.shake(3); deb(['#ffffff', '#d39a62'], 5); }
-    if (e && e.isConnected && ['bat', 'slash', 'gulp', 'kick'].includes(how)) setTimeout(() => e.animate(how === 'gulp' ? [{ transform: 'none' }, { transform: 'scale(1.24,.9)' }, { transform: 'scale(.95,1.08)' }, { transform: 'none' }] : [{ transform: 'none' }, { transform: 'rotate(' + side * (how === 'kick' ? -16 : 20) + 'deg) scale(1.06)' }, { transform: 'none' }], { duration: 260 }), 130);
+    else if (how === 'kick') { E.impact(hx, hy, '#ffffff'); E.shake(4); deb(['#d39a62', '#ffffff'], 6); }
+    else { E.impact(hx, hy, '#ffd23f'); E.shake(3); deb(['#ffffff', '#d39a62'], 5); }
+    if (!framed && e && e.isConnected && ['bat', 'slash', 'gulp', 'kick'].includes(how)) setTimeout(() => e.animate(how === 'gulp' ? [{ transform: 'none' }, { transform: 'scale(1.24,.9)' }, { transform: 'scale(.95,1.08)' }, { transform: 'none' }] : [{ transform: 'none' }, { transform: 'rotate(' + side * (how === 'kick' ? -16 : 20) + 'deg) scale(1.06)' }, { transform: 'none' }], { duration: 260 }), 130);
   }, delay);
 }
 function barHTML(col) {
@@ -6057,7 +6134,7 @@ const savedRoom = () => { for (const get of [() => sessionStorage, () => localSt
 // 같은 계정이나 같은 브라우저로 두 기기(두 탭)에서 들어가도 백과 흑이 따로 잡힙니다.
 const newSeat = () => 's' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 const MQTT_SRC = 'https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js';
-const BUILD = '12.18-48'; // 올릴 때마다 바꿉니다: 온라인 창에 보여서 최신 파일인지 확인할 수 있어요
+const BUILD = '12.18-49'; // 올릴 때마다 바꿉니다: 온라인 창에 보여서 최신 파일인지 확인할 수 있어요
 const BROKERS = window.CC_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const topicOf = code => 'checkandcard/v1/room/' + code;
 

@@ -21,8 +21,9 @@ const { chromium } = require('playwright');
     newGame(); enterGame(); ui.revealed = true; G.slot = null;
     for (const [how, t] of [['bat', 'troll'], ['stomp', 'R'], ['stone', 'medusa'], ['slash', 'Q'], ['gulp', 'wolfp'], ['burn', 'drake'], ['holy', 'B'], ['kick', 'N'], ['topple', 'P']]) {
       const a = mk(G, W, t, { moved: true }); G.board[4][4] = mk(G, BL, 'P', { moved: true }); G.board[4][2] = a; G.fx = []; render(); await wait(60);
-      G.board[4][4] = a; G.board[4][2] = null; G.fx = []; render(); const n = boardEl.querySelectorAll('.kx').length; if (n !== ({ stone: 4, slash: 2 }[how] || 1)) bad.push(how + ' nodes ' + n); await wait(1250);
-      if (boardEl.querySelector('.kx')) bad.push(how + ' left behind');
+      G.board[4][4] = a; G.board[4][2] = null; G.fx = []; render(); const fr = !!FR_KIND[t], n = boardEl.querySelectorAll('.kx').length; if (n !== (fr ? 1 : { stone: 4 }[how] || 1)) bad.push(how + ' nodes ' + n);
+      if (boardEl.querySelectorAll('.frm').length !== (fr ? 1 : 0) || boardEl.querySelectorAll('.fr.kx').length !== (fr ? 1 : 0)) bad.push(how + ' frames'); await wait(1900); // 폰·나이트·퀸은 도트 프레임으로
+      if (boardEl.querySelector('.kx, .frm')) bad.push(how + ' left behind');
     }
     return bad;
   }));
