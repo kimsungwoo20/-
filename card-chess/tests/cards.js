@@ -25,10 +25,6 @@ const { chromium } = require('playwright');
       out.note = N; out.noteOk = Object.values(N).every(Boolean); }
     // 운명의 사슬: 떨어진 두 말 안 됨, 붙은 두 말 됨, 퀸 안 됨, 에픽
     newGame(); clear(); G.board[2][2] = mk(G, 'b', 'R'); G.board[2][3] = mk(G, 'b', 'N'); G.board[5][5] = mk(G, 'b', 'B'); G.board[3][3] = mk(G, 'b', 'Q');
-    const st = CARDS.chain.steps; out.chainTier = CARDS.chain.tier;
-    out.chainFarFirstOk = st[0].ok(G, [], [5, 5], 'w'); out.chainAdjOk = st[0].ok(G, [], [2, 2], 'w') && st[1].ok(G, [[2, 2]], [2, 3], 'w');
-    out.chainQueen = st[1].ok(G, [[2, 3]], [3, 3], 'w'); out.chainSecondFar = st[1].ok(G, [[2, 2]], [5, 5], 'w');
-    CARDS.chain.apply(G, [[2, 2], [2, 3]], 'w'); G.ply += 8; damage(G, 2, 2, 'w'); out.chainExpired = !!pieceAt(G, [2, 3]);
     // 거신병: 폰 2개로, 체력 5, 옆으로도
     // 거신병: 지고 있을 때만, 폰을 다 바치고 킹이 탐. 한 턴에 1씩 다치고, 무너지면 킹은 살아남음
     newGame(); const okG = CARDS.giant.canUse(G, 'w'); clear();
@@ -54,8 +50,10 @@ const { chromium } = require('playwright');
           for (const m of legalMoves(G, G.turn)) if (G.tiles[m.to[0]][m.to[1]].lava) d.wall = false; if (G.volcano && G.volcano.step === 3 && k > 20) { for (const s of allSquares(x => pieceAt(G, x) && pieceAt(G, x).type !== 'K')) G.board[s[0]][s[1]] = null; } G.ply++; }
         if (G.volcano || allSquares(s => G.tiles[s[0]][s[1]].void || G.tiles[s[0]][s[1]].lava).length) d.back = false; } d.n = n > 5; out.volc = d; }
     // 대청소: 상대 반격 카드·바나나·설치물은 치우고, 내 바나나와 아마겟돈 운석은 남김
-    { newGame(); G.traps = { b: 'reflect', w: 'hook' }; G.tiles[3][3].banana = 'b'; G.tiles[3][4].banana = 'w'; G.tiles[4][4].fire = 99; G.meteors = [{ r: 4, c: 4, fall: 9 }, { r: 4, c: 5, fall: 9, arm: true }]; CARDS.sweep.apply(G, [], 'w');
-      out.sweep = { trap: !G.traps.b && G.traps.w === 'hook', ban: !G.tiles[3][3].banana && G.tiles[3][4].banana === 'w', fire: !G.tiles[4][4].fire, met: G.meteors.length === 1, gone: 'hasten expose recastle anchor rest snail zugzwang allin reaper checker nbswap conveyor blackhole mirrorworld rotate'.split(' ').every(id => !CARDS[id] && !CFX[id] && !CARD_ORDER.includes(id)) && (() => { G.hands.w = ['anchor', 'guard']; G.slot = { col: 'w', cards: ['rotate', 'guard', 'wall'], ply: G.ply, id: 1 }; evaluate(); const k = G.hands.w.length === 1 && G.slot.cards.length === 3 && G.slot.cards.every(id => CARDS[id]); G.slot = null; return k; })() && !CARD_ORDER.includes('recharge') && !CARD_ORDER.includes('flashlight') }; }
+    { newGame();
+      out.gone = { all: 'duel copycat chain ghost sweep refine tether hasten expose recastle anchor rest snail zugzwang allin reaper checker nbswap conveyor blackhole mirrorworld rotate recharge flashlight'.split(' ').every(id => !CARD_ORDER.includes(id) && (/^(recharge|flashlight)$/.test(id) || (!CARDS[id] && !CFX[id]))) };
+      G.board[4][4] = mk(G, 'w', 'ghost', {}); G.hands.w = ['anchor', 'guard']; G.slot = { col: 'w', cards: ['rotate', 'guard', 'wall'], ply: G.ply, id: 1 }; evaluate();
+      out.gone.save = G.board[4][4].type === 'P' && G.hands.w.length === 1 && G.slot.cards.length === 3 && G.slot.cards.every(id => CARDS[id]); G.slot = null; }
     { const d = {}, q = x => [8 - x[1], 'abcdefgh'.indexOf(x[0])], bd = (o, turn) => { newGame(); G.slot = null; G.board = G.board.map(r => r.map(() => null)); for (const k in o) { const s = q(k); G.board[s[0]][s[1]] = mk(G, o[k][0], o[k][1], { moved: true }); } G.ply = 20; G.turns = { w: 9, b: 9 }; G.turn = turn || 'w'; evaluate(); }; // 악마의 계약, 저승사자
       const go = (a, z) => { const m = LEGAL.find(m => sqEq(m.from, q(a)) && sqEq(m.click, q(z))); if (m) { doMove(m); G.slot = null; } return !!m; };
       bd({ e1: 'wK', a1: 'wR', b2: 'wR', h8: 'bK', g2: 'bP' }); CARDS.pact.apply(G, [], 'w'); evaluate(); go('b2', 'b7'); d.two = G.turn === 'w' && G.secondMove; go('a1', 'a8'); d.mate = !!G.over && G.over.winner === 'w';
@@ -65,7 +63,7 @@ const { chromium } = require('playwright');
       bd({ e1: 'wK', b3: 'wP', e8: 'bK', a4: 'bP' }, 'b'); G.grim = { r: 3, c: 3, target: 'b', left: 9 }; go('a4', 'b3'); d.pass = G.grim.target === 'w' && G.grim.r === 3;
       bd({ e1: 'wK', b2: 'wP', e8: 'bK', h7: 'bP' }, 'b'); G.grim = { r: 1, c: 4, target: 'b', left: 9 }; go('h7', 'h6'); d.reap = !!G.over && G.over.winner === 'w' && /저승/.test(G.over.reason);
       bd({ e1: 'wK', b2: 'wP', e8: 'bK', h7: 'bP' }, 'b'); G.grim = { r: 4, c: 4, target: 'w', left: 1 }; go('h7', 'h6'); d.dawn = !G.grim && !G.over; out.grim = d; }
-    out.new30 = [out.tag, out.gale, out.sweep, out.volc, out.grim].every(o => Object.values(o).every(Boolean));
+    out.new30 = [out.tag, out.gale, out.gone, out.volc, out.grim].every(o => Object.values(o).every(Boolean));
     // 턴 중간(카드)에 생긴 체크: 양쪽 킹 모두 그 순간 알림·빨간 칸·글자가 나와야 하고, 이미 체크면 다시 울리지 않음
     { const d = {}, L = [], o = window.checkFx; window.checkFx = c => L.push(c); const S = ui.screen; ui.screen = 'game'; ui.revealed = true;
       const set = () => { newGame(); G.slot = null; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) G.board[i][j] = null; G.board[7][6] = mk(G, 'w', 'K', { moved: true }); G.board[0][4] = mk(G, 'b', 'K', { moved: true }); G.board[5][0] = mk(G, 'w', 'R'); G.board[2][6] = mk(G, 'b', 'P'); G.turns = { w: 9, b: 9 }; G.ply = 20; evaluate(); render(); L.length = 0; };
@@ -170,6 +168,6 @@ const { chromium } = require('playwright');
   const end = await p.evaluate(() => ({ t: G.turn, shown: !!document.querySelector('#blitz') }));
   r.blitz = { hid, mid, end }; r.blitzOk = hid && mid.t === 'b' && mid.shown && end.t === 'w' && !end.shown;
   console.log(JSON.stringify(r, null, 1)); console.log(errs.slice(0, 3));
-  const ok = r.chkOk && r.new30 && r.iceOk && r.drakeOk && r.sealOk && r.guardOk && r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxOk && r.noteOk && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giantOk && r.armFirst === 10 && r.armLeft === 3 && !errs.length;
+  const ok = r.chkOk && r.new30 && r.iceOk && r.drakeOk && r.sealOk && r.guardOk && r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxOk && r.noteOk && r.giantOk && r.armFirst === 10 && r.armLeft === 3 && !errs.length;
   console.log(ok ? '카드 조정 확인 통과' : '카드 조정 확인 실패'); await b.close(); process.exit(ok ? 0 : 1);
 })();

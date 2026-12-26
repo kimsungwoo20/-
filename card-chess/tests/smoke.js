@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 (async()=>{const b=await chromium.launch();const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.goto('file://' + require('path').resolve(__dirname, '../index.html'));
 const r=await p.evaluate(()=>{const out={games:0,err:[]};
- const TRY=['pact','grim','volcano','tornado','icetag','iceage','dragonfall','fox','deathnote','giant','chain','armageddon','hydra','collapse','apocalypse','leviathan','kraken'];
+ const TRY=['pact','grim','volcano','tornado','icetag','iceage','dragonfall','fox','deathnote','giant','armageddon','hydra','collapse','apocalypse','leviathan','kraken'];
  for(let g=0;g<TRY.length*2;g++){ try{ newGame(); enterGame(); out.games++;
   for(let i=0;i<70&&!G.over;i++){
    if(i===16||i===36){ const id=TRY[g%TRY.length], c=CARDS[id], me=G.turn, picks=[]; let ok=!c.canUse||c.canUse(G,me)===true;
