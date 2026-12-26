@@ -5,31 +5,24 @@ const { chromium } = require('playwright');
   await p.goto('file://' + require('path').resolve(__dirname, '../index.html'));
   const r = await p.evaluate(() => {
     const out = {}, clear = () => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) G.board[i][j] = null; G.board[7][4] = mk(G, 'w', 'K', { moved: true }); G.board[0][4] = mk(G, 'b', 'K', { moved: true }); };
-    // 구미호: 비숍 가죽 → 비숍 움직임, 기록에 정체 안 나옴
-    newGame(); clear(); G.board[5][2] = mk(G, 'w', 'B'); CARDS.fox.apply(G, [[5, 2]], 'w'); evaluate();
-    const fm = legalMoves(G, 'w').filter(m => sqEq(m.from, [5, 2]) && !m.skill).map(m => sqName(m.to)).sort();
-    const bm = (() => { const s = clone(G.board); G.board[5][2] = mk(G, 'w', 'B'); const x = legalMoves(G, 'w').filter(m => sqEq(m.from, [5, 2])).map(m => sqName(m.to)).sort(); G.board = s; return x; })();
-    out.foxMovesLikeBishop = JSON.stringify(fm) === JSON.stringify(bm);
-    { const F = {}, put = (r, c, col, ty) => (G.board[r][c] = mk(G, col, ty, { moved: true })), hide = (r, c) => { CARDS.fox.apply(G, [[r, c]], 'w'); }, mv = (a, b, k) => LEGAL.find(m => sqEq(m.from, a) && sqEq(m.click, b) && (!k || m.kind === k));
-      // 쓴 턴에는 못 덮치고, 준비되면 2칸 안을 말을 넘어 덮침. 멀면 안 되고 킹도 안 됨
-      newGame(); clear(); put(5, 2, 'w', 'B'); put(4, 2, 'w', 'P'); put(3, 2, 'b', 'Q'); put(2, 2, 'b', 'R'); hide(5, 2); evaluate(); F.notNow = !mv([5, 2], [3, 2]); pieceAt(G, [5, 2]).cd = 0; evaluate(); F.far = !mv([5, 2], [2, 2]);
-      doMove(mv([5, 2], [3, 2], 'ambush')); const a = pieceAt(G, [3, 2]); F.ambush = !!a && a.type === 'fox' && a.color === 'w' && a.revealed === true;
-      newGame(); clear(); put(2, 4, 'w', 'N'); hide(2, 4); pieceAt(G, [2, 4]).cd = 0; evaluate(); F.noKing = !mv([2, 4], [0, 4]) && !inCheck(G, 'b');
-      // 가죽으로 평범하게 잡으면 계속 숨어 있음
-      newGame(); clear(); put(5, 2, 'w', 'B'); put(3, 4, 'b', 'P'); hide(5, 2); pieceAt(G, [5, 2]).cd = 0; evaluate(); const q = LEGAL.filter(m => sqEq(m.from, [5, 2]) && sqEq(m.to, [3, 4])); doMove(q[0]); F.quiet = q.length === 1 && !q[0].kind && !pieceAt(G, [3, 4]).revealed;
-      // 건드리면 물려 죽음. 킹은 안 물리고, 드러난 뒤에는 그냥 잡힘
-      const hit = (ty, shown) => { newGame(); clear(); put(5, 2, 'w', 'R'); hide(5, 2); if (shown) pieceAt(G, [5, 2]).revealed = true; if (ty === 'K') { G.board[0][4] = null; put(4, 1, 'b', 'K'); } else put(2, 2, 'b', ty); G.turn = 'b'; evaluate(); const m = mv(ty === 'K' ? [4, 1] : [2, 2], [5, 2]); if (!m) return 'no move'; doMove(m); const x = pieceAt(G, [5, 2]); return x.color + x.type + (x.revealed ? '!' : ''); };
-      F.bite = hit('Q'); F.king = hit('K'); F.open = hit('Q', true);
-      // 체크를 거는 구미호를 잡는 수도 보통 말처럼 둘 수 있어야 함(못 두면 정체가 샘)
-      newGame(); clear(); put(4, 4, 'w', 'R'); hide(4, 4); put(4, 0, 'b', 'R'); G.turn = 'b'; evaluate(); F.legalSame = !!mv([4, 0], [4, 4]) && checkers('b').length === 1;
-      // 둔갑: 내 말로만 옮기고, 드러났어도 다시 숨음
-      newGame(); clear(); put(5, 2, 'w', 'B'); put(5, 3, 'w', 'N'); put(4, 3, 'b', 'N'); hide(5, 2); Object.assign(pieceAt(G, [5, 2]), { cd: 0, revealed: true }); evaluate(); F.noFoeHop = !mv([5, 2], [4, 3], 'possess') && !mv([5, 2], [4, 3], 'ambush'); doMove(mv([5, 2], [5, 3], 'possess')); const h = pieceAt(G, [5, 3]), o = pieceAt(G, [5, 2]); F.hop = h.type === 'fox' && h.as === 'N' && !h.revealed && h.cd > 0 && o.type === 'B' && o.color === 'w';
-      // 상대 화면: 쓴 직후, 쉬는 중에도 판이 하나도 안 달라지고 이펙트에도 칸이 안 담김
-      newGame(); enterGame(); ui.revealed = true; G.slot = null; G.turns.w = G.turns.b = 5; const snap = () => { const v = viewer; NET = { me: 'b', started: true }; G.fx = []; const x = allSquares(s => pieceAt(G, s)).map(s => pieceHTML(pieceAt(G, s)).replace(/animation[^;"]*/g, '')).join(); NET = null; return x; };
-      const s0 = snap(); G.hands.w = ['fox']; useCard(0, [[7, 1]]); F.fxHides = !/7,1/.test(JSON.stringify(G.fx)); pieceAt(G, [7, 1]).cd = 3; F.noLeak = snap() === s0;
-      out.fox = F; out.foxOk = F.notNow && F.far && F.ambush && F.noKing && F.quiet && F.bite === 'wfox!' && F.king === 'bK' && F.open === 'bQ' && F.legalSame && F.noFoeHop && F.hop && F.fxHides && F.noLeak; }
-    // 구미호 폰: 처음엔 두 칸 전진 가능(진짜 폰과 똑같이)
-    newGame(); CARDS.fox.apply(G, [[6, 3]], 'w'); evaluate(); out.foxPawnDouble = LEGAL.some(m => sqEq(m.from, [6, 3]) && sqEq(m.to, [4, 3]));
+    { const F = {}, put = (r, c, col, ty) => (G.board[r][c] = mk(G, col, ty, { moved: true })), mv = (a, b) => LEGAL.find(m => sqEq(m.from, a) && sqEq(m.click, b)), ready = () => { G.slot = null; G.turns.w = G.turns.b = 5; G.cardUsed = false; ui.screen = 'game'; ui.revealed = true; NET = null; G.fx = []; G.events = []; };
+      const setup = () => { newGame(); clear(); put(7, 0, 'w', 'R'); put(6, 0, 'w', 'P'); put(2, 2, 'b', 'N'); put(2, 6, 'b', 'P'); put(1, 7, 'b', 'P'); put(0, 7, 'b', 'R'); put(2, 3, 'b', 'Q'); put(5, 7, 'b', 'B'); ready(); evaluate(); G.hands.w = ['fox']; };
+      const pick = [[2, 2], [2, 6], [1, 7], [0, 7]];
+      // 숨기: 상대 화면과 기록에 진짜가 어디인지 안 샘
+      setup(); const okUse = useCard(0, pick); F.used = okUse && G.fox.left === 2 && G.fox.ids.length === 4 && !/2,2/.test(JSON.stringify(G.fx)); NET = { me: 'b' }; const eyes = pick.map(s => pieceHTML(pieceAt(G, s))); NET = null; F.eyes = eyes.every(h => /foxeye/.test(h) && !/🦊/.test(h)); F.mine = /🦊/.test(pieceHTML(pieceAt(G, [2, 2]))) && !/🦊/.test(pieceHTML(pieceAt(G, [2, 6]))); F.log = !LOG.some(l => /c6|g6/.test(l.text) && /구미호/.test(l.text));
+      // 가짜를 움직이면 눈빛이 꺼지고, 진짜를 움직이면 쫓겨남(말은 그대로 감)
+      doMove(mv([6, 0], [5, 0])); doMove(mv([2, 6], [3, 6])); F.decoy = !!G.fox && G.fox.ids.length === 3 && G.fox.left === 1; doMove(mv([5, 0], [4, 0])); doMove(mv([2, 2], [4, 1])); F.found = !G.fox && pieceAt(G, [4, 1]).type === 'N';
+      // 못 찾으면 사냥: 2칸 안의 퀸을 잡고 숨었던 말은 그대로. 킹과 먼 말은 안 됨
+      setup(); useCard(0, pick); doMove(mv([6, 0], [5, 0])); doMove(mv([5, 7], [4, 6])); doMove(mv([5, 0], [4, 0])); doMove(mv([4, 6], [5, 7])); G.slot = null; ui.revealed = true; ui.cine = null; F.prey = foxReady(G, 'w') && PREY.some(s => sqEq(s, [2, 3])) && !PREY.some(s => pieceAt(G, s).type === 'K' || cheb(s, [2, 2]) > 2); onSquare(2, 3); F.hunt = !pieceAt(G, [2, 3]) && pieceAt(G, [2, 2]).color === 'b' && !G.fox && G.turn === 'w';
+      // 근처에 먹이가 없으면 그냥 떠남 / 숨은 말이 잡히면 달아남
+      setup(); G.board[2][3] = null; G.board[2][2] = null; put(4, 1, 'b', 'N'); evaluate(); useCard(0, [[4, 1], [2, 6], [1, 7], [0, 7]]); doMove(mv([6, 0], [5, 0])); doMove(mv([5, 7], [4, 6])); doMove(mv([5, 0], [4, 1])); F.eaten = !G.fox;
+      setup(); G.board[2][3] = null; evaluate(); useCard(0, [[0, 7], [2, 6], [2, 2], [5, 7]]); G.board[1][7] = null; G.board[2][6] = null; F.few = CARDS.fox.canUse(G, 'w') !== true; out.fox = F; out.foxOk = Object.values(F).every(Boolean);
+      // 죽음의 공책
+      const N = {}, nset = () => { newGame(); ready(); G.turn = 'w'; evaluate(); G.hands.w = ['deathnote']; useCard(0, []); }, cnt = (c, ty) => noteOf(G, c, ty).length, any = () => { ui.cine = null; evaluate(); const m = LEGAL.find(m => pieceAt(G, m.from).type === 'P' && !m.caps.length); if (!m) throw new Error('no move ' + G.turn + G.ply + JSON.stringify(G.over)); doMove(m); };
+      nset(); N.task = noteTask(G) === 'write' && noteKinds(G).length === 4; noteDo(['R']); N.secret = G.note.w === 'R' && !LOG.some(l => /룩/.test(l.text)); any(); G.slot = null; ui.revealed = true; N.guard = noteTask(G) === 'guard' && noteGuards(G.note) === 2 && G.turn === 'b'; NET = { me: 'b' }; ui.noteOpen = noteKey(); NET = null; noteSheet(); N.sheet = !/룩을 적|적음/.test($('#overlay').textContent); $('#overlay').hidden = true;
+      noteDo(['Q', 'B']); N.kill = cnt('b', 'R') === 1 && cnt('w', 'R') === 2 && G.note.left === 2; ui.cine = null; any(); G.slot = null; ui.revealed = true; noteDo(['Q']); any(); G.slot = null; ui.revealed = true; noteDo(['Q', 'R']); N.back = cnt('w', 'Q') === 0 && cnt('b', 'Q') === 1; ui.cine = null; any(); ui.revealed = true; G.slot = null; N.three = noteKinds(G).length === 3 && noteTask(G) === 'write'; noteDo(['N']); any(); ui.revealed = true; N.one = noteGuards(G.note) === 1; noteDo(['B']); N.end = !G.note && cnt('b', 'N') === 1; ui.cine = null;
+      nset(); any(); N.auto = !!G.note.w; any(); N.auto2 = G.note.left === 2 && G.note.log.length === 1; G.board[7][1] = G.board[7][6] = G.board[7][3] = null; any(); any(); N.burn = true; for (let k = 0; k < 4 && G.note; k++) any(); N.burn = !G.note; ui.cine = null; NET = null;
+      out.note = N; out.noteOk = Object.values(N).every(Boolean); }
     // 운명의 사슬: 떨어진 두 말 안 됨, 붙은 두 말 됨, 퀸 안 됨, 에픽
     newGame(); clear(); G.board[2][2] = mk(G, 'b', 'R'); G.board[2][3] = mk(G, 'b', 'N'); G.board[5][5] = mk(G, 'b', 'B'); G.board[3][3] = mk(G, 'b', 'Q');
     const st = CARDS.chain.steps; out.chainTier = CARDS.chain.tier;
@@ -177,6 +170,6 @@ const { chromium } = require('playwright');
   const end = await p.evaluate(() => ({ t: G.turn, shown: !!document.querySelector('#blitz') }));
   r.blitz = { hid, mid, end }; r.blitzOk = hid && mid.t === 'b' && mid.shown && end.t === 'w' && !end.shown;
   console.log(JSON.stringify(r, null, 1)); console.log(errs.slice(0, 3));
-  const ok = r.chkOk && r.new30 && r.iceOk && r.drakeOk && r.sealOk && r.guardOk && r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxMovesLikeBishop && r.foxOk && r.foxPawnDouble && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giantOk && r.armFirst === 10 && r.armLeft === 3 && !errs.length;
+  const ok = r.chkOk && r.new30 && r.iceOk && r.drakeOk && r.sealOk && r.guardOk && r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxOk && r.noteOk && r.chainTier === 3 && !r.chainFarFirstOk && r.chainAdjOk && !r.chainQueen && !r.chainSecondFar && r.chainExpired && r.giantOk && r.armFirst === 10 && r.armLeft === 3 && !errs.length;
   console.log(ok ? '카드 조정 확인 통과' : '카드 조정 확인 실패'); await b.close(); process.exit(ok ? 0 : 1);
 })();

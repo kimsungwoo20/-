@@ -19,7 +19,6 @@ const { chromium } = require('playwright');
   bad.push(...await p.evaluate(async () => {
     const bad = [], wait = ms => new Promise(r => setTimeout(r, ms)); for (const t in KILL_OF) if (!UNITS[t] && !['titanK', 'tyrantK'].includes(t)) bad.push('unknown unit ' + t);
     newGame(); enterGame(); ui.revealed = true; G.slot = null;
-    const f = mk(G, opp(viewer()), 'fox', { as: 'R', tails: 2 }); G.board[4][4] = f; if (killStyle(f.id) !== 'stomp') bad.push('fox leaks ' + killStyle(f.id)); f.revealed = true; if (killStyle(f.id) !== 'gulp') bad.push('fox shown');
     for (const [how, t] of [['bat', 'troll'], ['stomp', 'R'], ['stone', 'medusa'], ['slash', 'Q'], ['gulp', 'wolfp'], ['burn', 'drake'], ['holy', 'B'], ['kick', 'N'], ['topple', 'P']]) {
       const a = mk(G, W, t, { moved: true }); G.board[4][4] = mk(G, BL, 'P', { moved: true }); G.board[4][2] = a; G.fx = []; render(); await wait(60);
       G.board[4][4] = a; G.board[4][2] = null; G.fx = []; render(); const n = boardEl.querySelectorAll('.kx').length; if (n !== ({ stone: 4, slash: 2 }[how] || 1)) bad.push(how + ' nodes ' + n); await wait(1250);

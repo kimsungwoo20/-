@@ -58,6 +58,19 @@ async function scenario(name, hostP, joinP, opt = {}) {
     await J.reload(); await J.evaluate(() => { const o = spriteOf; window.spriteOf = function (t, w) { if (!SPRITES[t] && !ICONS[t] && t !== 'giant') console.log('BADSPR ' + t + ' ' + new Error().stack.split('\n').slice(2, 6).join(' | ')); return o(t, w); }; }); await J.evaluate(() => { const s = savedRoom(); if (s && s.code && !NET) netJoin(s.code, s.seat); });
     if (!(await wait(J, () => NET && NET.started, null, 15000))) throw new Error('rejoin after reload failed');
     r = await play(A, J, 2, 'after reload'); if (r !== 'ok') throw new Error(r); res.push('reload ok');
+    if (name.startsWith('2 live')) { // 죽음의 공책과 구미호: 두 화면이 같은 결과를 보고, 비밀은 상대 화면에 안 나옴
+      const aT = await A.evaluate(() => myTurn()), [me, ot] = aT ? [A, J] : [J, A], quiet = p => p.evaluate(() => { G.slot = null; G.hands.w = []; G.hands.b = []; G.cardUsed = false; ui.fxUntil = 0; });
+      await quiet(me); await me.evaluate(() => { G.hands[G.turn] = ['deathnote']; evaluate(); if (!useCard(0, [])) throw new Error('note refused'); const k = noteKinds(G); noteDo([k[0]]); doMove(LEGAL.find(m => !m.caps.length && !m.promo)); });
+      if (!(await wait(ot, () => myTurn() && noteTask(G) === 'guard', null, 8000))) throw new Error('note did not arrive');
+      const w = await ot.evaluate(() => G.note.w); await ot.evaluate(() => { ui.noteOpen = noteKey(); render(); const w = G.note.w; noteDo(G.note.opts.filter(t => t !== w).slice(0, noteGuards(G.note))); });
+      for (const p of [me, ot]) if (!(await wait(p, () => G.note && G.note.log.length === 1 && !G.note.w && !ui.cine, null, 14000))) throw new Error('note page not resolved');
+      const nb = await Promise.all([me, ot].map(p => p.evaluate(() => JSON.stringify(G.board)))); if (nb[0] !== nb[1]) throw new Error('note boards differ');
+      await quiet(ot); await ot.evaluate(() => { delete G.note; const me = G.turn, c = allSquares(s => foxHost(G, s, me)).slice(0, 4); G.hands[me] = ['fox']; evaluate(); if (!useCard(0, c)) throw new Error('fox refused ' + CARDS.fox.canUse(G, me)); doMove(LEGAL.find(m => !m.caps.length && !m.promo)); });
+      if (!(await wait(me, () => G.fox && document.querySelectorAll('#board .foxeye').length === 4, null, 8000))) throw new Error('fox eyes missing');
+      if (await me.evaluate(() => /🦊/.test(boardEl.innerHTML))) throw new Error('fox leaked');
+      await me.evaluate(() => { delete G.fox; delete G.note; G.slot = null; evaluate(); render(); doMove(LEGAL.find(m => !m.caps.length && !m.promo) || LEGAL[0]); }); if (!(await wait(ot, () => myTurn() && !G.fox, null, 8000))) throw new Error('after fox sync');
+      res.push('note+fox ok (' + w + ')');
+    }
     if (name.startsWith('2 live')) { // 빙하기: 진짜 포인터로 당겨 쏘고, 상대 화면도 같은 재생·같은 판이 됩니다
       const aT = await A.evaluate(() => myTurn()), [me, ot] = aT ? [A, J] : [J, A];
       for (const p of [me, ot]) await p.evaluate(() => { const o = iceShotFx; window.ICEN = 0; window.iceShotFx = (f, r) => { window.ICEN++; const m = iceSim(f.b, f.k, f.v[0], f.v[1], f.hop); window.ICEH = JSON.stringify([m.t, m.hits.length, m.falls, m.b.map(q => [q.x, q.y])]); return o(f, r); }; });
