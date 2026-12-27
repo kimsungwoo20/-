@@ -1,178 +1,162 @@
 #!/usr/bin/env python3
-"""봉인에서 풀려난 웬디고를 평면 도트로 그려 index.html의 WEN_ART에 넣습니다. 뼈대(관절 자리)만 계산하고,
-   뼈 하나하나는 외곽선 + 단색 3단 명암으로 직접 칠합니다(빛 계산 없음).
-   pip install numpy pillow; python3 tools/wendigo_art.py [--preview 파일.png] [자세 이름 ...]"""
-import base64, io, json, math, os, re, sys
+"""판 너머에서 상반신만 내미는 웬디고(머리, 손, 어깨)를 도트로 그려 index.html의 WEN_ART에 넣습니다. 팔은 게임에서 그때그때 그립니다.
+   pip install numpy pillow; python3 tools/wendigo_art.py [미리보기.png]"""
+import base64, io, os, re
+import math, random, sys
 import numpy as np
 from PIL import Image, ImageDraw
-W, H, S, CY = 260, 232, 31, 3.52
-OUT = (20, 14, 12)
-# 색: 그늘, 바탕, 밝은 면
-SKIN, BONE, HORN = [(92, 102, 95), (158, 168, 149), (212, 218, 196)], [(158, 134, 98), (224, 208, 168), (250, 241, 212)], [(98, 62, 36), (152, 103, 58), (202, 152, 90)]
-FUR, CLAW, DARK = [(34, 24, 20), (60, 43, 33), (92, 67, 49)], [(38, 36, 36), (74, 71, 67), (128, 122, 110)], [(30, 26, 25), (44, 42, 39), (44, 42, 39)]
-def v(*a): return np.array(a, float)
-def lerp(a, b, t): return tuple(x + (y - x) * t for x, y in zip(a, b))
-def px(p): return (W / 2 + p[0] * S, H / 2 - (p[1] - CY) * S)
-def roll(m, dx, dy): r = np.zeros_like(m); r[max(0, dy):H + min(0, dy), max(0, dx):W + min(0, dx)] = m[max(0, -dy):H - max(0, dy), max(0, -dx):W - max(0, dx)]; return r
-class Pad:      # 도트 도화지. part()로 한 조각씩 겹쳐 그림
-    def __init__(s): s.a = np.zeros((H, W, 4), np.uint8); s.new()
-    def new(s): s.m = Image.new('1', (W, H)); s.d = ImageDraw.Draw(s.m)
-    def poly(s, pts): s.d.polygon([(round(x), round(y)) for x, y in pts], fill=1)
-    def dot(s, p, rx, ry=None): ry = rx if ry is None else ry; s.d.ellipse((round(p[0] - rx), round(p[1] - ry), round(p[0] + rx), round(p[1] + ry)), fill=1)
-    def bar(s, a, b, r0, r1):
-        x, y = b[0] - a[0], b[1] - a[1]; l = math.hypot(x, y) or 1; nx, ny = -y / l, x / l
-        s.poly([(a[0] + nx * r0, a[1] + ny * r0), (b[0] + nx * r1, b[1] + ny * r1), (b[0] - nx * r1, b[1] - ny * r1), (a[0] - nx * r0, a[1] - ny * r0)]); s.d.line([(round(a[0]), round(a[1])), (round(b[0]), round(b[1]))], fill=1, width=max(1, round(min(r0, r1) * 2)))
-    def part(s, pal, shade=2, light=1, line=True):   # 오른쪽 아래는 그늘, 왼쪽 위 가장자리는 밝은 면
-        m = np.array(s.m, bool); s.new()
-        if line: o = roll(m, 1, 0) | roll(m, -1, 0) | roll(m, 0, 1) | roll(m, 0, -1); s.a[o & ~m] = (*OUT, 255)
-        s.a[m] = (*pal[1], 255)
-        if light: s.a[m & ~(roll(m, light, 0) & roll(m, 0, light))] = (*pal[2], 255)
-        if shade: s.a[m & ~(roll(m, -shade, 0) & roll(m, 0, -shade))] = (*pal[0], 255)
-        return m
-    def flat(s, c): m = np.array(s.m, bool); s.new(); s.a[m] = (*c, 255)
-    def set(s, x, y, c):
-        x, y = round(x), round(y)
-        if 0 <= x < W and 0 <= y < H: s.a[y, x] = (*c, 255)
-class Wendigo:
-    """L, R: 손목 위치. hy: 엉덩이 높이, bow/lean: 등뼈가 앞/옆으로 굽은 각도, neck: 목이 더 굽은 각도, head: (좌우, 위아래, 갸웃), jaw 0~1, wide: 발 벌림, step/lift: 걸음"""
-    def __init__(s, L=(-1.75, 1.35, .6), R=(1.75, 1.35, .6), hy=2.45, lean=0, bow=.35, neck=.5, head=(0, 0, 0), jaw=0, open=.5, wide=.62, step=0, lift=(0, 0)):
-        s.p = dict(L=L, R=R); s.hd, s.jaw, s.open = head, jaw, open
-        d = lambda b, l: v(math.sin(l), math.cos(l) * math.cos(b), math.cos(l) * math.sin(b)); s.hip = v(-lean * .25, hy, -.25 - bow * .3); s.up = d(bow, lean); s.chest = s.hip + d(bow * .7, lean * .7) * .55 + s.up * .62; s.fr = v(0, 0, 1) - s.up * s.up[2]; s.fr = s.fr / np.linalg.norm(s.fr) if np.linalg.norm(s.fr) > .15 else v(0, -1, 0); s.fr = s.fr if s.up[2] < .9 else -v(0, 1, 0) + s.up * s.up[1]; s.fr /= np.linalg.norm(s.fr); s.rt = np.cross(s.up, s.fr)
-        s.rt = s.rt if s.rt[0] > 0 else -s.rt; nk = d(bow + neck * .5, lean * .6); s.neck = s.chest + s.up * .42 + nk * .30; s.hc = s.neck + nk * .28 + v(0, .06, .20); s.arms = {}
-        for k, sd in (('L', -1), ('R', 1)):
-            sh = s.chest + s.rt * sd * .56 + s.up * .30; s.arms[k] = (*s.ik(sh, v(*s.p[k]), 1.62, 1.78, v(sd * 1.0, .55, -.75)), sd)
-        s.legs = []
-        for sd in (-1, 1):
-            u = lift[sd > 0]; hp = s.hip + v(sd * .24, 0, 0); f = v(sd * wide, .1 + u, .10 + u * .7 + sd * step * .4); an = f + v(sd * .03, .62, -.42); hp, kn, an, _ = s.ik(hp, an, 1.25, 1.22, v(sd * .75, .25, .9)); s.legs.append((hp, kn, an, f, sd))
-    def ik(s, a, w, l1, l2, pole):
-        q = w - a; l = float(np.linalg.norm(q)); q = q / l; l = min(max(l, abs(l1 - l2) + .05), l1 + l2 - .02); h = (l1 * l1 - l2 * l2 + l * l) / (2 * l); e = math.sqrt(max(.001, l1 * l1 - h * h)); pole = pole - q * float(pole @ q); pole = pole / np.linalg.norm(pole); return a, a + q * h + pole * e, a + q * l, q
-    def fingers(s, k):
-        sh, el, w, q, sd = s.arms[k]; fw = (w - el) / np.linalg.norm(w - el); side = np.cross(fw, v(0, 0, 1)); side /= np.linalg.norm(side) + 1e-6; side = side * (1 if side[0] * sd > 0 or abs(side[0]) < .2 else -1); up = np.cross(side, fw); L = []; o = s.open
-        for i, (x, l) in enumerate(((-.17, .92), (-.055, 1.08), (.06, 1.04), (.17, .88))):
-            a = w + fw * .30 + side * x * .9; b = a + fw * .36 * l + side * x * (.5 + 1.4 * o) + v(0, 0, .07); c = b + fw * .30 * l + side * x * (.2 + .8 * o) + v(0, -.02, -.02); t = c + fw * .44 * l - side * x * .3 + v(0, -.05, -.08); L.append((w, a, b, c, t))
-        a = w + fw * .06 - side * .16; b = a + fw * .16 - side * .20 + v(0, 0, .1); c = b + fw * .16 - side * .06; t = c + fw * .26; L.append((w, a, b, c, t)); return L
-    def antler(s, sd):
-        P = [(.17, .30, -.12), (.42, .58, -.24), (.78, .82, -.26), (.98, 1.22, -.16), (.90, 1.66, .0)]; T = [((.42, .58, -.24), (.40, .92, .04)), ((.60, .70, -.26), (.62, 1.12, -.08)), ((.78, .82, -.26), (1.18, .96, -.06)), ((.90, 1.05, -.2), (1.34, 1.34, -.02)), ((.97, 1.3, -.12), (1.20, 1.70, .05)), ((.24, .38, -.16), (.34, .50, .20))]
-        m = lambda q: (sd * q[0], q[1], q[2]); r = [.085, .078, .066, .050, .008]; return [(m(a), m(b), r[i], r[i + 1]) for i, (a, b) in enumerate(zip(P[:-1], P[1:]))] + [(m(a), m(b), .050, .007) for a, b in T]
-    def draw(s, only=None):
-        P = Pad(); J = []; add = lambda z, f, tag='': J.append((z, tag, f))
-        def bone(a, b, r0, r1, pal=SKIN, k0=0, k1=0):
-            def f(): P.bar(px(a), px(b), r0, r1); [P.dot(px(q), k) for q, k in ((a, k0), (b, k1)) if k]; P.part(pal, 2 if r0 > 2 else 1, 1)
-            return f
-        def rags(a, b, n, L):   # 뼈에 걸린 해진 털 가닥
-            def f():
-                for i in range(n): t = (i + .5) / n; q = px(a + (b - a) * t); l = L * (.6 + .5 * abs(math.sin(i * 2.4 + 1))); P.poly([(q[0] - 3, q[1] - 2), (q[0] + 3, q[1] - 2), (q[0] + 1, q[1] + l), (q[0], q[1] + l)])
-                P.part(FUR, 1, 1)
-            return f
-        for hp, kn, an, f, sd in s.legs:
-            z = hp[2] - 1.2; add(z, bone(an, f + v(0, .12, 0), 2.2, 2, k0=3)); add(z + .02, bone(kn, an, 2.8, 2, k0=4)); add(z + .04, bone(hp, kn, 3.4, 2.6, k0=4, k1=4)); add(z + .05, rags(hp + (kn - hp) * .05, hp + (kn - hp) * .75, 4, 15))
-            def hoof(f=f): x, y = px(f); P.poly([(x - 2, y - 4), (x + 2, y - 4), (x + 4, y + 3), (x - 4, y + 3)]); P.part(CLAW, 2, 1)
-            add(z + .06, hoof)
-        c = s.chest; at = lambda x, y, z=0: px(c + s.rt * x + s.up * y + s.fr * z)
-        def torso():
-            h, b = s.hip, c - s.up * .42; n = 5
-            for i in range(n + 1): q = px(b + (h - b) * i / n); P.dot(q, 3.6, 2); P.part(SKIN, 1, 1)
-            for sd in (-1, 1): P.poly([px(h + v(0, -.08, 0)), px(h + v(sd * .34, .20, 0)), px(h + v(sd * .38, .04, 0)), px(h + v(sd * .16, -.16, 0))]); P.part(SKIN, 1, 1)
-            P.poly([at(-.34, .46), at(.34, .46), at(.46, .12), at(.40, -.34), at(.12, -.52), at(-.12, -.52), at(-.40, -.34), at(-.46, .12)]); P.part(DARK, 0, 0)
-            for i in range(6):   # 갈비뼈: 한 줄씩 밝은 선과 그 아래 그늘 선
-                y = .36 - i * .145; a = (.40, .45, .46, .44, .39, .32)[i]
-                for sd in (-1, 1):
-                    L = [at(sd * a * t, y - .10 * math.sin(t * 1.57) + .03, .32 * (1 - t * t)) for t in (1, .8, .55, .3, .06)]; Q = [(round(x), round(y)) for x, y in L]
-                    P.d.line([(x, y + 1) for x, y in Q], fill=1, width=1); P.flat(SKIN[0]); P.d.line(Q, fill=1, width=1); P.flat(SKIN[2] if i < 3 else SKIN[1])
-            P.bar(at(0, .40, .30), at(0, -.22, .36), 1.4, .8); P.part(SKIN, 1, 0, False)
-            for sd in (-1, 1): P.bar(at(sd * .05, .44, .2), at(sd * .56, .36, 0), 1.6, 2); P.part(SKIN, 1, 1)
-        add(c[2] - .3, torso)
-        def cloak():    # 어깨와 목덜미를 덮은 털
-            n = px(s.neck); P.dot(n, 10, 8); L = [at(-.66, .30), at(-.50, .52), at(0, .62), at(.50, .52), at(.66, .30)]; P.poly(L + [at(.44, .22), at(.20, .40), at(0, .34), at(-.20, .40), at(-.44, .22)]); P.dot(at(-.55, .32), 5.5); P.dot(at(.55, .32), 5.5)
-            for i, x in enumerate((-.72, -.62, -.52, -.42, .42, .52, .62, .72)): q = at(x, .24); l = (15, 22, 13, 18, 16, 14, 24, 13)[i]; P.poly([(q[0] - 3, q[1] - 3), (q[0] + 3, q[1] - 3), (q[0] + 1, q[1] + l), (q[0], q[1] + l)])
-            P.part(FUR, 2, 1)
-            for i, x in enumerate((-.5, -.3, -.08, .14, .34, .54)): q = at(x, .44); P.d.line([(round(q[0]), round(q[1])), (round(q[0]) + (i % 2), round(q[1]) + 5)], fill=1)
-            P.flat(FUR[0])
-        add(c[2] + .1, cloak)
-        for k in 'LR':
-            sh, el, w, q, sd = s.arms[k]; add((sh[2] + el[2]) / 2 + .15, bone(sh, el, 2.8, 2.1, k0=4, k1=3.6)); add((sh[2] + el[2]) / 2 + .16, rags(sh + (el - sh) * .08, el, 5, 14)); add((el[2] + w[2]) / 2 + .2, bone(el, w, 2.4, 1.8, k0=3.4, k1=2.8))
-            def hand(k=k, w=w, el=el):
-                F = s.fingers(k); pm = w + (w - el) / np.linalg.norm(w - el) * .14
-                for _, a, b, c1, t in F:
-                    A, B, C, T = map(px, (a, b, c1, t)); P.bar(px(w), A, 1.4, 1.2); P.bar(A, B, 1.3, 1); P.dot(B, 1.4); P.bar(B, C, 1, .9); P.part(SKIN, 1, 0); P.bar(C, T, 1.1, .4); P.part(CLAW, 0, 0); P.set(*T, CLAW[2])
-                P.dot(px(pm), 4, 3.4); P.part(SKIN, 2, 1)
-            add(w[2] + .35, hand, 'hand')
-        add(s.hc[2] + .25, lambda: s.head(P, 'horn'), 'horn'); add(s.hc[2] + .3, lambda: s.head(P), 'head'); J.sort(key=lambda j: j[0])
-        for _, tag, f in J:
-            if only is None or tag == only: f()
-        return P.a
-    def head(s, P, what=None):   # 사슴 해골. y: 옆으로 돌림, x: 숙임(+)과 젖힘(-), z: 갸웃
-        y, x, z = s.hd; cx, cy = px(s.hc); m = min(1.12, max(.42, 1 + x * .95)); c, n = math.cos(z), math.sin(z)
-        def T(a, b): a += y * 16 * max(0, b) / 24 + y * 3; b = b * (m if b > 4 else 1); return (cx + a * c - b * n, cy + a * n + b * c)
-        if what == 'horn':
-            for sd in (-1, 1):
-                for a, b, r0, r1 in s.antler(sd): P.bar(T(a[0] * 33, -a[1] * 33 - 1), T(b[0] * 33, -b[1] * 33 - 1), r0 * 32, max(.6, r1 * 30))
-                P.part(HORN, 1, 1)
-            return
-        for sd in (-1, 1): P.poly([T(sd * 9, -6), T(sd * 15, -10), T(sd * 20, -7), T(sd * 15, -3), T(sd * 9, -2)]); P.part(FUR, 1, 1)
-        J = s.jaw * 21; jt = lambda a, b: (lambda q: (q[0] - J * n, q[1] + J * c))(T(a, b))
-        if s.jaw > .08: P.poly([T(-6, 7), T(6, 7), jt(5, 20), jt(-5, 20)]); P.part([(70, 16, 16), (112, 28, 24), (112, 28, 24)], 0, 0)
-        P.poly([T(-8, 4), T(-5, 6), jt(-2, 19), jt(2, 19), T(5, 6), T(8, 4), jt(5, 21), jt(3, 25), jt(-3, 25), jt(-5, 21)]); P.part(BONE, 1, 0)
-        if s.jaw > .2:
-            for a in (-3, 0, 3): q = jt(a, 19); P.bar(q, (q[0] + 3 * n, q[1] - 3 * c), .8, .4); P.flat(BONE[2])
-        P.poly([T(-9, -9), T(-5, -13), T(5, -13), T(9, -9), T(11, -2), T(9, 4), T(6, 8), T(5.5, 15), T(5, 23), T(-5, 23), T(-5.5, 15), T(-6, 8), T(-9, 4), T(-11, -2)]); P.part(BONE, 3, 1)
-        P.poly([T(-5, 9), T(-2.5, 11), T(-3, 17), T(-4.5, 16)]); P.flat(BONE[0]); P.poly([T(0, -11), T(1, -6), T(0, -1), T(.6, -6)]); P.flat(BONE[0])
-        for sd in (-1, 1):
-            q = T(sd * 5.8, .4); P.poly([T(sd * 2.2, .5), T(sd * 5, -3), T(sd * 9.4, -5), T(sd * 9.6, 0), T(sd * 7.4, 4.2), T(sd * 4, 4)]); P.part([OUT] * 3, 0, 0); P.dot(T(sd * 1.7, 19), 1, 1.6); P.flat(OUT); X, Y = round(q[0]), round(q[1])
-            for dx, dy, col in ((-1, 0, 1), (0, 1, 1), (1, 1, 2), (-1, 1, 2), (1, 0, 1), (0, 0, 0)): P.set(X + dx, Y + dy, ((255, 244, 190), (255, 160, 52), (196, 66, 28))[col])
-        for a in (-4, -1.3, 1.3, 4): q = T(a, 23); P.bar(q, (q[0] - 3.4 * n, q[1] + 3.4 * c), .9, .3); P.flat(BONE[2]); P.set(q[0] - 1, q[1], OUT)
-    def mouth(s): y, x, z = s.hd; X, Y = px(s.hc); b = 24 * min(1.12, max(.42, 1 + x * .95)) + s.jaw * 9; a = y * 19; return X + a * math.cos(z) - b * math.sin(z), Y + a * math.sin(z) + b * math.cos(z)
-A = lambda **k: k
-G = dict(L=(-1.6, 1.22, 1.0), R=(1.6, 1.22, 1.0), hy=1.45, bow=1.0, neck=.6, wide=.95)      # 네발로 웅크림
-POSES = {
-    'low': A(**G), 'twL': A(**{**G, 'head': (.25, .05, 1.15), 'jaw': .25}), 'twR': A(**{**G, 'head': (-.35, -.1, -.95), 'jaw': .5, 'hy': 1.55}),                             # 웅크림, 고개 꺾기
-    'cr1': A(hy=1.65, bow=1.15, neck=.4, lean=-.16, L=(-1.0, 1.25, 2.0), R=(1.95, 1.22, .1), wide=.95, step=1, lift=(0, .55), head=(.2, 0, .55), jaw=.4), 'cr2': A(hy=1.65, bow=1.15, neck=.4, lean=.16, L=(-1.95, 1.22, .1), R=(1.0, 1.25, 2.0), wide=.95, step=-1, lift=(.55, 0), head=(-.2, 0, -.55), jaw=.4),   # 네발 걸음
-    'roar': A(hy=2.72, bow=-.12, neck=-.2, head=(0, -.55, 0), jaw=1, L=(-2.75, 3.55, .5), R=(2.75, 3.55, .5), open=1), 'roar2': A(hy=2.66, bow=-.05, neck=0, head=(.35, -.45, .5), jaw=.8, L=(-2.95, 3.15, .6), R=(2.6, 4.0, .4), open=1, lean=.08),   # 벌떡 일어나 포효
-    'grab': A(hy=1.35, bow=1.15, lean=.38, neck=.2, head=(.25, 0, -.35), jaw=.9, R=(2.25, 1.05, 1.9), L=(-1.8, 1.22, .5), open=1, wide=1.05),
-    'up': A(hy=2.6, bow=.05, lean=.26, neck=.3, head=(.3, .1, -.55), jaw=.3, R=(2.2, 5.35, -.1), L=(-1.7, 2.0, 1.1), open=.6), 'sw1': A(hy=2.2, bow=.5, lean=.12, head=(.1, .1, -.2), jaw=.8, R=(2.7, 2.7, 1.5), L=(-1.9, 2.3, .2), open=1), 'sw2': A(hy=1.75, bow=.9, lean=-.24, head=(-.2, .1, .3), jaw=1, R=(.2, 1.35, 2.2), L=(-2.5, 2.9, -.4), open=1, wide=.9), 'sw3': A(hy=1.65, bow=.9, lean=-.42, head=(-.4, .05, .6), jaw=.6, R=(-1.75, 1.5, 1.7), L=(-2.7, 3.1, -.5), open=.9, wide=1.0),
-    'hold': A(hy=1.55, bow=.85, neck=.5, head=(.1, .2, .85), jaw=.1, L=(-.55, 1.75, 1.95), R=(.55, 1.75, 1.95), open=.3, wide=1.0), 'str': A(hy=1.5, bow=.95, neck=.5, head=(-.1, .2, -.7), jaw=.6, L=(-.45, 1.70, 2.0), R=(.45, 1.70, 2.0), open=.2, wide=1.05),   # 갸웃거리며 들여다봄
-    'rip': A(hy=2.45, bow=0, neck=.1, head=(0, -.4, -.3), jaw=1, L=(-2.5, 3.2, 1.0), R=(2.5, 3.2, 1.0), open=.6), 'rip2': A(hy=2.6, bow=-.1, head=(.1, -.5, .35), jaw=1, L=(-2.85, 3.0, .7), R=(2.85, 3.0, .7), open=.8),
-    'eat': A(hy=1.15, bow=.95, neck=.5, head=(0, -.1, .1), jaw=1, L=(-.50, 1.75, 1.75), R=(.50, 1.75, 1.75), open=.25, wide=1.15), 'gnL': A(hy=1.12, bow=1.0, neck=.6, head=(.45, .25, .6), jaw=.15, L=(-.62, 1.72, 1.75), R=(.40, 1.80, 1.75), open=.25, wide=1.15), 'gnR': A(hy=1.18, bow=.95, neck=.6, head=(-.45, .15, -.6), jaw=.75, L=(-.40, 1.80, 1.75), R=(.62, 1.72, 1.75), open=.25, wide=1.15),   # 쪼그려 앉아 뜯어 먹음
-    'over': A(hy=2.72, bow=-.1, neck=.2, head=(0, -.1, .15), jaw=.6, L=(-1.1, 5.7, .4), R=(1.1, 5.7, .4), open=.5), 'slam': A(hy=1.35, bow=1.15, neck=.3, head=(0, 0, .2), jaw=1, L=(-.62, 1.25, 1.9), R=(.62, 1.25, 1.9), open=1, wide=1.1),
-}
-# 동작표: [시각, 자세]. 자세 사이는 아래 bake가 중간 그림을 채움. 멈칫하다가 갑자기 움직이도록 간격을 일부러 고르지 않게 둠
-CLIPS = {
-    'enter': [[0, 'low'], [.14, 'cr1'], [.30, 'cr2'], [.44, 'cr1'], [.58, 'cr2'], [.70, 'low'], [.8, 'low']],
-    'roar': [[0, 'low'], [.12, 'low'], [.18, 'twL'], [.40, 'twL'], [.47, 'twR'], [.64, 'twR'], [.70, 'low'], [.88, 'roar'], [.98, 'roar2'], [1.08, 'roar'], [1.18, 'roar2'], [1.28, 'roar'], [1.4, 'low']],
-    'throw': [[0, 'low'], [.13, 'grab'], [.24, 'grab'], [.44, 'up'], [.52, 'up'], [.58, 'sw1'], [.63, 'sw2'], [.70, 'sw3'], [.80, 'sw3'], [.95, 'low']],
-    'tear': [[0, 'low'], [.13, 'grab'], [.22, 'grab'], [.36, 'hold'], [.48, 'hold'], [.54, 'str'], [.62, 'str'], [.70, 'rip'], [.92, 'rip2'], [1.1, 'low']],
-    'eat': [[0, 'low'], [.13, 'grab'], [.22, 'grab'], [.40, 'eat'], [.47, 'eat']] + [[round(.53 + i * .08, 2), 'gnR' if i % 2 else 'gnL'] for i in range(8)] + [[1.20, 'eat'], [1.35, 'low']],
-    'claw': [[0, 'low'], [.12, 'up'], [.15, 'up'], [.21, 'sw1'], [.26, 'sw2'], [.32, 'sw3'], [.38, 'sw3'], [.5, 'low']],
-    'king': [[0, 'low'], [.13, 'grab'], [.36, 'grab'], [.46, 'low'], [.62, 'over'], [.73, 'over'], [.80, 'slam'], [.90, 'slam'], [1.02, 'over'], [1.10, 'slam'], [1.20, 'slam'], [1.32, 'over'], [1.40, 'slam'], [1.66, 'slam'], [1.86, 'roar'], [1.97, 'roar2'], [2.08, 'roar'], [2.19, 'roar2'], [2.30, 'roar'], [2.41, 'roar2'], [2.75, 'roar2']],
-}
-BASE = dict(L=(-1.75, 1.35, .6), R=(1.75, 1.35, .6), hy=2.45, lean=0, bow=.35, neck=.5, head=(0, 0, 0), jaw=0, open=.5, wide=.62, step=0, lift=(0, 0))
-def mix(a, b, f): a, b = {**BASE, **POSES[a]}, {**BASE, **POSES[b]}; return {k: lerp(a[k], b[k], f) if isinstance(a[k], tuple) else a[k] + (b[k] - a[k]) * f for k in BASE}
-def bake():     # 쓰인 자세쌍마다 필요한 만큼 중간 그림. 거꾸로 가는 동작은 같은 그림을 되씀
-    N = {}; use = list(POSES)
-    for c in CLIPS.values():
-        for (t, a), (u, b) in zip(c, c[1:]):
-            if a != b: k = tuple(sorted((a, b), key=use.index)); N[k] = max(N.get(k, 0), min(6, max(1, round((u - t) * 34) - 1)))
-    jobs = [(q, q, 0) for q in use]; tw = {}
-    for (a, b), n in N.items(): tw[a + '-' + b] = [len(jobs), n]; jobs += [(a, b, (i + 1) / (n + 1)) for i in range(n)]
-    return jobs, {q: i for i, q in enumerate(use)}, tw
-def statue():   # 카드 설명에 나오는 석상과, 모은 조각만 색이 돌아온 겹
-    o = Wendigo(head=(0, .15, .12)); a = o.draw(); st = a.copy(); g = a[..., :3].astype(int) @ np.array([3, 6, 1]) / 10; ramp = np.array([OUT, (52, 47, 44), (80, 74, 69), (110, 103, 95), (138, 130, 120)]); st[..., :3] = ramp[np.clip((g / 46).astype(int), 0, 4)]; st[a[..., 3] == 0] = 0
-    core = np.zeros_like(a); cx, cy = map(round, px(o.chest + v(0, -.10, .3)))
-    for y in range(H):
-        for x in range(W):
-            d = math.hypot(x - cx, (y - cy) * (1.15 if y < cy else .85)) + (3 if abs(x - cx) < 2 and y < cy else 0)
-            if d < 9: core[y, x] = (*((255, 236, 170) if d < 2.5 else (255, 143, 46) if d < 5 else (216, 67, 58) if d < 7.5 else (110, 26, 26)), 255)
-    return tuple(Image.fromarray(q) for q in (st, o.draw('horn'), o.draw('hand'), core))
-def icon(kind):   # 조각 카드 40×40: 부러진 뿔 한 짝, 잘린 손
-    P = Pad()
-    if kind == 'iHorn':
-        for a, b, r0, r1 in Wendigo().antler(1): P.bar((4 + (a[0] - .1) * 26, 38 - (a[1] - .25) * 24), (4 + (b[0] - .1) * 26, 38 - (b[1] - .25) * 24), r0 * 34, max(.7, r1 * 28))
-        P.part(HORN, 2, 1)
-    else:
-        P.bar((20, 40), (20, 28), 3, 2.6); P.part(SKIN, 2, 1)
-        for x, sp, l in ((14, -4, 20), (18, -1.5, 25), (22, 1.5, 24), (26, 5, 19)): b = (x + sp, 27 - l * .42); c = (x + sp * 1.3, 27 - l * .68); P.bar((x * .6 + 8, 27), b, 1.8, 1.4); P.dot(b, 1.8); P.bar(b, c, 1.4, 1.2); P.part(SKIN, 1, 1); P.bar(c, (x + sp * 1.1, 27 - l), 1.4, .4); P.part(CLAW, 1, 0)
-        P.bar((15, 29), (8, 23), 1.8, 1.4); P.part(SKIN, 1, 1); P.bar((8, 23), (7, 15), 1.4, .4); P.part(CLAW, 1, 0); P.dot((20, 26), 6.5, 4.5); P.part(SKIN, 2, 1)
-    return Image.fromarray(P.a[:40, :40])
+K=(11,8,8); D1=(36,27,25); D2=(70,56,48); M=(118,102,84); L=(176,160,132); H=(226,214,184); W_=(250,244,222)
+R0=(48,10,10); R1=(98,20,17); R2=(160,38,28); G0=(40,44,42); G1=(74,80,73); G2=(118,126,112)
+A0=(33,22,17); A1=(74,50,34); A2=(124,88,56); A3=(178,138,92)
+HW,HH=220,206
+class Ink:
+    def __init__(s,w,h,seed=0,T=None,j=.7): s.im=Image.new('RGBA',(w,h)); s.d=ImageDraw.Draw(s.im); s.r=random.Random(seed); s.T=T or (lambda x,y:(x,y)); s.j=j; s.w=w; s.h=h
+    def q(s,p,jit=True):
+        x,y=s.T(*p[:2]); a=s.j if jit else 0; return (round(x+s.r.uniform(-a,a)),round(y+s.r.uniform(-a,a)))
+    def P(s,c,*pts): s.d.polygon([s.q(p) for p in pts],fill=c+(255,))
+    def L(s,c,*pts,w=1): s.d.line([s.q(p) for p in pts],fill=c+(255,),width=w)
+    def spike(s,c,x,y,dx,dy,w):   # 뿌리가 굵고 끝이 뾰족한 가닥
+        l=math.hypot(dx,dy) or 1; nx,ny=-dy/l*w,dx/l*w; s.P(c,(x+nx,y+ny),(x+dx*.55+nx*.5+dy*.08,y+dy*.55+ny*.5),(x+dx,y+dy),(x+dx*.5-nx*.5,y+dy*.5-ny*.5),(x-nx,y-ny))
+    def outline(s,c=K):
+        a=np.array(s.im); m=a[...,3]>0; o=np.zeros_like(m); o[1:]|=m[:-1]; o[:-1]|=m[1:]; o[:,1:]|=m[:,:-1]; o[:,:-1]|=m[:,1:]; a[o&~m]=(*c,255); return Image.fromarray(a)
+def head(jaw=0,tilt=0,sx=1,sy=1,turn=0,seed=0,blood=1,brow=0):
+    cx,cy=HW/2,104; c,n=math.cos(tilt),math.sin(tilt)
+    def T(x,y): x=x*sx+turn*max(0,(y+20))*.22; y*=sy; return cx+x*c-y*n, cy+x*n+y*c
+    I=Ink(HW,HH,seed,T); fix=random.Random(5)     # fix: 프레임이 바뀌어도 같은 모양, I.r: 떨리는 선
+    # 뿔: 굵은 줄기에서 갈라짐, 좌우가 다르고 하나는 부러짐
+    for sd,br in ((-1,[(9,-34),(17,-46),(31,-55),(43,-70),(47,-88),(42,-104)]),(1,[(9,-34),(19,-45),(35,-51),(50,-62),(58,-79),(54,-97)])):
+        n_=len(br)
+        for lay,(c1,dw) in enumerate(((K,2.2),(A1,0),(A2,-1.5))):
+            for i in range(n_-1):
+                (x0,y0),(x1,y1)=br[i],br[i+1]; w0,w1=6.4-i*1.05+dw,6.4-(i+1)*1.05+dw
+                if w1<.4: continue
+                off=-1.2 if lay==2 else 0; l=math.hypot(x1-x0,y1-y0); nx,ny=-(y1-y0)/l,(x1-x0)/l
+                I.P(c1,(sd*x0+sd*nx*w0+off,y0+ny*w0+off),(sd*x1+sd*nx*w1+off,y1+ny*w1+off),(sd*x1-sd*nx*w1+off,y1-ny*w1+off),(sd*x0-sd*nx*w0+off,y0-ny*w0+off))
+            for i,dx,dy,w in ((1,-2,-24,3),(2,14,-20,3),(3,-12,-22,2.6),(3,17,-10,2.4),(4,-12,-16,2),(4,12,-14,2)) if sd<0 else ((1,2,-22,3),(2,-4,-27,3),(3,19,-14,2.8),(4,-13,-18,2.2)):
+                if w+dw<.5: continue
+                x,y=br[i]; I.spike(c1,sd*x,y,sd*dx*(1 if lay else 1.12),dy*(1 if lay else 1.1),w+dw*.8)
+        for i in range(9): t=i/9*4.4; a=int(t); f=t-a; x=br[a][0]+(br[a+1][0]-br[a][0])*f; y=br[a][1]+(br[a+1][1]-br[a][1])*f; I.L(A0,(sd*x+2,y+2),(sd*x+4,y-3))
+        # 뿔에 걸린 살가죽
+        x,y=br[2]; I.spike(R1,sd*x,y,sd*2,17,1.6); I.spike(D1,sd*(x+7),y-6,sd*1,22,1.8)
+    # 목덜미 갈기 (얼굴 뒤)
+    for i in range(54):
+        a=-.5+i/53*4.14; rr=fix.uniform(30,40); x=math.cos(a)*29; y=math.sin(a)*34-6; I.spike((K,(26,19,17),D1,(52,38,31))[i%4],x,y,math.cos(a)*rr*.55,abs(math.sin(a))*rr*.55+16,4.2)
+    # 귀: 찢어짐
+    for sd in (-1,1): I.P(K,(sd*20,-28),(sd*47,-33),(sd*41,-26),(sd*45,-20),(sd*33,-19),(sd*22,-14)); I.P(D1,(sd*24,-25),(sd*41,-31),(sd*36,-25),(sd*26,-19)); I.L(R1,(sd*27,-23),(sd*36,-27))
+    J=jaw*32; W=1-jaw*.06
+    # 벌어진 입 속
+    I.P(K,(-25,12),(25,12),(21*W,30+J),(12,52+J),(-12,52+J),(-21*W,30+J))
+    if jaw>.12:
+        I.P(R0,(-17,22),(17,22),(15,32+J*.9),(8,44+J*.9),(-8,44+J*.9),(-15,32+J*.9)); I.P(R1,(-7,34+J*.55),(6,32+J*.55),(9,42+J*.9),(0,47+J),(-9,42+J*.9)); I.L(R2,(-2,36+J*.55),(-1,43+J*.9)); I.P(K,(-9,20),(9,20),(7,28+J*.5),(-7,28+J*.5))
+    # 아래턱: 두 갈래 뼈와 이빨
+    for sd in (-1,1):
+        lit=sd<0; I.P(K,(sd*29,4),(sd*31*W,24+J*.5),(sd*25*W,44+J),(sd*10,60+J),(0,59+J),(0,50+J),(sd*11,46+J),(sd*19*W,30+J*.7),(sd*23,10))
+        I.P(L if lit else D2,(sd*27,8),(sd*28*W,25+J*.5),(sd*22*W,42+J),(sd*9,57+J),(0,56+J),(0,52+J),(sd*10,49+J),(sd*19*W,36+J*.8),(sd*24*W,20+J*.4))
+        I.P(H if lit else M,(sd*27,10),(sd*27*W,25+J*.5),(sd*22*W,38+J),(sd*24*W,22+J*.4)); I.P(D2 if lit else D1,(sd*15,49+J),(sd*9,57+J),(0,56+J),(0,54+J))
+        I.L(D1,(sd*22*W,33+J*.8),(sd*19*W,42+J)); I.L(D1,(sd*8,51+J),(sd*7,56+J))
+        for k,(x,l) in enumerate(((3,8),(7.5,13),(12,9),(15.5,11),(18.5,8),(21,7))): y=52+J-(x/21)**2*17-(J*.22 if x>14 else 0); I.spike(K,sd*x,y+2,sd*-.8,-l-1.5,2.4); I.spike(H if (lit or k<2) else L,sd*x,y+1,sd*-.8,-l,1.5); I.L(M,(sd*x+1,y),(sd*x+1,y-l*.35))
+    # 찢어진 볼: 턱이 벌어지면 힘줄이 늘어남
+    for sd in (-1,1):
+        for k in range(4): x=26-k*2.4; I.L(R1 if k%2 else D2,(sd*x,6+k*3),(sd*(x-1.5+math.sin(k*2)*1.5),16+J*.35),(sd*(x-.5)*W,24+J*.62),w=2 if k<2 else 1)
+    # 두개골: 큰 면부터. 왼쪽은 빛, 오른쪽은 어둠
+    I.P(K,(-15,-43),(-5,-47),(7,-46),(17,-41),(26,-31),(31,-17),(32,-4),(29,7),(21,13),(17,26),(14,38),(6,43),(-7,43),(-15,37),(-18,25),(-22,13),(-30,7),(-33,-4),(-31,-18),(-25,-32))
+    I.P(L,(-14,-41),(-4,-45),(6,-44),(15,-39),(24,-30),(29,-16),(29,-4),(26,5),(19,11),(15,25),(12,36),(5,41),(-6,41),(-13,36),(-16,24),(-20,12),(-28,5),(-31,-4),(-29,-18),(-23,-31))
+    I.P(D2,(6,-44),(15,-39),(24,-30),(29,-16),(29,-4),(26,5),(19,11),(15,25),(12,36),(5,41),(3,26),(5,6),(3,-12),(7,-28))
+    I.P(D1,(17,-36),(24,-30),(29,-16),(29,-4),(26,5),(19,11),(15,25),(12,36),(10,24),(13,10),(22,2),(24,-12),(20,-26))
+    I.P(H,(-13,-40),(-4,-44),(1,-43),(0,-31),(-6,-24),(-19,-24),(-22,-30)); I.P(W_,(-11,-39),(-5,-42),(-4,-34),(-12,-29),(-18,-29))
+    I.P(H,(-30,-4),(-27,-9),(-22,1),(-17,7),(-14,11),(-20,11),(-27,4)); I.P(W_,(-28,-3),(-26,-5),(-21,4),(-24,4))
+    I.P(M,(3,-43),(7,-43),(5,-30),(8,-20),(2,-18),(0,-28))
+    # 콧대와 주둥이
+    I.P(H,(-5,-18),(0,-20),(1,4),(-1,20),(-9,22),(-10,6)); I.P(W_,(-4,-14),(-1,-15),(-2,8),(-5,16),(-7,6)); I.P(D2,(-14,8),(-10,8),(-9,22),(-12,33),(-15,24)); I.P(M,(-13,24),(-8,23),(-7,36),(-12,35))
+    # 눈구멍: 찡그린 세모꼴, 크기가 다름
+    b=brow*4
+    I.P(K,(-27,-20+b*.2),(-19,-24),(-9,-17+b),(-5,-9+b),(-8,-1),(-14,3),(-22,0),(-28,-8)); I.P(K,(26,-23+b*.2),(17,-25),(8,-18+b),(4,-10+b),(7,1),(14,4),(22,-1),(28,-10))
+    I.P(R0,(-24,-7),(-18,-3),(-11,-2),(-14,1),(-21,-1)); I.P(R0,(23,-9),(17,-3),(10,-1),(14,2),(21,-3))
+    I.P(W_,(-30,-21),(-19,-28),(-7,-20+b),(-4,-12+b),(-9,-17+b),(-19,-23)); I.P(M,(28,-24),(17,-29),(6,-21+b),(3,-12+b),(8,-18+b),(17,-25))
+    # 콧구멍
+    I.P(K,(-1,20),(-8,25),(-8,33),(-3,35),(-1,29)); I.P(K,(1,20),(7,25),(8,33),(3,35),(1,29)); I.L(L,(0,19),(0,31))
+    # 금과 패인 자국
+    I.L(K,(-2,-45),(-4,-37),(1,-32),(-2,-25),(2,-19)); I.L(D2,(-4,-37),(-10,-34),(-12,-30)); I.L(K,(12,-39),(10,-33),(14,-28)); I.L(D1,(-26,-1),(-21,3),(-22,8)); I.L(D2,(-9,2),(-11,9),(-9,14)); I.L(D2,(-4,8),(-6,14)); I.L(K,(16,8),(13,16),(14,22))
+    for i in range(16): x,y=fix.uniform(-14,-2),fix.uniform(-40,30); I.L(M,(x,y),(x+fix.uniform(-1,1),y+fix.uniform(1,3)))
+    for i in range(9): x,y=fix.uniform(5,20),fix.uniform(-38,24); I.L(M,(x,y),(x-1,y+fix.uniform(2,4)))
+    # 썩은 가죽 조각: 이마와 볼에 붙은 채 늘어짐
+    I.P(G0,(11,-45),(20,-39),(28,-27),(31,-12),(27,-17),(24,-28),(18,-33),(14,-36)); I.P(G1,(14,-42),(20,-37),(25,-29),(20,-33)); [I.spike(G0,x,y,dx,dy,2) for x,y,dx,dy in ((29,-14,2,14),(25,-22,1,9),(27,4,3,17),(-28,4,-3,15),(22,9,2,15),(-21,11,-2,13))]
+    # 윗니: 길이가 제멋대로인 긴 송곳니
+    for k,(x,l) in enumerate(((-16.5,9),(-12.5,15),(-8,10),(-4,19),(0,9),(4.5,14),(9,18),(13,9),(16.5,13))):
+        y=41-(abs(x)/17)**2*14; I.spike(K,x,y-3,x*.03,l+4,3.2); I.spike((W_ if x<0 else L) if k%3 else (H if x<0 else M),x,y-2,x*.03,l+1.5,2.1); I.L(D2,(x+1,y-1),(x+1,y+l*.3))
+    # 피
+    if blood:
+        for x,y,l in ((-12,37,11),(-3,41,19),(13,33,15)): I.spike(R1,x,y,0,l*(1+jaw*.4),1.2); I.L(R2,(x,y),(x,y+l*.4))
+        if jaw>.3: [I.L(L if k%2 else R2,(x,40),(x+.5,48+J*.5),(x*1.1,52+J*.85)) for k,x in enumerate((-9,2,11))]   # 늘어지는 침
+    # 눈: 깊은 곳의 작은 점
+    for x,y,r in ((-15,-9,1),(14,-9,0)):
+        X,Y=map(round,I.T(x+turn*3,y)); I.d.rectangle([X-1-r,Y-1,X+1+r,Y+1],fill=(150,36,20,255)); I.d.rectangle([X-r,Y-1,X+r,Y],fill=(255,196,96,255)); I.d.point((X,Y),fill=(255,255,240,255))
+    return I.outline()
+
+S0=(30,28,26); S1=(66,68,60); S2=(116,120,104); S3=(168,170,148); S4=(212,212,188); C0=(20,15,13); C1=(58,48,42); C2=(120,106,88)
+UW,UH=96,100
+# 손가락: 마디마다 굵기가 변하는 휜 가닥. (뿌리, 마디1, 마디2, 손톱 끝)
+HANDS={
+ 'grip':dict(w=(48,2),palm=[(30,14),(40,6),(56,6),(66,14),(64,26),(48,29),(31,26)],f=[((32,20),(20,24),(14,42),(17,64)),((40,24),(34,34),(31,54),(35,79)),((51,25),(50,36),(50,58),(53,84)),((61,22),(66,32),(68,51),(69,74)),((65,14),(80,16),(86,28),(83,46))]),
+ 'open':dict(w=(48,2),palm=[(33,20),(42,10),(55,10),(64,20),(63,36),(48,42),(33,36)],f=[((35,24),(16,28),(5,44),(4,64)),((38,36),(26,48),(18,66),(20,88)),((47,40),(45,54),(43,74),(47,96)),((58,37),(66,50),(71,68),(70,90)),((63,22),(80,26),(90,40),(90,58))]),
+ 'half':dict(w=(48,2),palm=[(32,18),(42,8),(55,8),(65,18),(65,36),(48,42),(32,36)],f=[((35,24),(20,32),(18,48),(28,60)),((38,36),(28,50),(26,66),(36,78)),((47,40),(44,56),(44,72),(50,82)),((58,37),(66,50),(66,66),(58,78)),((63,22),(78,30),(80,46),(70,60))]),
+ 'fist':dict(w=(48,2),palm=[(30,18),(40,8),(56,8),(67,18),(69,38),(58,50),(38,50),(28,38)],f=[((62,34),(70,44),(62,54),(50,50)),((56,40),(60,54),(50,61),(42,52)),((46,42),(47,57),(38,60),(35,49)),((36,38),(34,53),(27,52),(30,41)),((64,22),(76,34),(66,48),(52,44))]),
+ 'flat':dict(w=(48,6),palm=[(30,26),(42,14),(54,14),(66,26),(66,42),(48,48),(30,42)],f=[((33,30),(16,30),(4,38),(0,50)),((36,42),(22,52),(10,66),(8,82)),((47,46),(44,60),(42,78),(44,95)),((59,43),(72,54),(82,68),(86,84)),((64,28),(80,28),(91,36),(95,48))]),
+ 'claw':dict(w=(40,4),palm=[(26,18),(38,10),(52,14),(60,26),(54,40),(38,42),(26,32)],f=[((30,34),(32,52),(46,68),(66,74)),((38,38),(44,54),(60,64),(82,66)),((46,37),(56,48),(72,54),(93,52)),((54,30),(66,37),(80,38),(95,32)),((52,18),(66,16),(78,14),(90,6))])}
+def curve(p,n=26):       # 점들을 지나는 부드러운 곡선
+    p=[p[0]]+list(p)+[p[-1]]; o=[]
+    for i in range(1,len(p)-2):
+        a,b,c,d=p[i-1:i+3]
+        for k in range(n): t=k/n; o.append(tuple(.5*(2*b[q]+(c[q]-a[q])*t+(2*a[q]-5*b[q]+4*c[q]-d[q])*t*t+(3*b[q]-a[q]-3*c[q]+d[q])*t**3) for q in (0,1)))
+    return o+[p[-1]]
+def hand(k,seed=0):
+    I=Ink(UW,UH,seed,None,0); h=HANDS[k]; r=random.Random(seed*7+1); jit=lambda p:(p[0]+r.uniform(-.9,.9),p[1]+r.uniform(-.9,.9))
+    def dot(c,x,y,rr):
+        if rr>.3: I.d.ellipse([round(x-rr),round(y-rr),round(x+rr),round(y+rr)],fill=c+(255,))
+    def finger(p,k0=0):
+        q=curve([jit(a) for a in p]); n=len(q)
+        def wd(t): return 1.1+3.1*(1-t)**.7+.9*math.exp(-((t-.33)/.07)**2)+.8*math.exp(-((t-.66)/.06)**2) if t<.72 else 2.9*(1-(t-.72)/.28)**.8+.2
+        for lay in range(4):
+            for i,(x,y) in enumerate(q):
+                t=i/(n-1); w=wd(t); nail=t>.74
+                if lay==0: dot(K,x,y,w+1.2)
+                elif lay==1: dot(C1 if nail else S0 if t>.62 else S1,x,y,w)
+                elif lay==2: dot(C2 if nail else S1 if t>.62 else S2,x-w*.35,y-w*.3,w*.55)
+                elif not nail and i%9<6: dot(S3 if t<.5 else S2,x-w*.6,y-w*.4,.4)
+        for t in (.31,.36,.65): x,y=q[int(t*(n-1))]; w=wd(t)*.7; I.d.line([(round(x-w),round(y)),(round(x+w),round(y+1))],fill=S0+(255,))
+        x,y=q[int(.73*(n-1))]; dot(R1,x,y,1.2)
+    p=h['palm']; cx=sum(q[0] for q in p)/len(p); cy=sum(q[1] for q in p)/len(p); w=h['w']
+    if k!='fist': [finger(((cx,cy),)+h['f'][i]) for i in (4,0,3,1,2)]
+    arm=curve([(w[0],-4),(w[0],6),(cx,cy)]); blob=curve([jit((cx+(a[0]-cx)*.82,cy+(a[1]-cy)*.9)) for a in p]+[(cx+(p[0][0]-cx)*.82,cy+(p[0][1]-cy)*.9)],6)
+    for lay,(c,d,o) in enumerate(((K,1.3,0),(S1,0,0),(S2,-2.6,-1.6))):
+        for x,y in arm: dot(c,x+o,y,6.5+d)
+        I.d.polygon([(round(cx+(x-cx)*(1+d*.07)+o),round(cy+(y-cy)*(1+d*.07)+o*.6)) for x,y in blob],fill=c+(255,))
+    I.d.ellipse([round(cx+4),round(cy-2),round(cx+11),round(cy+7)],fill=S1+(255,))
+    for f in h['f'][:4]:     # 손등에 팽팽하게 선 힘줄
+        q=curve([(cx+(w[0]-cx)*.7,cy-10),((cx+f[0][0])/2,(cy+f[0][1])/2-3),f[0]],8); I.d.line([(round(x+1),round(y+1)) for x,y in q],fill=S0+(255,)); I.d.line([(round(x),round(y)) for x,y in q],fill=S3+(255,))
+    if k=='fist': [finger(((cx+(f[0][0]-cx)*.7,cy+(f[0][1]-cy)*.3),)+f) for f in (h['f'][i] for i in (3,2,1,0,4))]
+    for x,y in ((cx-7,cy+3),(cx-5,cy+5),(cx+2,cy-6)): dot(R1,x,y,1)
+    return I.outline()
+BW,BH=250,112
+def torso(seed=0):      # 판 너머로 보이는 굽은 어깨와 갈기
+    I=Ink(BW,BH,seed,lambda x,y:(BW/2+x,y),.8); f=random.Random(9)
+    I.P(K,(-112,112),(-108,70),(-88,46),(-58,32),(-28,22),(28,22),(58,32),(88,46),(108,70),(112,112))
+    for sd in (-1,1): I.P(S0,(sd*106,112),(sd*103,72),(sd*86,50),(sd*60,38),(sd*48,52),(sd*60,80),(sd*70,112)); I.P(S1 if sd<0 else D1,(sd*103,90),(sd*98,70),(sd*84,53),(sd*66,45),(sd*74,58),(sd*90,76)); I.L(S3 if sd<0 else S1,(sd*100,76),(sd*84,55),(sd*64,46),w=2)
+    I.P(D1,(-34,60),(34,60),(44,112),(-44,112))
+    for i in range(5):      # 앙상한 갈비
+        y=64+i*11
+        for sd in (-1,1): I.L(K,(sd*3,y+3),(sd*22,y+1),(sd*44,y+12),w=5); I.L(S2 if sd<0 else S0,(sd*3,y),(sd*12,y-3),(sd*24,y-2),(sd*36,y+4),(sd*42,y+12),w=3); I.L(S3 if sd<0 else S1,(sd*4,y-1),(sd*12,y-4),(sd*24,y-3))
+    [I.P(S2,(-3,58+q*8),(3,58+q*8),(2,64+q*8),(-2,64+q*8)) for q in range(7)]
+    for sd in (-1,1): I.L(K,(sd*2,58),(sd*36,47),(sd*76,54),w=8); I.L(S3 if sd<0 else S1,(sd*2,57),(sd*36,46),(sd*76,53),w=4); I.L(S4 if sd<0 else S2,(sd*4,55),(sd*36,44))
+    for lay in range(3):
+        for i in range(46):
+            x=-96+i*192/45+f.uniform(-3,3); y=24+abs(x)**1.35*.066+lay*8+f.uniform(-4,4)
+            if lay==2 and abs(x)<46: continue
+            l=f.uniform(16,34); I.spike((K,(24,18,16),D1,(56,41,33),K)[(i*3+lay)%5],x,y,x*.10+f.uniform(-4,4),l,4.6)
+        for i in range(24):
+            x=-90+i*180/23; y=25+abs(x)**1.35*.064; I.spike((K,D1,(56,41,33))[i%3],x,y+4,x*.22+f.uniform(-3,3),-f.uniform(8,20),4) if lay==0 else 0
+    return I.outline()
+OUT=(20,14,12)
 def door():     # 봉인의 문: 돌 문틀과 한쪽 문짝(다른 쪽은 뒤집어 씀)
     import random; from PIL import ImageDraw; r = random.Random(4); L = Image.new('RGBA', (30, 128), (0, 0, 0, 255)); d = ImageDraw.Draw(L)
     for k in range(5):
@@ -185,21 +169,38 @@ def door():     # 봉인의 문: 돌 문틀과 한쪽 문짝(다른 쪽은 뒤�
     for y in range(12, 140, 16): stone(0, y, 12, min(139, y + 16)); stone(71, y, 83, min(139, y + 16))
     for x in range(0, 84, 14): stone(x, 0, min(83, x + 14), 12)
     return F, L
-def one(q):
-    o = Wendigo(**(POSES[q] if isinstance(q, str) else mix(*q))); P = []
-    for k in 'LR': sh, el, w, _, _ = o.arms[k]; P += [int(round(x)) for x in px(w + (w - el) / np.linalg.norm(w - el) * .42)]
-    return Image.fromarray(o.draw()), P + [int(round(x)) for x in o.mouth()]   # 두 손과 입의 자리
+# 머리: (기울기, 턱 벌림)마다 떨리는 선으로 두 장씩. 마지막 칸은 콱 다문 순간
+TILT=(-.5,-.33,-.16,0,.16,.33,.5)
+HEADS=[(t,j) for j in (0,.4) for t in TILT]+[(0,.2),(0,.6),(0,.8),(0,1)]
+def heads(): return [f for t,j in HEADS for f in (head(j,t,turn=t*.7,brow=j,seed=3),head(j,t,turn=t*.7,brow=j,seed=8))]+[head(0,0,1.08,.9,brow=1,seed=q) for q in (3,8)]
+def statue():   # 카드 설명에 나오는 석상과, 모은 조각만 색이 돌아온 겹
+    W,H=260,232; mk=lambda: Image.new('RGBA',(W,H)); a,h,c=mk(),mk(),mk(); hd=head(0,.05,seed=3); a.alpha_composite(torso(),(5,120)); a.alpha_composite(hd,(20,0))
+    n=np.array(hd); m=np.zeros((HH,HW),bool)
+    for col in (A0,A1,A2,A3): m|=(n[...,:3]==col).all(-1)&(n[...,3]>0)
+    yy=np.arange(HH)[:,None]; n[~(m&(yy<78))]=0; h.alpha_composite(Image.fromarray(n),(20,0))
+    for x,f in ((8,False),(156,True)): q=hand('grip'); q=q.transpose(Image.FLIP_LEFT_RIGHT) if f else q; a.alpha_composite(q,(x,132)); c.alpha_composite(q,(x,132))
+    st=np.array(a); g=st[...,:3].astype(int)@np.array([3,6,1])/10; ramp=np.array([OUT,(52,47,44),(80,74,69),(110,103,95),(138,130,120)]); al=st[...,3].copy(); st[...,:3]=ramp[np.clip((g/46).astype(int),0,4)]; st[...,3]=al
+    core=mk(); d=ImageDraw.Draw(core)
+    for r,col in ((13,(74,18,18)),(10,(150,40,34)),(7,(216,67,58)),(4,(255,143,46)),(2,(255,236,170))): d.polygon([(130-r,196-r*.5),(130-r*.5,196-r),(130,196-r*.6),(130+r*.5,196-r),(130+r,196-r*.4),(130+r*.7,196+r*.5),(130,196+r*1.2),(130-r*.7,196+r*.5)],fill=col+(255,))
+    return Image.fromarray(st),h,c,core
+def icon(kind):   # 조각 카드 40×40: 부러진 뿔 한 짝, 잘린 손
+    if kind=='iHorn':
+        I=Ink(40,40,2,None,0); br=[(6,37),(14,28),(22,22),(29,14),(31,3)]
+        for c,dw,o in ((K,1.4,0),(A1,0,0),(A2,-1.6,-1)):
+            for i in range(4): (x0,y0),(x1,y1)=br[i:i+2]; w0,w1=5-i*.9+dw,4.1-i*.9+dw; l=math.hypot(x1-x0,y1-y0); nx,ny=-(y1-y0)/l,(x1-x0)/l; I.P(c,(x0+nx*w0+o,y0+ny*w0+o),(x1+nx*w1+o,y1+ny*w1+o),(x1-nx*w1+o,y1-ny*w1+o),(x0-nx*w0+o,y0-ny*w0+o))
+            for x,y,dx,dy,w in ((14,28,-3,-14,2.4),(21,22,-3,-15,2.4),(27,17,11,-6,2.2),(30,10,-8,-7,2)): I.spike(c,x+o,y+o,dx,dy,max(.6,w+dw*.7))
+        return I.im
+    return hand('open').crop((0,0,96,98)).resize((40,40),0)
+def pack(fs,cols):
+    w,h=fs[0].size; o=Image.new('RGBA',(w*cols,h*((len(fs)+cols-1)//cols))); [o.paste(f,(i%cols*w,i//cols*h)) for i,f in enumerate(fs)]; return o
+def uri(im):
+    b=io.BytesIO(); im.quantize(56,method=2,dither=0).convert('RGBA').save(b,'WEBP',lossless=True,quality=100,method=6); return 'data:image/webp;base64,'+base64.b64encode(b.getvalue()).decode()
 def main():
-    from multiprocessing import Pool
-    a = sys.argv[1:]; pv = None
-    if a and a[0] == '--preview': pv = a[1]; a = a[2:]
-    jobs, at, tw = bake(); ks = a or jobs
-    with Pool(4) as p: r = p.map(one, ks, 1)
-    if pv:
-        n = min(len(ks), 9); o = Image.new('RGB', (W * n, H * ((len(ks) + n - 1) // n)), (120, 102, 74)); [o.paste(f, (q % n * W, q // n * H), f) for q, (f, _) in enumerate(r)]; (o if len(ks) > 9 else o.resize((o.width * 2, o.height * 2), 0)).save(pv); return
-    C = 10; sh = Image.new('RGBA', (W * C, H * ((len(r) + C - 1) // C))); [sh.paste(f, (q % C * W, q // C * H)) for q, (f, _) in enumerate(r)]
-    b = io.BytesIO(); sh.quantize(48, method=2, dither=0).convert('RGBA').save(b, 'WEBP', lossless=True, quality=100, method=6); js = "const WEN_ART = 'data:image/webp;base64," + base64.b64encode(b.getvalue()).decode() + "', WEN_W = %d, WEN_H = %d, WEN_COL = %d, WEN_ROW = %d, WEN_PT = %s, WEN_AT = %s, WEN_TW = %s, WEN_CLIP = %s;" % (W, H, C, sh.height // H, json.dumps([p for _, p in r], separators=(',', ':')), json.dumps(at), json.dumps(tw), json.dumps(CLIPS)); print(len(r), 'frames')
-    P = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'index.html'); s = open(P, encoding='utf-8').read(); s, n = re.subn(r'^const WEN_ART = .*;$', lambda m: js, s, flags=re.M); assert n == 1
-    x, n = tw['roar-roar2']; L = [at['roar']] + [x + i for i in range(n)] + [at['roar2']]; L += L[-2:0:-1]   # 결과 창에서 포효하는 동작
-    s, n = re.subn(r'(?<=@keyframes wenroar \{).*?(?= \} /\*wen\*/)', lambda m: ' ' + ' '.join('%.1f%% { background-position: -%dpx -%dpx; }' % (i * 100 / len(L), q % C * W, q // C * H) for i, q in enumerate(L)), s); assert n == 1; open(P, 'w', encoding='utf-8').write(s); print('WEN_ART', len(js) // 1024, 'KB')
-if __name__ == '__main__': main()
+    import sys, json; fs=heads(); hs=[hand(k,q) for k in HANDS for q in (0,1)]
+    if len(sys.argv)>1:
+        st=statue(); o=Image.new('RGBA',(1100,460),(22,16,14,255)); [o.alpha_composite(f,(i*220,0)) for i,f in enumerate(fs[1::8])]; [o.alpha_composite(q,(x,220)) for x in (0,280) for q in ((st[0],) if x==0 else st)]; [o.alpha_composite(icon(k).resize((120,120),0),(560+i*130,220)) for i,k in enumerate(('iHorn','iClaw'))]; o.save(sys.argv[1]); return
+    C=8; js="const WEN_ART = '"+uri(pack(fs,C))+"', WEN_HANDS = '"+uri(pack(hs,4))+"', WEN_BODY = '"+uri(pack([torso(0),torso(1)],1))+"', WEN_W = %d, WEN_H = %d, WEN_COL = %d, WEN_HEAD = %s, WEN_POSE = %s;"%(HW,HH,C,json.dumps(HEADS),json.dumps(list(HANDS)))
+    P=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','index.html'); s=open(P,encoding='utf-8').read(); s,n=re.subn(r'^const WEN_ART = .*;$',lambda m: js,s,flags=re.M); assert n==1
+    L=[HEADS.index(q)*2+i%2 for i,q in enumerate(((0,0),(0,.2),(0,.6),(0,1),(0,1),(0,1),(0,1),(0,.8),(0,.2),(0,0)))]   # 결과 창에서 포효
+    s,n=re.subn(r'(?<=@keyframes wenroar \{).*?(?= \} /\*wen\*/)',lambda m: ' '+' '.join('%.1f%% { background-position: -%dpx -%dpx; }'%(i*100/len(L),q%C*HW,q//C*HH) for i,q in enumerate(L)),s); assert n==1; open(P,'w',encoding='utf-8').write(s); print(len(fs),'heads','WEN_ART',len(js)//1024,'KB')
+if __name__=='__main__': main()
