@@ -147,14 +147,43 @@ def torso(seed=0):   # y=0은 목 뿌리 위, 어깨 관절은 (±64, 44)
     for sd in (-1,1):
         for w,c1,o in ((8,K,1),(5,S2 if sd<0 else S1,0),(1,S4 if sd<0 else S3,-2)): I.d.line([I.q((x,y+o),False) for x,y in curve([(sd*4,46),(sd*24,38),(sd*44,40),(sd*64,37)],6)],fill=c1+(255,),width=w)
         P(K,(sd*54,34),(sd*66,31),(sd*76,38),(sd*77,50),(sd*68,57),(sd*56,52)); P(S2 if sd<0 else S1,(sd*56,36),(sd*66,33),(sd*74,40),(sd*75,49),(sd*67,55),(sd*57,50)); P(S3 if sd<0 else S2,(-sd*0+sd*58,37),(sd*66,35),(sd*(72 if sd<0 else 66),41),(sd*62,44))
-    # 목: 힘줄이 선 길고 가는 목
-    two([(0,-22),(13,-22),(14,10),(22,36),(0,48)],S1,S0); both(K,[(14,-22),(16,-22),(17,10),(26,36),(22,37),(14,10)])
-    for a,b,c1 in ((-10,-3,S3),(-5,-1,S2),(9,3,S2)): Ln(K,(a+2,-20),(a*.9+2,12),(b+2,44),w=2); Ln(c1,(a,-20),(a*.9,12),(b,44),w=2)
+    # 앞으로 숙인 목: 머리 뒤에 가려지고, 굽은 등의 갈기만 솟음
+    P(S0,(-16,22),(16,22),(20,44),(0,52),(-20,44)); [Ln(S2,(x*.8,24),(x,46),w=2) for x in (-12,-4,8)]
+    for i in range(34): x=-40+(i*17%34)*80/33; I.spike((K,D1,(56,41,33),(26,20,18))[i%4],x,26,x*.25+f.uniform(-3,3),-(20-abs(x)*.28)-f.uniform(8,18),4.5)
+    for i in range(26): x=-30+(i*11%26)*60/25; I.spike((K,(36,27,25),(56,41,33),(26,19,17))[i%4],x,22,x*.2+f.uniform(-3,3),f.uniform(14,26),4.5)
     # 어깨를 덮은 해진 털가죽
     for sd in (-1,1):
         for lay in range(2):
             for i in range(17): t=i/16; x=16+t*62; y=22+t*13+lay*5+f.uniform(-2,2); I.spike((K,(36,27,25),(56,41,33),(26,19,17))[(i+lay)%4],sd*x,y,sd*f.uniform(1,7),f.uniform(12,20)+(9 if i%4==0 else 0),3.6)
     for x,y in ((-34,70),(-28,92),(22,82)): I.spike(R1,x,y,0,10,1.2)
+    return I.outline()
+# 거미처럼 세운 손: 손등은 짧게 접혀 보이고, 손가락이 위로 꺾였다가 발톱이 판에 박힘
+SP=[(35,34),(43,38),(53,38),(61,33)]
+SPIDER={
+ 'dig':dict(k=SP,f=[(SP[0],(17,24),(8,44),(4,66)),(SP[1],(30,36),(25,60),(23,82)),(SP[2],(59,38),(59,62),(56,84)),(SP[3],(77,25),(83,46),(82,68))],th=((60,18),(78,10),(91,22),(95,42))),
+ 'dig2':dict(k=SP,f=[(SP[0],(14,30),(2,46),(0,64)),(SP[1],(31,42),(20,64),(14,84)),(SP[2],(61,42),(66,66),(66,88)),(SP[3],(80,28),(91,48),(93,68))],th=((60,18),(76,8),(90,14),(96,32)))}
+SPIDER['reach']=SPIDER['dig2']
+def spider(k,seed=0):
+    I=Ink(UW,UH,seed,None,0); h=SPIDER[k]; r=random.Random(seed*7+1); jit=lambda p:(p[0]+r.uniform(-.6,.6),p[1]+r.uniform(-.6,.6))
+    def dot(c,x,y,w): I.d.ellipse([round(x-w),round(y-w),round(x+w),round(y+w)],fill=c+(255,))
+    poly=lambda c,p: I.d.polygon([(round(x),round(y)) for x,y in p],fill=c+(255,)); line=lambda c,p,w=1: I.d.line([(round(x),round(y)) for x,y in p],fill=c+(255,),width=w)
+    def seg(a,b,w0,w1,c,o=0):
+        n=max(2,int(math.hypot(b[0]-a[0],b[1]-a[1])*1.5)); [dot(c,a[0]+(b[0]-a[0])*i/n+o,a[1]+(b[1]-a[1])*i/n+o*.6,w0+(w1-w0)*i/n) for i in range(n+1)]
+    # 손등이 먼저(뒤), 손가락이 앞으로 넘어옴
+    B=[(42,-6),(41,6),(34,20),(31,33),(38,40),(48,42),(58,40),(65,32),(63,18),(55,6),(54,-6)]
+    poly(K,[(48+(x-48)*1.12,y+1) for x,y in B]); poly(S0,B); poly(S1,[(48+(x-49)*.8,y-2) for x,y in B])
+    for i,(x,y) in enumerate(h['k']): line(K,[(46+i*1.5,4),(x+1,y-2)],2); line(S3 if i<2 else S2,[(45+i*1.5,4),(x,y-2)])
+    def finger(p,far=0):
+        a,b,c,t=map(jit,p); seg(a,b,4.6,4.6,K); seg(b,c,4.6,3.6,K); I.spike(K,c[0],c[1],(t[0]-c[0])*1.05,(t[1]-c[1])*1.05,3.7)
+        seg(a,b,3.4,3.3,S1); seg(a,b,1.8,1.8,S3 if not far else S2,-1)            # 위를 보는 첫 마디는 밝게
+        seg(b,c,3.3,2.4,S0 if far else S1); seg(b,c,1.3,1,S2,-1.2); m=((b[0]+c[0])/2,(b[1]+c[1])/2); line(S0,[(m[0]-2,m[1]),(m[0]+2,m[1])])
+        dot(S1,*b,3.7); dot(S2,b[0]-.5,b[1]-1,2.6); line(S3,[(b[0]-2,b[1]-2),(b[0]+1,b[1]-3)]); line(S0,[(b[0]-2,b[1]+2),(b[0]+2,b[1]+1)])   # 솟은 마디
+        I.spike(C1,c[0],c[1],t[0]-c[0],t[1]-c[1],2.6); I.spike(C2,c[0]-.8,c[1],(t[0]-c[0])*.8,(t[1]-c[1])*.8,.9); line(R0,[(c[0]-2,c[1]),(c[0]+2,c[1])])
+    finger(h['th'],1)
+    for i in (0,3,1,2): finger(h['f'][i],i==3)
+    # 박힌 자리
+    for q in (h['f']+[h['th']] if k!='reach' else []):
+        x,y=q[3]; I.d.ellipse([x-3,y-2,x+3,y+1],fill=K+(255,))
     return I.outline()
 OUT=(20,14,12)
 def door():     # 봉인의 문: 돌 문틀과 한쪽 문짝(다른 쪽은 뒤집어 씀)
@@ -178,7 +207,7 @@ def statue():   # 카드 설명에 나오는 석상과, 모은 조각만 색이 
     n=np.array(hd); m=np.zeros((HH,HW),bool)
     for col in (A0,A1,A2,A3): m|=(n[...,:3]==col).all(-1)&(n[...,3]>0)
     yy=np.arange(HH)[:,None]; n[~(m&(yy<62))]=0; h.alpha_composite(Image.fromarray(n),(38,4))
-    for x,f in ((2,True),(162,False)): q=hand('grip'); q=q.transpose(Image.FLIP_LEFT_RIGHT) if f else q; a.alpha_composite(q,(x,132)); c.alpha_composite(q,(x,132))
+    for x,f in ((2,True),(162,False)): q=spider('dig'); q=q.transpose(Image.FLIP_LEFT_RIGHT) if f else q; a.alpha_composite(q,(x,132)); c.alpha_composite(q,(x,132))
     st=np.array(a); g=st[...,:3].astype(int)@np.array([3,6,1])/10; ramp=np.array([OUT,(52,47,44),(80,74,69),(110,103,95),(138,130,120)]); al=st[...,3].copy(); st[...,:3]=ramp[np.clip((g/46).astype(int),0,4)]; st[...,3]=al
     core=mk(); d=ImageDraw.Draw(core)
     for r,col in ((13,(74,18,18)),(10,(150,40,34)),(7,(216,67,58)),(4,(255,143,46)),(2,(255,236,170))): d.polygon([(130-r,190-r*.5),(130-r*.5,190-r),(130,190-r*.6),(130+r*.5,190-r),(130+r,190-r*.4),(130+r*.7,190+r*.5),(130,190+r*1.2),(130-r*.7,190+r*.5)],fill=col+(255,))
@@ -196,10 +225,10 @@ def pack(fs,cols):
 def uri(im):
     b=io.BytesIO(); im.quantize(56,method=2,dither=0).convert('RGBA').save(b,'WEBP',lossless=True,quality=100,method=6); return 'data:image/webp;base64,'+base64.b64encode(b.getvalue()).decode()
 def main():
-    import sys, json; fs=heads(); hs=[hand(k,q) for k in HANDS for q in (0,1)]
+    import sys, json; fs=heads(); ps=[*HANDS,*SPIDER]; hs=[(spider if k in SPIDER else hand)(k,q) for k in ps for q in (0,1)]
     if len(sys.argv)>1:
         st=statue(); o=Image.new('RGBA',(1100,460),(22,16,14,255)); [o.alpha_composite(f,(i*HW,0)) for i,f in enumerate(fs[1::8])]; [o.alpha_composite(q,(x,220)) for x in (0,280) for q in ((st[0],) if x==0 else st)]; [o.alpha_composite(icon(k).resize((120,120),0),(560+i*130,220)) for i,k in enumerate(('iHorn','iClaw'))]; o.save(sys.argv[1]); return
-    C=8; js="const WEN_ART = '"+uri(pack(fs,C))+"', WEN_HANDS = '"+uri(pack(hs,4))+"', WEN_BODY = '"+uri(pack([torso(0),torso(1)],1))+"', WEN_W = %d, WEN_H = %d, WEN_COL = %d, WEN_HEAD = %s, WEN_POSE = %s;"%(HW,HH,C,json.dumps(HEADS),json.dumps(list(HANDS)))
+    C=8; js="const WEN_ART = '"+uri(pack(fs,C))+"', WEN_HANDS = '"+uri(pack(hs,4))+"', WEN_BODY = '"+uri(pack([torso(0),torso(1)],1))+"', WEN_W = %d, WEN_H = %d, WEN_COL = %d, WEN_HEAD = %s, WEN_POSE = %s;"%(HW,HH,C,json.dumps(HEADS),json.dumps(ps))
     P=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','index.html'); s=open(P,encoding='utf-8').read(); s,n=re.subn(r'^const WEN_ART = .*;$',lambda m: js,s,flags=re.M); assert n==1
     L=[HEADS.index(q)*2+i%2 for i,q in enumerate(((0,0),(0,.2),(0,.6),(0,1),(0,1),(0,1),(0,1),(0,.8),(0,.2),(0,0)))]   # 결과 창에서 포효
     s,n=re.subn(r'(?<=@keyframes wenroar \{).*?(?= \} /\*wen\*/)',lambda m: ' '+' '.join('%.1f%% { background-position: -%dpx -%dpx; }'%(i*100/len(L),q%C*HW,q//C*HH) for i,q in enumerate(L)),s); assert n==1; open(P,'w',encoding='utf-8').write(s); print(len(fs),'heads','WEN_ART',len(js)//1024,'KB')
