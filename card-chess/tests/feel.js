@@ -18,11 +18,12 @@ const { chromium } = require('playwright');
   const p = await b.newPage(); p.on('pageerror', e => bad.push(e.message)); await p.goto('file://' + require('path').resolve(__dirname, '../index.html'));
   bad.push(...await p.evaluate(async () => {
     const bad = [], wait = ms => new Promise(r => setTimeout(r, ms)); for (const t in KILL_OF) if (!UNITS[t] && !['titanK', 'tyrantK'].includes(t)) bad.push('unknown unit ' + t);
+    for (const t in UNITS) if (!FR_MOVE[FR_KIND[t]] && !['giant', 'gpart', 'snake', 'spart'].includes(t)) bad.push('no frames ' + t); for (const t in FR_KIND) if (!UNITS[t] && !['titanK', 'tyrantK'].includes(t)) bad.push('unknown frames ' + t); for (const k in KILL) if (!FR_KILL[k]) bad.push('no kill frames ' + k);
     newGame(); enterGame(); ui.revealed = true; G.slot = null;
     for (const [how, t] of [['bat', 'troll'], ['stomp', 'R'], ['stone', 'medusa'], ['slash', 'Q'], ['gulp', 'wolfp'], ['burn', 'drake'], ['holy', 'B'], ['kick', 'N'], ['topple', 'P']]) {
       const a = mk(G, W, t, { moved: true }); G.board[4][4] = mk(G, BL, 'P', { moved: true }); G.board[4][2] = a; G.fx = []; render(); await wait(60);
       G.board[4][4] = a; G.board[4][2] = null; G.fx = []; render(); const fr = !!FR_KIND[t], n = boardEl.querySelectorAll('.kx').length; if (n !== (fr ? 1 : { stone: 4 }[how] || 1)) bad.push(how + ' nodes ' + n);
-      if (boardEl.querySelectorAll('.frm').length !== (fr ? 1 : 0) || boardEl.querySelectorAll('.fr.kx').length !== (fr ? 1 : 0)) bad.push(how + ' frames'); await wait(1900); // 폰·나이트·퀸은 도트 프레임으로
+      if (boardEl.querySelectorAll('.frm').length !== (fr ? 1 : 0) || boardEl.querySelectorAll('.fr.kx').length !== (fr ? 1 : 0)) bad.push(how + ' frames'); await wait(1900); // 모두 도트 프레임으로
       if (boardEl.querySelector('.kx, .frm')) bad.push(how + ' left behind');
     }
     return bad;

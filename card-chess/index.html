@@ -5292,6 +5292,7 @@ function renderBoard() {
   if (ui.ice && !iceShot) iceAim();
   const animate = !iceShot && !ui.icePlay && lastOrient === orient && lastMask === mask && lastW === boardEl.clientWidth && !reducedMotion() && Object.keys(old).length > 0;
   lastOrient = orient; lastMask = mask; lastW = boardEl.clientWidth;
+  boardEl.querySelectorAll('.pc[data-k]').forEach(frArt); // 처음 나온 말도 첫 수부터 프레임으로 움직이게 그림을 미리 읽어 둠
   if (!animate) return;
   const seen = new Set(), moved = [], castF = G.fx.find(f => f.t === 'cast'), plan = castF && castPlan(castF), D = plan ? plan.hit : 0, relBox = q => ({ x: q.left - boardRect.left, y: q.top - boardRect.top, w: q.width, h: q.height });
   const sx = boardRect.left - (ui.oldBoard || boardRect).left, sy = boardRect.top - (ui.oldBoard || boardRect).top; // 위아래 막대 높이가 바뀌어 판이 밀렸으면 옛 자리도 같이 옮김
@@ -5334,22 +5335,24 @@ function renderBoard() {
     const sq0 = G.fx.find(z => z.t === 'meteor' && z.d != null && (() => { const b = sqBox(z.s); return Math.abs(b.x + b.z / 2 - box.x - box.w / 2) < b.z * .5 && b.y + b.z > box.y + box.h * .5 && b.y < box.y + box.h; })());
     const delay = sq0 ? sq0.d + 280 : hitBy ? hitBy.land : D;
     const nf = G.fx.find(z => (z.t === 'note' || z.t === 'foxhunt') && String(z.id) === id); // 공책: 심장이 멎는 순간, 구미호: 덮치는 순간까지 서 있음
-    if (nf) { const nt = nf.t === 'note', T = nt ? NOTE_T.dead : FOX_LEAP; stay(o, T + 30); setTimeout(() => killAnim(nt ? 'topple' : 'gulp', box, o.html.replace(/data-id="[^"]*"/, ''), nt ? 1 : 0, 0, 0, null), T); continue; }
+    if (nf) { const nt = nf.t === 'note', T = nt ? NOTE_T.dead : FOX_LEAP; stay(o, T + 30); setTimeout(() => killAnim(nt ? 'topple' : 'gulp', box, o.html.replace(/data-id="[^"]*"/, ''), nt ? 1 : 0, 0, 0, null, o.art), T); continue; }
     const how = hitBy && killStyle(hitBy.id);
-    if (how) { killAnim(how, box, o.html.replace(/data-id="[^"]*"/, ''), vx, vy, delay, hitBy.e, hitBy.fr && o.art); continue; }
+    if (how) { killAnim(how, box, o.html.replace(/data-id="[^"]*"/, ''), vx, vy, delay, hitBy.fr ? null : hitBy.e, o.art); continue; }
     const k = fxEl('ko', box, o.html.replace(/data-id="[^"]*"/, ''), 700 + delay, '--kx:' + (vx * 1.6 * box.w).toFixed(0) + 'px;--ky:' + (vy * 1.6 * box.w - box.w * 0.6).toFixed(0) + 'px;--kr:' + (vx >= 0 ? 200 : -200) + 'deg;animation-delay:' + delay + 'ms');
     k.style.animationFillMode = 'both';
     setTimeout(() => { fxEl('hit', box, '', 260); if (hitBy) { const E = fxKit(fxAPI(G.turn)), z = boardEl.clientWidth / 8, x = (box.x + box.w / 2) / z * FXS + FXM * FXS, y = (Math.floor((box.y + box.h * .7) / z) + .5) * FXS + FXM * FXS; E.impact(x, y, '#ffd23f'); E.debris(x, y, ['#ffffff', '#ffd23f', '#d39a62'], 0, 7, 6, true); E.shake(4); } }, delay);
   }
 }
 /* ---- 도트 프레임 애니메이션: 말 그림을 점 단위로 찌그러뜨리고 기울여 한 장씩 찍음(부드럽게 밀거나 돌리지 않음) ---- */
-const FR_KIND = { P: 1, N: 1, Q: 1 }, FR_IMG = {};
+const FR_SET = { hop: 'P archer bugler bomber mini mole slime chicken egg wall', leap: 'N twin thief', dash: 'Q ninja sword pirate medusa', push: 'R cannon trojan train sub engineer', float: 'B wizard priest angel mirror piper vampire', walk: 'K titanK tyrantK shield windup', heavy: 'troll golem elephant turtle berserker',
+  pounce: 'wolfp wolf rat spider mimic monkey frog hydra hhead', lurch: 'zed zombie ghoul', fly: 'drake phoenix hawk wyrm dragon' }; // 성격이 비슷한 말끼리 같은 동작
+const FR_KIND = {}, FR_IMG = {}; for (const k in FR_SET) for (const t of FR_SET[k].split(' ')) FR_KIND[t] = k;
 function frImg(url) { // 그림의 원래 점과, 실제로 칠해진 범위
   let m = FR_IMG[url]; if (m) return m.ok ? m : null;
   m = FR_IMG[url] = { ok: false }; const im = new Image(); im.onload = () => { m.im = im; m.ok = true; }; im.src = url; return null;
 }
 function frArt(e) { // 화면의 말 → { 그림, 점 크기, 자리 }
-  const sp = e.querySelector('.spr'); if (!sp || /frozen|dive|shadow|drake|titan|tyrant|phoenix|big|seg/.test(e.className)) return null;
+  const sp = e.querySelector('.spr'); if (!sp || /frozen|dive|shadow|big|seg/.test(e.className)) return null;
   const u = /url\(["']?(.*?)["']?\)/.exec(sp.style.backgroundImage); if (!u) return null;
   frImg(u[1]); return { url: u[1], n: sp.classList.contains('anim') ? 2 : 1, rect: sp.getBoundingClientRect() };
 }
@@ -5359,7 +5362,11 @@ function frBake(art) {
   m.cv = mk1(); const d = m.cv.getContext('2d').getImageData(0, 0, W, H).data; let x0 = W, x1 = 0, y0 = H, y1 = 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
   Object.assign(m, { x0, x1, y0, y1 }); const tint = c => mk1(g => { g.globalCompositeOperation = 'source-in'; g.fillStyle = c; g.fillRect(0, 0, W, H); });
-  m.white = tint('#ffffff'); m.ghost = tint('#a8b2c4');
+  m.white = tint('#ffffff'); m.ghost = tint('#a8b2c4'); m.char = tint('#2a2018');
+  const recol = fn => mk1(g => { const q = g.getImageData(0, 0, W, H), z = q.data; for (let i = 0; i < z.length; i += 4) { const c = fn((z[i] * .3 + z[i + 1] * .59 + z[i + 2] * .11) / 255); z[i] = c[0]; z[i + 1] = c[1]; z[i + 2] = c[2]; } g.putImageData(q, 0, 0); });
+  m.grey = recol(l => l < .22 ? [58, 64, 78] : l < .5 ? [111, 124, 147] : l < .78 ? [168, 178, 196] : [227, 232, 239]); m.fire = recol(l => l < .22 ? [122, 36, 16] : l < .5 ? [255, 90, 30] : l < .78 ? [255, 176, 46] : [255, 241, 168]);
+  const mx = Math.round((x0 + x1) / 2), mq = Math.round((y0 + y1) / 2), quart = k => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); for (let y = 0; y < H; y++) { const e = mx + [0, 1, 2, 1, -1, -2][(y >> 1) % 6]; g.drawImage(m.grey, k % 2 ? e : 0, y, k % 2 ? W - e : e, 1, k % 2 ? e : 0, y, k % 2 ? W - e : e, 1); } if (k < 2) g.clearRect(0, mq, W, H); else g.clearRect(0, 0, W, mq); return c; };
+  m.quart = [0, 1, 2, 3].map(quart);
   const my = (y0 + y1) / 2, sl = (y1 - y0) * .3, half = up => mk1(g => { for (let x = 0; x < W; x++) { const y = Math.round(my + sl * (.5 - x / W)); if (up) g.clearRect(x, y, 1, H); else g.clearRect(x, 0, 1, y); } });
   m.half = [half(true), half(false)]; return m;
 }
@@ -5368,41 +5375,83 @@ function frPlay(art, m, F, delay, cls, first) {
   const u = art.rect.width / m.w, bd = boardEl.getBoundingClientRect(), all = F.concat(first ? [first] : []), P = Math.ceil(Math.max(m.w, m.h) * 1.1); let a = 0, b = 0, c = 0, d = 0;
   for (const f of all) for (const q of [[f.x || 0, -(f.y || 0)]].concat(f.half || [])) { a = Math.min(a, q[0]); b = Math.max(b, q[0]); c = Math.min(c, q[1]); d = Math.max(d, q[1]); }
   const X = Math.ceil(P - a), Y = Math.ceil(P - c), w = Math.ceil(X + b + m.w + P), h = Math.ceil(Y + d + m.h + P), total = F.reduce((n, f) => n + f.t, 0);
-  const el = fxEl(cls, { x: art.rect.left - bd.left - X * u, y: art.rect.top - bd.top - Y * u, w: w * u, h: h * u }, '', delay + total), cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.className = 'frcv'; el.appendChild(cv);
+  const el = fxEl(cls, { x: art.rect.left - bd.left - X * u, y: art.rect.top - bd.top - Y * u, w: w * u, h: h * u }, '', delay + total + 24), cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.className = 'frcv'; el.appendChild(cv);
   const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
   const put = (im, x, y, f) => { const v = f.v || 0, px = v === 2 || !v ? (m.x0 + m.x1) / 2 : v < 0 ? m.x0 + 1 : m.x1 - 1, py = v === 2 ? (m.y0 + m.y1) / 2 : m.y1; g.save(); g.translate(X + Math.round(x) + px, Y + Math.round(y) + py); if (f.r) g.rotate(f.r * Math.PI / 180); g.transform(1, 0, f.k || 0, 1, 0, 0); g.scale(f.sx || 1, f.sy || 1); g.drawImage(im, -px, -py); g.restore(); };
   const draw = f => { g.clearRect(0, 0, w, h); if (!f || f.gone) return; const x = f.x || 0, y = -(f.y || 0);
     if (f.gy != null) { const z = Math.max(3, Math.round((m.x1 - m.x0) * .36 - (f.y || 0) * .12)); g.fillStyle = 'rgba(10,8,6,.42)'; g.fillRect(X + Math.round(x + (m.x0 + m.x1) / 2) - z, Y + Math.round(f.gy) + m.y1 - 1, z * 2, 2); g.fillRect(X + Math.round(x + (m.x0 + m.x1) / 2) - z + 2, Y + Math.round(f.gy) + m.y1 - 2, z * 2 - 4, 4); }
     (f.tr || []).forEach(([tx, ty], i, L) => { g.globalAlpha = .18 + .3 * (i + 1) / L.length; put(m.ghost, tx, ty, { k: f.k }); }); g.globalAlpha = 1;
-    if (f.half) f.half.forEach((q, i) => put(m.half[i], q[0], q[1], { r: q[2], v: 2 })); else put(f.w ? m.white : m.cv, x, y, f); };
+    if (f.half) f.half.forEach((q, i) => put(m[f.set || 'half'][i], q[0], q[1], { r: q[2], v: 2 })); else put(m[f.w ? 'white' : f.im || 'cv'], x, y, f); };
   draw(first); let i = -1; const T0 = performance.now() + delay, tick = () => { if (!el.isConnected) return; let t = performance.now() - T0, k = -1; if (t >= 0) { k = 0; while (k < F.length && t >= F[k].t) { t -= F[k].t; k++; } } if (k !== i) { i = k; if (k >= 0) draw(F[Math.min(k, F.length - 1)]); } requestAnimationFrame(tick); }; requestAnimationFrame(tick);
   return total;
 }
 /* 말마다의 동작. d: [가는 거리 x, y], hit: 잡는 수인지. L: 부딪히거나 내려앉는 프레임의 번호 */
 const FR_MOVE = {
-  P: (p, hit, side) => hit ? { L: 7, F: [ // 웅크림 → 폴짝 → 공중에서 몸을 젖혔다가 → 머리로 쾅
+  hop: (p, hit, side) => hit ? { L: 7, F: [ // 웅크림 → 폴짝 → 공중에서 몸을 젖혔다가 → 머리로 쾅
     p(0, 0, 45, { sx: 1.12, sy: .86 }), p(0, 0, 60, { sx: 1.2, sy: .74 }), p(.12, 5, 40, { sx: .88, sy: 1.16, r: side * 6 }), p(.34, 13, 45, { sx: .92, sy: 1.1 }), p(.5, 18, 45, { r: -side * 10 }), p(.58, 20, 70, { r: -side * 20 }), p(.8, 10, 30, { r: side * 12, sy: 1.12, sx: .9 }),
     p(1, 1, 100, { r: side * 16, sx: 1.1, sy: .92 }), p(1, 0, 50, { sx: 1.24, sy: .72 }), p(1, 0, 45, { sx: .92, sy: 1.12 }), p(1, 0, 40, { sx: 1.04, sy: .96 })] }
     : { L: 6, F: [p(0, 0, 45, { sx: 1.12, sy: .86 }), p(0, 0, 55, { sx: 1.2, sy: .74 }), p(.14, 5, 45, { sx: .88, sy: 1.16 }), p(.4, 10, 50, { sx: .94, sy: 1.08 }), p(.66, 11, 50, {}), p(.88, 5, 40, { sx: .94, sy: 1.08 }), p(1, 0, 60, { sx: 1.24, sy: .72 }), p(1, 0, 50, { sx: .92, sy: 1.12 }), p(1, 0, 40, { sx: 1.05, sy: .96 })] },
-  N: (p, hit) => { const up = [p(0, 0, 50, { sx: 1.14, sy: .84 }), p(0, 0, 50, { r: 12, v: 1 }), p(0, 1, 60, { r: 24, v: 1 }), p(.06, 5, 50, { r: 30, v: 1 }), p(.26, 18, 45, { r: 16, v: 2, sy: 1.08, sx: .94 }), p(.5, 27, 50, { r: 4, v: 2 })]; // 앞발 들기 → 도약
+  leap: (p, hit) => { const up = [p(0, 0, 50, { sx: 1.14, sy: .84 }), p(0, 0, 50, { r: 12, v: 1 }), p(0, 1, 60, { r: 24, v: 1 }), p(.06, 5, 50, { r: 30, v: 1 }), p(.26, 18, 45, { r: 16, v: 2, sy: 1.08, sx: .94 }), p(.5, 27, 50, { r: 4, v: 2 })]; // 앞발 들기 → 도약
     return hit ? { L: 9, F: up.concat([p(.74, 30, 55, { r: 14, v: 2 }), p(.84, 30, 70, { r: 26, v: 2 }), p(.95, 14, 30, { r: -8, v: 2, sy: 1.14, sx: .9 }), p(1, 0, 100, { r: -12, v: -1, sx: 1.08, sy: .9 }), p(1, 0, 50, { sx: 1.24, sy: .72 }), p(1, 2, 45, { sx: .94, sy: 1.1 }), p(1, 0, 40, { sx: 1.05, sy: .96 })]) }
       : { L: 8, F: up.concat([p(.74, 22, 45, { r: -8, v: 2 }), p(.92, 9, 40, { r: -14, v: 2, sy: 1.08, sx: .94 }), p(1, 0, 60, { sx: 1.26, sy: .7 }), p(1, 3, 45, { sx: .94, sy: 1.1 }), p(1, 0, 40, { sx: 1.06, sy: .95 })]) }; },
-  Q: (p, hit, side, cells) => { const n = Math.max(2, Math.min(7, cells)), end = hit ? .86 : 1, F = [p(0, 0, 45, { sx: 1.08, sy: .9 }), p(-.02, 0, 65, { k: side * .22, sx: 1.06, sy: .92 })]; // 옷자락을 뒤로 → 칸마다 잔상을 남기며 질주
+  dash: (p, hit, side, cells) => { const n = Math.max(2, Math.min(7, cells)), end = hit ? .86 : 1, F = [p(0, 0, 45, { sx: 1.08, sy: .9 }), p(-.02, 0, 65, { k: side * .22, sx: 1.06, sy: .92 })]; // 옷자락을 뒤로 → 칸마다 잔상을 남기며 질주
     for (let i = 1; i <= n; i++) F.push(p(end * i / n, 2, cells > 4 ? 34 : 42, { k: -side * .3, sx: 1.04, sy: .96, tr: [2, 1].filter(j => i - j >= 0).map(j => end * (i - j) / n) }));
     if (!hit) { const L = F.length; return { L, F: F.concat([p(1, 0, 55, { k: side * .26, sx: 1.12, sy: .86 }), p(1, 0, 50, { k: side * .1, sx: .94, sy: 1.1 }), p(1, 0, 40, { sx: 1.04, sy: .97 })]) }; }
     F.push(p(.84, 0, 75, { k: side * .3, sx: 1.08, sy: .92 }), p(.94, 5, 30, { sx: .34, sy: 1.1 })); const L = F.length; // 뒤로 젖혔다가 → 휙 돌며 벰
-    return { L, F: F.concat([p(1, 4, 100, { sx: -1.12, sy: .96 }), p(1, 3, 35, { sx: .34, sy: 1.08 }), p(1, 0, 55, { sx: 1.18, sy: .82 }), p(1, 0, 45, { sx: .94, sy: 1.1 }), p(1, 0, 40, { sx: 1.04, sy: .97 })]) }; }
+    return { L, F: F.concat([p(1, 4, 100, { sx: -1.12, sy: .96 }), p(1, 3, 35, { sx: .34, sy: 1.08 }), p(1, 0, 55, { sx: 1.18, sy: .82 }), p(1, 0, 45, { sx: .94, sy: 1.1 }), p(1, 0, 40, { sx: 1.04, sy: .97 })]) }; },
+  push: (p, hit, side, cells) => { const n = Math.max(2, Math.min(7, cells * 2)), end = hit ? .8 : 1, F = [p(0, 0, 60, { r: side * -7, v: side > 0 ? -1 : 1 }), p(0, 0, 50, { r: side * -10, v: side > 0 ? -1 : 1 })]; // 뒤로 기댔다가 → 덜컹거리며 밀고 감
+    for (let i = 1; i <= n; i++) F.push(p(end * i / n, i % 2, cells > 3 ? 48 : 52, { k: -side * .1, r: side * (i % 2 ? 3 : 1), sx: 1.04, sy: .97 }));
+    if (!hit) { const L = F.length; return { L, F: F.concat([p(1, 0, 60, { r: side * 9, v: side > 0 ? 1 : -1 }), p(1, 0, 50, { sx: 1.1, sy: .88 }), p(1, 0, 45, { sx: .97, sy: 1.04 })]) }; }
+    F.push(p(.76, 0, 80, { r: -side * 12, v: side > 0 ? -1 : 1 }), p(.9, 5, 35, { r: side * 4, sx: .96, sy: 1.06 })); const L = F.length; // 한 번 물러섰다가 → 깔아뭉갬
+    return { L, F: F.concat([p(1, 1, 110, { sx: 1.22, sy: .78 }), p(1, 0, 50, { sx: 1.12, sy: .88 }), p(1, 1, 50, { sx: .95, sy: 1.06 }), p(1, 0, 40, { sx: 1.03, sy: .98 })]) }; },
+  float: (p, hit, side, cells) => { const n = Math.max(3, Math.min(7, cells + 2)), F = [p(0, 0, 55, { sx: 1.05, sy: .93 }), p(0, 5, 50, { sx: .96, sy: 1.05 })]; // 스르륵 떠올라 → 떠서 감
+    for (let i = 1; i <= n; i++) F.push(p(i / n, 9 + (i % 2) * 2, cells > 3 ? 46 : 52, { k: -side * .1 }));
+    if (!hit) { F.push(p(1, 7, 45, {}), p(1, 3, 45, {})); const L = F.length; return { L, F: F.concat([p(1, 0, 60, { sx: 1.08, sy: .92 }), p(1, 0, 45, { sx: .97, sy: 1.03 })]) }; }
+    F.push(p(1, 15, 60, { sx: .94, sy: 1.08 }), p(1, 19, 90, { sx: .9, sy: 1.12 }), p(1, 9, 30, { sx: .92, sy: 1.12 })); const L = F.length; // 높이 떠서 멈췄다가 → 위에서 내려앉음
+    return { L, F: F.concat([p(1, 3, 100, { im: 'white' }), p(1, 3, 45, {}), p(1, 1, 45, {}), p(1, 0, 60, { sx: 1.12, sy: .88 }), p(1, 0, 40, { sx: .97, sy: 1.03 })]) }; },
+  walk: (p, hit, side, cells) => { const n = Math.max(3, Math.min(8, cells * 3)), end = hit ? .72 : 1, F = [p(0, 0, 50, { sx: 1.06, sy: .93 })]; // 뒤뚱뒤뚱
+    for (let i = 1; i <= n; i++) F.push(p(end * i / n, i % 2 ? 3 : 1, 56, { r: i % 2 ? 9 : -9, v: i % 2 ? 1 : -1 }));
+    if (!hit) { const L = F.length; return { L, F: F.concat([p(1, 0, 60, { sx: 1.1, sy: .88 }), p(1, 0, 45, { sx: .96, sy: 1.05 })]) }; }
+    F.push(p(.7, 1, 90, { r: -side * 18, v: side > 0 ? -1 : 1 }), p(.88, 5, 35, { r: side * 8, v: 2 })); const L = F.length; // 몸을 젖혔다가 → 들이받음
+    return { L, F: F.concat([p(1, 2, 110, { r: side * 20, v: side > 0 ? 1 : -1 }), p(1, 1, 50, { r: side * 10, v: side > 0 ? 1 : -1 }), p(1, 0, 50, { sx: 1.12, sy: .87 }), p(1, 0, 40, { sx: .97, sy: 1.04 })]) }; },
+  heavy: (p, hit, side, cells) => { const n = Math.max(2, Math.min(5, cells * 2)), end = hit ? .66 : 1, F = [p(0, 0, 60, { sx: 1.08, sy: .9 })]; // 쿵, 쿵 한 걸음씩
+    for (let i = 1; i <= n; i++) F.push(p(end * (i - .5) / n, 6, 50, { r: i % 2 ? 7 : -7, v: 2, sy: 1.04 }), p(end * i / n, 0, 58, { sx: 1.12, sy: .86 }));
+    if (!hit) { const L = F.length - 1; return { L, F: F.concat([p(1, 0, 50, { sx: .97, sy: 1.05 }), p(1, 0, 40, { sx: 1.03, sy: .98 })]) }; }
+    F.push(p(.7, 7, 55, { r: -side * 12, v: 2, sy: 1.1 }), p(.76, 15, 110, { r: -side * 24, v: 2, sy: 1.12 }), p(.92, 9, 28, { r: side * 10, v: 2 })); const L = F.length; // 온몸을 들어 올렸다가 → 내려찍음
+    return { L, F: F.concat([p(1, 0, 130, { r: side * 10, v: 2, sx: 1.26, sy: .72 }), p(1, 0, 55, { sx: 1.16, sy: .82 }), p(1, 1, 50, { sx: .94, sy: 1.08 }), p(1, 0, 40, { sx: 1.03, sy: .97 })]) }; },
+  pounce: (p, hit, side, cells) => { const n = Math.max(1, Math.min(4, Math.ceil(cells / 2))), end = hit ? .5 : 1, F = [p(0, 0, 55, { sx: 1.16, sy: .8 })]; // 낮게 웅크려 → 성큼성큼 뜀
+    if (!hit || cells > 1) for (let i = 1; i <= n; i++) F.push(p(end * (i - .7) / n, 6, 42, { sx: 1.14, sy: .92, k: -side * .16 }), p(end * (i - .35) / n, 8, 42, { sx: 1.1, sy: .96, k: -side * .1 }), p(end * i / n, 0, 46, { sx: .9, sy: 1.02 }));
+    if (!hit) { const L = F.length - 1; return { L, F: F.concat([p(1, 0, 50, { sx: 1.16, sy: .82 }), p(1, 0, 40, { sx: .96, sy: 1.05 })]) }; }
+    const e = cells > 1 ? .5 : 0; F.push(p(e, 0, 100, { sx: 1.26, sy: .68 }), p(e + (1 - e) * .4, 12, 36, { r: -side * 12, v: 2, sx: 1.12, k: -side * .2 }), p(e + (1 - e) * .8, 12, 36, { r: side * 10, v: 2, sx: 1.1, k: -side * .2 })); const L = F.length; // 납작 엎드렸다가 → 덮쳐서 우걱우걱
+    return { L, F: F.concat([p(1, 2, 95, { r: side * 16, v: 2, sx: 1.16, sy: .9 }), p(1, 0, 55, { sx: .9, sy: 1.12 }), p(1, 0, 55, { sx: 1.16, sy: .84 }), p(1, 0, 55, { sx: .92, sy: 1.1 }), p(1, 0, 55, { sx: 1.12, sy: .88 }), p(1, 0, 40, { sx: .98, sy: 1.03 })]) }; },
+  lurch: (p, hit, side, cells) => { const n = Math.max(2, Math.min(4, cells * 2)), end = hit ? .6 : 1, F = []; // 비틀거리며 질질 끌고 감
+    for (let i = 1; i <= n; i++) F.push(p(end * (i - .6) / n, 0, 74, { r: side * 15, v: side > 0 ? 1 : -1 }), p(end * i / n, 0, 66, { r: -side * 5, v: side > 0 ? 1 : -1, sy: .96 }));
+    if (!hit) { const L = F.length; return { L, F: F.concat([p(1, 0, 60, { r: side * 7, v: side > 0 ? 1 : -1 }), p(1, 0, 45, { sx: 1.05, sy: .95 })]) }; }
+    F.push(p(.6, 0, 100, { r: -side * 16, v: side > 0 ? -1 : 1 }), p(.85, 3, 35, { r: side * 16, v: 2 })); const L = F.length;
+    return { L, F: F.concat([p(1, 0, 100, { r: side * 24, v: side > 0 ? 1 : -1 }), p(1, 0, 60, { r: side * 10, v: side > 0 ? 1 : -1, sx: .94, sy: 1.08 }), p(1, 0, 60, { r: side * 18, v: side > 0 ? 1 : -1 }), p(1, 0, 60, { sx: 1.08, sy: .9 }), p(1, 0, 40, {})]) }; },
+  fly: (p, hit, side, cells) => { const n = Math.max(3, Math.min(7, cells + 2)), end = hit ? .7 : 1, F = [p(0, 0, 55, { sx: 1.12, sy: .84 }), p(0, 7, 45, { sx: .88, sy: 1.16 })]; // 날갯짓하며 떠올라 → 활공
+    for (let i = 1; i <= n; i++) F.push(p(end * i / n, 16 + (i % 2) * 4, cells > 3 ? 48 : 54, i % 2 ? { sx: 1.08, sy: .92, r: side * 5, v: 2 } : { sx: .94, sy: 1.08, r: side * 5, v: 2 }));
+    if (!hit) { F.push(p(1, 9, 45, { r: -side * 8, v: 2, sx: 1.06 }), p(1, 3, 40, { sx: .94, sy: 1.08 })); const L = F.length; return { L, F: F.concat([p(1, 0, 60, { sx: 1.16, sy: .82 }), p(1, 0, 45, { sx: .96, sy: 1.05 })]) }; }
+    F.push(p(.72, 26, 100, { r: -side * 16, v: 2, sx: 1.08 }), p(.88, 13, 32, { r: side * 20, v: 2, sx: .92, sy: 1.1 })); const L = F.length; // 솟구쳤다가 → 내리꽂음
+    return { L, F: F.concat([p(1, 1, 110, { r: side * 14, v: 2, sx: 1.14, sy: .88 }), p(1, 4, 50, { sx: .92, sy: 1.1 }), p(1, 0, 55, { sx: 1.16, sy: .82 }), p(1, 0, 40, { sx: .97, sy: 1.04 })]) }; }
 };
 function frMove(e, o, n, bd, dx, dy, D, hit) {
-  const kind = e.dataset.k; if (!FR_MOVE[kind] || !o.art) return null; const art = frArt(e), m = art && frBake(art); if (!m) return null;
+  const kind = FR_KIND[e.dataset.k]; if (!FR_MOVE[kind] || !o.art) return null; const art = frArt(e), m = art && frBake(art); if (!m) return null;
   const u = art.rect.width / m.w, S = m.w / 32, X = dx / u, Y = dy / u, side = dx > 1 ? -1 : 1, cells = Math.round(Math.max(Math.abs(dx), Math.abs(dy)) / (boardEl.clientWidth / 8));
   const at = q => [X * (1 - q), Y * (1 - q)], p = (q, up, t, z) => { const [x, y] = at(q), f = Object.assign({ t, x, y: up * S - y, gy: y }, z); if (f.tr) f.tr = f.tr.map(at); return f; };
   const A = FR_MOVE[kind](p, hit, side, cells), tot = frPlay(art, m, A.F, D, 'fr frm', p(0, 0, 0, {})), land = D + A.F.slice(0, A.L).reduce((k, f) => k + f.t, 0);
   e.animate([{ opacity: 0 }, { opacity: 0 }], { duration: D + tot });
-  const nb = { x: n.left - bd.left, y: n.top - bd.top, w: n.width, h: n.height }; setTimeout(() => { fxEl('dust', nb, '<i style="left:10%;--dx:-60%"></i><i style="right:10%;--dx:60%"></i>', 500); if (kind === 'N' && !hit) fxKit(fxAPI(G.turn)).shake(2); }, land);
+  const nb = { x: n.left - bd.left, y: n.top - bd.top, w: n.width, h: n.height }; setTimeout(() => { fxEl('dust', nb, '<i style="left:10%;--dx:-60%"></i><i style="right:10%;--dx:60%"></i>', 500); if ((kind === 'leap' || kind === 'heavy' || kind === 'push') && !hit) fxKit(fxAPI(G.turn)).shake(kind === 'heavy' ? 4 : 2); }, land);
+  if (kind === 'push' && cells > 1) for (let i = 1; i < Math.min(4, cells); i++) setTimeout(() => fxEl('dust', { x: nb.x + dx * (1 - i / cells), y: nb.y + dy * (1 - i / cells), w: nb.w, h: nb.h }, '<i style="left:38%;--dx:' + (dx > 0 ? 50 : -50) + '%"></i>', 450), D + 110 + i * 100);
   return { land };
 }
 const FR_KILL = {
+  bat: (S, vx, vy, side) => { const q = (t, d, up, r, k) => ({ t, x: vx * d * 32 * S, y: -vy * d * 32 * S + up * S, r: side * r, v: 2, sx: k, sy: k }), F = [Object.assign(q(100, 0, 0, 0, 1), { w: 1, sx: .84, sy: 1.12 })]; for (let i = 1; i <= 11; i++) F.push(q(38, i * .4, Math.sin(i / 12 * Math.PI) * 44, i * 65, 1.12 - i * .06)); return F; },
+  stomp: () => { const q = (t, sx, sy, z) => Object.assign({ t, sx, sy }, z); return [q(60, 1.1, .8, { w: 1 }), q(45, 1.5, .4), q(60, 1.9, .16), q(45, 1.7, .26), q(190, 1.8, .18), q(45, 1.8, .18, { gone: 1 }), q(45, 1.8, .18), q(45, 1.8, .18, { gone: 1 }), q(45, 1.8, .18)]; },
+  stone: (S) => { const h = (t, d, g, r) => ({ t, set: 'quart', half: [[-d * S, (g - d * .5) * S, -r], [d * S, (g - d * .4) * S, r], [-d * .7 * S, Math.min(1, g) * S, -r * .5], [d * .7 * S, Math.min(1, g) * S, r * .5]] }), e = [16, 24, 80]; return [{ t: 60, w: 1 }, { t: 190, im: 'grey' }, { t: 35, im: 'grey', x: S }, { t: 35, im: 'grey', x: -S }, { t: 35, im: 'grey', x: S }, h(45, 2, 0, 3), h(45, 6, 1, 14), h(45, 10, 6, 32), h(45, 13, 14, 54), h(110, ...e), { t: 45, gone: 1 }, h(45, ...e), { t: 45, gone: 1 }, h(45, ...e)]; },
+  gulp: (S, vx, vy, side) => { const q = (t, k, r, z) => Object.assign({ t, sx: k, sy: k, r: -side * r, x: -vx * (1 - k) * 8 * S, y: vy * (1 - k) * 8 * S + (1 - k) * 12 * S, v: 2 }, z); return [q(60, 1, 0, { w: 1 }), q(50, 1, 0, { sx: 1.14, sy: .84 }), q(45, .9, 14), q(45, .74, 32), q(45, .56, 60), q(45, .38, 95), q(45, .22, 140), q(40, .12, 180)]; },
+  burn: () => { const q = (t, im, z) => Object.assign({ t, im }, z); return [q(60, 'white'), q(50, 'fire', { sx: 1.06, sy: 1.04 }), q(50, 'cv'), q(50, 'fire', { sx: .96, sy: 1.08 }), q(50, 'fire', { sx: 1.05, sy: 1 }), q(130, 'char'), q(45, 'char', { sx: 1.04, sy: .82 }), q(45, 'char', { sx: 1.1, sy: .56 }), q(45, 'char', { sx: 1.2, sy: .32 }), q(100, 'char', { sx: 1.3, sy: .16 }), q(45, 'char', { gone: 1 }), q(45, 'char', { sx: 1.3, sy: .14 })]; },
+  holy: (S) => { const q = (t, sx, sy, y, z) => Object.assign({ t, sx, sy, y: y * S, w: 1 }, z); return [q(100, 1, 1, 0), q(45, 1.04, .96, 0, { w: 0 }), q(45, .9, 1.1, 2), q(45, .72, 1.24, 6), q(45, .54, 1.4, 12), q(45, .38, 1.56, 20), q(45, .24, 1.7, 30), q(45, .12, 1.8, 42)]; },
   topple: (S, vx, vy, side) => { const v = side, q = (t, r, y, z) => Object.assign({ t, r: side * r, y: (y || 0) * S - vy * S * Math.min(16, r / 4), x: S * (side * Math.min(8, r / 11) + vx * Math.min(12, r / 6)), v }, z); return [q(100, 0, 0, { w: 1 }), q(45, 9), q(45, 22), q(40, 42), q(40, 68), q(60, 90, 0), q(45, 80, 2), q(120, 90), q(45, 90, 0, { gone: 1 }), q(45, 90), q(45, 90, 0, { gone: 1 }), q(45, 90)]; },
   kick: (S, vx, vy, side) => { const q = (t, d, up, r, z) => Object.assign({ t, x: vx * d * 32 * S, y: -vy * d * 32 * S + up * S, r: side * r, v: 2 }, z); return [q(100, 0, 0, 0, { w: 1 }), q(35, .35, 14, 40), q(35, .7, 24, 85), q(40, 1.05, 27, 135), q(40, 1.4, 22, 180), q(40, 1.7, 10, 225), q(50, 1.9, -4, 270), q(40, 2.1, 5, 300), q(40, 2.3, 4, 335), q(50, 2.45, -4, 360, { sx: 1.15, sy: .8 }), q(45, 2.45, -4, 360, { gone: 1 }), q(45, 2.45, -4, 360), q(45, 2.45, -4, 360, { gone: 1 }), q(45, 2.45, -4, 360)]; },
   slash: (S) => { const h = (t, x, y, r) => ({ t, half: [[-x * S, y[0] * S, -r], [x * S, y[1] * S, r * .5]] }), e = [18, 1]; return [{ t: 100, w: 1 }, h(60, 1, [-1, 0], 0), h(45, 5, [-5, -1], 6), h(45, 10, [-7, -2], 16), h(45, 15, [-3, -1], 32), h(45, 19, [6, 1], 50), h(80, 21, e, 70), { t: 45, gone: 1 }, h(45, 21, e, 70), { t: 45, gone: 1 }, h(45, 21, e, 70)]; }
@@ -5449,7 +5498,7 @@ function killAnim(how, box, html, vx, vy, delay, e, art) {
     else if (how === 'holy') { E.beam(x, y + 6, x, y - 26, { c: '#fff1a8', c2: '#ffd23f', w: 4, dur: 360 }); E.ring(x, y + 4, { r1: 11, c: '#fff1a8', dur: 320 }); }
     else if (how === 'kick') { E.impact(hx, hy, '#ffffff'); E.shake(4); deb(['#d39a62', '#ffffff'], 6); }
     else { E.impact(hx, hy, '#ffd23f'); E.shake(3); deb(['#ffffff', '#d39a62'], 5); }
-    if (!framed && e && e.isConnected && ['bat', 'slash', 'gulp', 'kick'].includes(how)) setTimeout(() => e.animate(how === 'gulp' ? [{ transform: 'none' }, { transform: 'scale(1.24,.9)' }, { transform: 'scale(.95,1.08)' }, { transform: 'none' }] : [{ transform: 'none' }, { transform: 'rotate(' + side * (how === 'kick' ? -16 : 20) + 'deg) scale(1.06)' }, { transform: 'none' }], { duration: 260 }), 130);
+    if (e && e.isConnected && ['bat', 'slash', 'gulp', 'kick'].includes(how)) setTimeout(() => e.animate(how === 'gulp' ? [{ transform: 'none' }, { transform: 'scale(1.24,.9)' }, { transform: 'scale(.95,1.08)' }, { transform: 'none' }] : [{ transform: 'none' }, { transform: 'rotate(' + side * (how === 'kick' ? -16 : 20) + 'deg) scale(1.06)' }, { transform: 'none' }], { duration: 260 }), 130);
   }, delay);
 }
 function barHTML(col) {
@@ -6134,7 +6183,7 @@ const savedRoom = () => { for (const get of [() => sessionStorage, () => localSt
 // 같은 계정이나 같은 브라우저로 두 기기(두 탭)에서 들어가도 백과 흑이 따로 잡힙니다.
 const newSeat = () => 's' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 const MQTT_SRC = 'https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js';
-const BUILD = '12.18-49'; // 올릴 때마다 바꿉니다: 온라인 창에 보여서 최신 파일인지 확인할 수 있어요
+const BUILD = '12.18-50'; // 올릴 때마다 바꿉니다: 온라인 창에 보여서 최신 파일인지 확인할 수 있어요
 const BROKERS = window.CC_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const topicOf = code => 'checkandcard/v1/room/' + code;
 
