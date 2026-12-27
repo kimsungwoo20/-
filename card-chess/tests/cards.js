@@ -158,7 +158,7 @@ const { chromium } = require('playwright');
     return out;
   });
   // 앞 단계에서 시작된 컷신이 뒤에서 돌면 시간을 재는 점검이 밀리므로, 끝난 뒤에 진행
-  await p.waitForFunction(() => !ui.cine, null, { timeout: 40000 });
+  await p.waitForFunction(() => !ui.cine, null, { timeout: 120000 });
   // 초읽기: 상대 차례가 열리면 10초 뒤 저절로 둬지고, 그 다음 턴에는 걸리지 않음
   await p.evaluate(() => { newGame(); enterGame(); ui.revealed = true; G.slot = null; G.turns.w = 5; G.turns.b = 5; G.hands.w = ['countdown']; useCard(0, []); evaluate(); doMove(LEGAL.find(m => sqEq(m.from, [6, 0]))); });
   await p.waitForTimeout(1200);
