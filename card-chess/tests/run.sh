@@ -7,6 +7,7 @@ export NODE_PATH="$PWD/node_modules:$(npm root -g)"
 fail=0
 echo '== 그림';     node art.js    || fail=1
 echo '== 화면 크기'; node layout.js || fail=1
+echo '== 설정·도감·상태줄'; node ui.js || fail=1
 echo '== 카드 조정'; node cards.js || fail=1
 echo '== 속삭임';   node murmur.js || fail=1
 echo '== 무작위 대국'; node smoke.js  || fail=1
