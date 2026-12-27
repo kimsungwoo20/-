@@ -41,21 +41,30 @@ class Wendigo:
             nonlocal out
             if mat: ids[x < out] = i
             out = np.minimum(out, x)
-        # 몸통: 홀쭉한 배, 드러난 갈비뼈
-        c, h = s.chest, s.hip; q = p - c; m = np.stack([np.abs(q[..., 0]), q[..., 1], q[..., 2]], -1); d = ell(q, (0, -.05, 0), (.56, .62, .42)); mid = (c + h) / 2 + v(0, -.12, -.04)
-        d = smin(d, cap(p, c + v(0, -.3, -.02), mid, .30, .18), .2); d = smin(d, cap(p, mid, h, .18, .24), .16); d = smin(d, ell(p - h, (0, 0, 0), (.36, .22, .26)), .12)
-        for i in range(6):
-            y = .28 - i * .155; a = .575 - abs(i - 1.6) * .045; b = .44 - i * .02; e = (np.sqrt((q[..., 0] / a) ** 2 + (q[..., 2] / b) ** 2) - 1) * min(a, b); yy = q[..., 1] - y + q[..., 2] * .25 - np.abs(q[..., 0]) * .20; d = smin(d, np.where(q[..., 2] > -.2, np.sqrt(e * e + yy * yy) - .034, 9.), .03)
-        add(d + noise(p, 9) * .008, 1)
-        # 갈기: 어깨와 목을 덮은 털
-        g = smin(ell(m, (.50, .30, -.04), (.42, .27, .36)), ell(p - s.neck, (0, -.02, -.14), (.44, .40, .40)), .15); g = smin(g, ell(q, (0, .42, .10), (.50, .24, .34)), .12); tuft = np.abs(np.sin(p[..., 0] * 17 + np.sin(p[..., 1] * 5) * 1.4)) * .05 + noise(p, 15) * .03; add(g - tuft, 2)
+        # 몸통: 뼈와 가죽뿐. 튀어나온 갈비뼈, 움푹 꺼진 배와 드러난 등뼈, 골반
+        c, h = s.chest, s.hip; q = p - c; m = np.stack([np.abs(q[..., 0]), q[..., 1], q[..., 2]], -1); d = ell(q, (0, .02, -.02), (.40, .52, .30)); sp = [c + v(0, -.30, -.10), (c + h) / 2 + v(0, -.02, -.16), h + v(0, .06, -.06)]
+        d = smin(d, cap(p, sp[0], sp[1], .15, .085), .10); d = smin(d, cap(p, sp[1], sp[2], .085, .10), .05)
+        for k in range(6): t = k / 5; b = sp[0] * (1 - t) + sp[2] * t if k else sp[0]; b = sp[1] + (b - sp[1]) if 0 < k < 5 else b; d = smin(d, ell(p - b, (0, 0, .07), (.105, .050, .075)), .02)
+        for i in range(7):
+            y = .36 - i * .135; a = .455 - abs(i - 2) * .040; b = .36 - i * .018; e = (np.sqrt((q[..., 0] / a) ** 2 + (q[..., 2] / b) ** 2) - 1) * min(a, b); yy = q[..., 1] - y + q[..., 2] * .30 - np.abs(q[..., 0]) * .30; d = smin(d, np.where((q[..., 2] > -.2) & ((np.abs(q[..., 0]) > .045) | (i < 4)), np.sqrt(e * e + yy * yy) - .033, 9.), .012)
+        d = smin(d, cap(q, (0, .34, .33), (0, -.16, .37), .040, .025), .02); d = smin(d, cap(m, (.04, .44, .20), (.52, .40, .02), .045, .055), .03)   # 가슴뼈와 쇄골
+        g = p - h; gm = np.stack([np.abs(g[..., 0]), g[..., 1], g[..., 2]], -1); d = smin(d, cap(gm, (.04, -.04, .05), (.27, .15, .05), .055, .065), .03); d = smin(d, cap(gm, (.27, .15, .05), (.27, -.02, .02), .06, .07), .03)
+        add(d + noise(p, 11) * .010, 1)
+        # 어깨에 걸친 해진 털. 아래로 찢긴 가닥
+        tuft = np.abs(np.sin(p[..., 0] * 19 + np.sin(p[..., 1] * 5) * 1.4)) * .055 + noise(p, 15) * .03; g = smin(ell(m, (.36, .36, -.10), (.30, .17, .24)), ell(p - s.neck, (0, -.04, -.16), (.30, .30, .30)), .12); add(g - tuft, 2)
+        for x, l in ((-.52, .42), (-.36, .60), (.34, .52), (.50, .38)): add(cap(q, (x, .34, -.12), (x * 1.12, .34 - l, -.16), .075, .012) - tuft * .35, 2)
         for k in 'LR':
-            sh, el, w, _, sd = s.arms[k]; d = smin(cap(p, sh, el, .185, .115), cap(p, el, w, .125, .085), .06); d = smin(d, ell(p - el, (0, 0, 0), (.14,) * 3), .06); add(d + noise(p, 12) * .012, 1); fr = cap(p, sh, sh + (el - sh) * .75, .24, .13) - tuft * .9; add(fr, 2); fe = cap(p, el + (w - el) * .02, el + (w - el) * .6, .15, .085) - tuft * .8; add(fe, 2)
-            pm = ell(p - (w + (w - el) / np.linalg.norm(w - el) * .12), (0, 0, 0), (.17, .17, .13)); fin = pm
-            for w0, a, b, c1, t in s.fingers(k): fin = smin(fin, cap(p, w0, a, .07, .062), .05); fin = smin(fin, cap(p, a, b, .060, .050), .02); fin = smin(fin, cap(p, b, c1, .052, .046), .02); add(cap(p, c1, t, .050, .005), 5)
+            sh, el, w, _, sd = s.arms[k]; d = smin(cap(p, sh, el, .080, .052), cap(p, el, w, .056, .046), .02); d = smin(d, ell(p - sh, (0, 0, 0), (.125,) * 3), .04); d = smin(d, ell(p - el, (0, 0, 0), (.098,) * 3), .03); d = smin(d, ell(p - w, (0, 0, 0), (.078,) * 3), .03); fb = cap(p, el + v(.055 * sd, 0, .03), w + v(.03 * sd, 0, .02), .030); d = smin(d, fb, .02); add(d + noise(p, 13) * .008, 1)
+            for t, l in ((.12, .30), (.34, .34), (.58, .24)): b = sh + (el - sh) * t; add(cap(p, b, b + v(sd * .03, -l, -.03), .060, .010) - tuft * .30, 2)
+            pm = ell(p - (w + (w - el) / np.linalg.norm(w - el) * .12), (0, 0, 0), (.15, .15, .10)); fin = pm
+            for w0, a, b, c1, t in s.fingers(k): fin = smin(fin, cap(p, w0, a, .050, .046), .03); fin = smin(fin, cap(p, a, b, .045, .036), .012); fin = smin(fin, ell(p - b, (0, 0, 0), (.054,) * 3), .012); fin = smin(fin, cap(p, b, c1, .038, .036), .012); add(cap(p, c1, t, .044, .005), 5)
             add(fin, 1)
         for hp, kn, an, f, sd in s.legs:
-            d = smin(cap(p, hp, kn, .21, .12), cap(p, kn, an, .12, .075), .05); d = smin(d, cap(p, an, f + v(0, .14, 0), .075, .07), .04); add(d + noise(p, 12) * .010, 1); add(cap(p, hp + v(0, .05, 0), hp + (kn - hp) * .85, .25, .15) - tuft, 2); add(cap(p, f + v(0, .16, 0), f + v(sd * .01, -.04, .10), .085, .125), 5)
+            d = smin(cap(p, hp, kn, .095, .058), cap(p, kn, an, .060, .046), .02); d = smin(d, cap(p, an, f + v(0, .14, 0), .048, .050), .02)
+            for k, b in ((.105, kn), (.080, an), (.115, hp)): d = smin(d, ell(p - b, (0, 0, 0), (k,) * 3), .03)
+            add(d + noise(p, 13) * .008, 1)
+            for t, l in ((.10, .40), (.40, .34)): b = hp + (kn - hp) * t; add(cap(p, b, b + v(sd * .05, -l, -.02), .075, .012) - tuft * .35, 2)
+            add(cap(p, f + v(0, .15, 0), f + v(sd * .01, -.04, .10), .062, .105), 5)
         # 사슴 해골
         q = s.hq(p); m = np.stack([np.abs(q[..., 0]), q[..., 1], q[..., 2]], -1); d = ell(q, (0, .14, -.10), (.27, .27, .30)); d = smin(d, cap(q, (0, .06, .10), (0, -.42, .50), .20, .105), .10); d = smin(d, cap(m, (.17, .10, .08), (.24, -.04, .08), .07, .06), .06); d = smin(d, ell(q, (0, -.44, .52), (.125, .085, .10)), .05); d = smin(d, cap(m, (.06, .24, .10), (.21, .17, .07), .05), .04)
         d = smax(d, -ell(m, (.165, .02, .21), (.095, .100, .13)), .02); d = smax(d, -cap(m, (.040, -.33, .56), (.052, -.42, .62), .022, .034), .015); d = smax(d, -ell(m, (.17, -.24, .30), (.05, .13, .10)), .03); add(HS * (d + noise(p, 16) * .006), 3)
@@ -97,6 +106,9 @@ POSES = [
     A(lean=.12, bow=.45, head=(.1, .15, 0), jaw=.5, R=(1.9, 1.7, 1.4), L=(-1.5, 1.6, .2), open=.9, drop=.1), A(lean=-.25, bow=.6, head=(-.2, .2, .08), jaw=.7, R=(.1, .75, 1.9), L=(-1.8, 1.9, -.2), open=1, drop=.22),  # 8~9 휘두름
     A(lean=-.45, bow=.5, head=(-.35, .1, .14), jaw=.4, R=(-1.45, 1.25, 1.35), L=(-2.0, 2.0, -.3), open=.8, drop=.15),                       # 10 끝까지
     A(bow=-.1, head=(0, -.15, 0), jaw=.3, L=(-1.0, 4.3, .3), R=(1.0, 4.3, .3), open=.4), A(bow=.9, drop=.5, head=(0, .15, 0), jaw=.8, L=(-.55, .45, 1.6), R=(.55, .45, 1.6), open=1),  # 11~12 두 손 내려찍기
+    A(lean=.30, bow=.75, head=(.15, .1, 0), jaw=.4, R=(1.35, 1.05, 1.7), L=(-1.6, 1.7, .0), open=.9, drop=.25),                       # 13 오른손 뻗어 움켜쥠
+    A(bow=.25, head=(0, .30, 0), L=(-.52, 1.75, 1.45), R=(.52, 1.75, 1.45), open=.35), A(bow=-.10, head=(0, -.35, .08), jaw=1, L=(-1.75, 2.35, .9), R=(1.75, 2.35, .9), open=.5),  # 14~15 두 손에 쥠, 찢음
+    A(bow=-.05, head=(.05, -.42, 0), jaw=1, R=(.50, 2.75, 1.45), L=(-1.6, 1.3, .6), open=.35), A(bow=.10, head=(.10, .02, .05), jaw=.05, R=(.62, 2.15, 1.35), L=(-1.6, 1.2, .6), open=.35), A(bow=.12, head=(-.08, -.06, -.05), jaw=.6, R=(.62, 2.15, 1.35), L=(-1.6, 1.2, .6), open=.35),  # 16 입에 넣음, 17~18 씹음
 ]
 def statue():   # 카드 설명에 나오는 석상과, 모은 조각만 색이 돌아온 겹
     o = Wendigo(); R = march(o, W, H, S, CY, light=(-.55, .75, .6), rim=(.9, .2, -.35), amb=.10); a = np.array(shade(R, o, 0)[0]); yy, xx = R['h']; g = a[..., :3].astype(int) @ np.array([3, 6, 1]) / 10; ramp = np.array([(20, 14, 12), (44, 40, 38), (70, 64, 60), (98, 91, 84), (128, 120, 110)]); st = a.copy(); st[..., :3] = ramp[np.clip((g / 48).astype(int), 0, 4)]
@@ -138,7 +150,9 @@ def door():     # 봉인의 문: 돌 문틀과 한쪽 문짝(다른 쪽은 뒤�
     for x in range(0, 84, 14): stone(x, 0, min(83, x + 14), 12)
     return F, L
 def one(i):
-    o = Wendigo(**POSES[i]); R = march(o, W, H, S, CY, light=(-.55, .75, .6), rim=(.9, .2, -.35), amb=.10); return shade(R, o)
+    o = Wendigo(**POSES[i]); R = march(o, W, H, S, CY, light=(-.55, .75, .6), rim=(.9, .2, -.35), amb=.10); im, _ = shade(R, o); P = []
+    for k in 'LR': sh, el, w, _, _ = o.arms[k]; P += [int(round(q)) for q in project(R, tuple(w + (w - el) / np.linalg.norm(w - el) * .42))[:2]]
+    m = rx(v(0, -.40, .40)[None], -(o.hd[1] - .12)); m = rz(ry(m, -o.hd[0]), o.hd[2])[0] * HS + o.hc; return im, P + [int(round(q)) for q in project(R, tuple(m))[:2]]   # 두 손과 입의 자리
 def main():
     from multiprocessing import Pool
     a = sys.argv[1:]; pv = None
@@ -148,6 +162,6 @@ def main():
     if pv:
         n = min(len(ks), 5); o = Image.new('RGB', (W * n, H * ((len(ks) + n - 1) // n)), (120, 102, 74)); [o.paste(f, (q % n * W, q // n * H), f) for q, (f, _) in enumerate(r)]; o.resize((o.width * 2, o.height * 2), 0).save(pv); return
     sh = Image.new('RGBA', (W * len(r), H)); [sh.paste(f, (q * W, 0)) for q, (f, _) in enumerate(r)]
-    b = io.BytesIO(); sh.quantize(48, method=2, dither=0).save(b, 'PNG', optimize=True); js = "const WEN_ART = 'data:image/png;base64," + base64.b64encode(b.getvalue()).decode() + "', WEN_W = %d, WEN_H = %d;" % (W, H)
+    b = io.BytesIO(); sh.quantize(48, method=2, dither=0).save(b, 'PNG', optimize=True); js = "const WEN_ART = 'data:image/png;base64," + base64.b64encode(b.getvalue()).decode() + "', WEN_W = %d, WEN_H = %d, WEN_PT = %s;" % (W, H, json.dumps([p for _, p in r]))
     P = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'index.html'); s = open(P, encoding='utf-8').read(); s, n = re.subn(r'^const WEN_ART = .*;$', lambda m: js, s, flags=re.M); assert n == 1; open(P, 'w', encoding='utf-8').write(s); print('WEN_ART', len(js) // 1024, 'KB')
 if __name__ == '__main__': main()
