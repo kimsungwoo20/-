@@ -4,6 +4,7 @@ const { chromium } = require('playwright'), path = require('path');
   const b = await chromium.launch(), bad = [], ok = (n, v, x) => { if (!v) bad.push(n + (x == null ? '' : ' ' + JSON.stringify(x))); };
   for (const [w, h] of [[360, 640], [390, 844], [1280, 800]]) {
     const p = await b.newPage({ viewport: { width: w, height: h } }), t = w + ' '; p.on('pageerror', e => bad.push(t + e.message)); await p.goto('file://' + path.join(__dirname, '..', 'index.html')); await p.waitForTimeout(300);
+    ok(t + '배경', await p.evaluate(async () => { const k = innerWidth > innerHeight ? 'w' : 'p', im = new Image(), z = new Image(); im.src = ROOM_ART[k]; z.src = ROOM_ART[k + 'z']; await im.decode(); await z.decode(); return document.querySelector('#room').dataset.k === k && im.width === (k === 'w' ? 480 : 270) && z.width === im.width && getComputedStyle(document.querySelector('#room')).backgroundImage.length > 9e4; }));
     await p.click('[data-menu=settings]'); const val = k => p.evaluate(k => document.querySelector('.setlist [data-v=' + k + '] b').textContent, k);
     for (const k of ['board', 'art', 'sound', 'music']) { const a = await val(k); await p.click('.setlist [data-v=' + k + ']'); ok(t + k + ' 바뀜', a !== await val(k)); }
     ok(t + '메인에는 뒤집기 없음', !await p.$('.setlist [data-v=flip]')); await p.click('.setlist [data-v=names]'); await p.click('[data-act=closeNames]'); ok(t + '이름 뒤 설정', !!await p.$('.setlist')); await p.click('[data-act=closeModal]');
