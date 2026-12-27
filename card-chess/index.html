@@ -510,6 +510,12 @@ input { font-size: 16px; }
 .field input { flex: 1; min-width: 0; font: inherit; font-family: var(--font-b); font-size: 18px; letter-spacing: 4px; text-transform: uppercase; background: var(--bg-2); color: var(--fg); border: 3px solid var(--line); padding: 6px 10px; }
 .netbar { font-family: var(--font-b); color: var(--accent); }
 
+/* 판이 놓인 탁자 */
+.desk { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: #1c1110; } .desk canvas { display: block; image-rendering: pixelated; transform-origin: 0 0; } .desk i { position: absolute; inset: 0; background: rgba(170,28,14,.34); opacity: 0; } .desk.flare i { animation: flare .9s steps(1) forwards; }
+@keyframes flare { 0% { opacity: 1; } 18% { opacity: .2; } 34% { opacity: .9; } 55% { opacity: .3; } 72% { opacity: .55; } 100% { opacity: 0; } }
+:root.on-desk .board-wrap { background: var(--amb, none); border-color: transparent; } :root.on-desk .status { text-shadow: 1px 0 #120c08, -1px 0 #120c08, 0 1px #120c08, 0 -1px #120c08, 1px 1px #120c08; }
+/* 카드 기록 */
+.stat { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 6px; } .stat .row { display: grid; grid-template-columns: 20px 44px minmax(0, 1fr) auto; align-items: center; gap: 8px; background: var(--bg-2); border: 3px solid var(--line); padding: 4px 8px; } .stat .row > i { font-style: normal; color: var(--muted); } .stat .ico { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; } .stat .ico .art { width: 40px; height: 40px; margin: 0; } .stat small { display: block; color: var(--muted); } .stat .v { font-family: var(--font-b); font-size: 18px; color: var(--accent); }
 /* 메인 화면 */
 .titlescreen { position: fixed; inset: 0; z-index: 30; overflow-x: hidden; overflow-y: auto; background: radial-gradient(ellipse at 50% 30%, #3b2f22 0%, var(--bg) 62%); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 18px; padding: max(24px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
 .room, .room i { position: fixed; inset: 0; pointer-events: none; image-rendering: pixelated; background: center bottom / cover no-repeat; } .room i { position: absolute; opacity: 0; } .room.zap i { animation: zap .5s steps(1) forwards; }
@@ -596,6 +602,7 @@ input { font-size: 16px; }
   </nav>
   <div class="credit">한 기기에서 둘이 번갈아 두는 체스 · 글꼴 갈무리(OFL)</div>
 </div>
+<div class="desk" id="desk" aria-hidden="true" hidden><canvas></canvas><i></i></div>
 <div class="app">
   <header class="top">
     <h1>체크 <span>&amp;</span> 카드</h1>
@@ -3596,7 +3603,7 @@ function useCard(idx, picks) {
     if (inCheck(s2, me) && !legalMoves(s2, me).length) { toast('그 카드를 쓰면 킹을 지킬 수 없어요'); return false; }
   }
   G.hands[me].splice(idx, 1);
-  settleCard(); (G.cardLog = G.cardLog || []).push({ id, by: me, ply: G.ply, n: 0, base: balance(G, me) });
+  statUse(id, me); settleCard(); (G.cardLog = G.cardLog || []).push({ id, by: me, ply: G.ply, n: 0, base: balance(G, me) });
   G.events = [];
   G.traps = G.traps || {};
   if (G.traps[opp(me)] === 'reflect') { // 반사: 효과 없이 카드를 빼앗깁니다
@@ -3654,7 +3661,7 @@ function makeSlot(st, col, minTier) {
 function pickSlot(i) {
   const me = G.turn, sl = G.slot;
   if (!sl || sl.col !== me) return;
-  G.slot = null; ui.slotSel = null;
+  G.slot = null; ui.slotSel = null; statPick(sl.cards, i);
   if (i >= 0) {
     const id = sl.cards[i], foe = opp(me);
     G.traps = G.traps || {};
@@ -5745,7 +5752,7 @@ if (!reducedMotion() && (ui.cine || ui.mate || ui.icePlay || (G.over.winner && G
 function render() {
   sealMurmur();
   if (!ui.modal) $('#overlay').hidden = true;
-  noteSeals(); renderStatus(); renderBars(); fitBoard(); renderBoard(); renderHand(); renderInfo(); renderLog(); renderOverlay();
+  noteSeals(); statEnd(); renderStatus(); renderBars(); fitBoard(); renderBoard(); renderHand(); renderInfo(); renderLog(); renderOverlay();
   const tt = G.taunt;
   if (tt && tt.col === viewer() && tt.ply === G.ply && G.turn === tt.col && (NET || ui.revealed) && $('#overlay').hidden && ui.tauntKey !== tt.ply) {
     ui.tauntKey = tt.ply; const d = document.createElement('div'); d.className = 'taunt'; d.textContent = '😜 메롱~';
@@ -5762,6 +5769,7 @@ function render() {
     const now = { g: G.ply > 0 ? 1 : 0, w: !G.over && inCheck(G, W), b: !G.over && inCheck(G, BL) }, was = ui.chkWas; ui.chkWas = now;
     if (was && ui.screen !== 'title') for (const c of [W, BL]) if (now[c] && !was[c] && !G.fx.some(f => f.t === 'check' && f.col === c)) G.fx.push({ t: 'check', s: null, col: c });
   }
+  deskSync(); deskCheck();
   if (G.fx.length) playFx();
   boardEl.classList.toggle('razed-w', !!(G.over && G.over.seal && G.over.winner === BL && !ui.cine)); boardEl.classList.toggle('razed-b', !!(G.over && G.over.seal && G.over.winner === W && !ui.cine));
 }
@@ -5779,12 +5787,14 @@ function showModal(html) {
 function showSettings() {
   const on = v => '<b class="' + (v ? 'on' : '') + '">' + (v ? '켬' : '끔') + '</b>', row = (k, l, v) => '<button class="btn" data-act="set" data-v="' + k + '"><span>' + l + '</span>' + v + '</button>', game = G && ui.screen !== 'title';
   ui.modal = true; const ov = $('#overlay'); ov.hidden = false;
-  ov.innerHTML = '<div class="sheet"><h2>⚙️ 설정</h2><div class="setlist">' + row('board', '판', '<b>' + BOARDS[BOARD] + '</b>') + row('art', '말 그림', '<b>' + (FINE ? '정교' : '투박') + '</b>') + (game ? row('flip', '보드 뒤집기', on(ui.flip)) : '') + row('sound', '효과음', on(SFX.on)) + row('music', '음악', on(MUSIC.on)) + row('names', '닉네임', '<b>' + esc(NAMES.me || '안 정함') + '</b>') + '</div><div class="acts"><button class="btn primary" data-act="closeModal">닫기</button></div></div>';
+  ov.innerHTML = '<div class="sheet"><h2>⚙️ 설정</h2><div class="setlist">' + row('board', '판', '<b>' + BOARDS[BOARD] + '</b>') + row('desk', '탁자 배경', on(DESK.on)) + row('art', '말 그림', '<b>' + (FINE ? '정교' : '투박') + '</b>') + (game ? row('flip', '보드 뒤집기', on(ui.flip)) : '') + row('sound', '효과음', on(SFX.on)) + row('music', '음악', on(MUSIC.on)) + row('names', '닉네임', '<b>' + esc(NAMES.me || '안 정함') + '</b>') + row('stats', '📊 카드 기록', '<b>' + STATS.g + '판</b>') + '</div><div class="acts"><button class="btn primary" data-act="closeModal">닫기</button></div></div>';
 }
 function changeSetting(k) {
   if (k === 'names') return showNames();
+  if (k === 'stats') return showStats();
   if (k === 'board') nextBoard();
   else if (k === 'art') setArt(!FINE);
+  else if (k === 'desk') { DESK.on = !DESK.on; try { localStorage.setItem('check-and-card-desk', DESK.on ? 'on' : 'off'); } catch (e) {} deskSync(); }
   else if (k === 'flip') { ui.flip = !ui.flip; render(); }
   else if (k === 'music') MUSIC.toggle();
   else { SFX.on = !SFX.on; try { localStorage.setItem('check-and-card-sound', SFX.on ? 'on' : 'off'); } catch (e) {} SFX.init(); if (SFX.on) SFX.play('summon'); }
@@ -5799,6 +5809,119 @@ function cardOdds(id) {
   return TIER_ODDS[c.tier] * (c.w || 1) / pool.reduce((s, x) => s + (CARDS[x].w || 1), 0);
 }
 // 카드 도감: 등급별로 그림만 죽 보여 주고, 누르면 위에 설명
+/* ================= 카드 기록 =================
+   이 기기에서 고르고 쓴 카드만 셈. c[카드] = [슬롯에 뜸, 가져감, 씀, 쓰고 이김, 쓰고 짐] */
+let STATS = { g: 0, c: {}, cur: null, done: [] }; try { const v = JSON.parse(localStorage.getItem('check-and-card-stats')); if (v && v.c && Array.isArray(v.done)) STATS = { g: v.g | 0, c: v.c, cur: v.cur || null, done: v.done }; } catch (e) {}
+const statSave = () => { try { localStorage.setItem('check-and-card-stats', JSON.stringify(STATS)); } catch (e) {} };
+const statRow = id => STATS.c[id] || (STATS.c[id] = [0, 0, 0, 0, 0]);
+const statCur = () => { if (!STATS.cur || STATS.cur.gid !== G.gid) STATS.cur = { gid: G.gid, w: [], b: [] }; return STATS.cur; };
+function statPick(cards, i) { cards.forEach((id, k) => { statRow(id)[0]++; if (k === i) statRow(id)[1]++; }); statCur(); statSave(); }
+function statUse(id, me) { statRow(id)[2]++; const L = statCur()[me]; if (!L.includes(id)) L.push(id); statSave(); }
+function statEnd() {
+  if (!G || !G.over || !G.gid || !STATS.cur || STATS.cur.gid !== G.gid) return;
+  if (!STATS.done.includes(G.gid)) { STATS.g++; const w = G.over.winner; if (w) for (const c of [W, BL]) for (const id of STATS.cur[c]) statRow(id)[c === w ? 3 : 4]++; STATS.done = STATS.done.concat(G.gid).slice(-60); }
+  STATS.cur = null; statSave();
+}
+const STAT_TABS = { use: ['많이 쓴 카드', '쓴 횟수예요.', v => v[2] >= 1, v => v[2], n => n + '번'], pass: ['안 고르는 카드', '슬롯에 떴을 때 가져간 비율이에요. 5번 넘게 뜬 카드만 나와요.', v => v[0] >= 5, v => -v[1] / v[0], n => Math.round(-n * 100) + '%'], win: ['잘 이기는 카드', '이 카드를 쓴 판에서 이긴 비율이에요. 3판 넘게 쓴 카드만 나와요.', v => v[3] + v[4] >= 3, v => v[3] / (v[3] + v[4]), n => Math.round(n * 100) + '%'] };
+function showStats(t) {
+  t = STAT_TABS[t] ? t : 'use'; const [, note, ok, val, fmt] = STAT_TABS[t], L = Object.keys(STATS.c).filter(id => CARDS[id] && !CARDS[id].seal && ok(STATS.c[id])).sort((a, b) => val(STATS.c[b]) - val(STATS.c[a]) || STATS.c[b][0] - STATS.c[a][0]);
+  ui.modal = true; const ov = $('#overlay'); ov.hidden = false;
+  ov.innerHTML = '<div class="sheet book stats"><h2>📊 카드 기록</h2><div class="tabs" style="grid-template-columns:repeat(3,1fr)">' + Object.keys(STAT_TABS).map(k => '<button class="btn' + (k === t ? ' primary' : '') + '" data-act="sttab" data-v="' + k + '">' + STAT_TABS[k][0] + '</button>').join('') + '</div><p class="sub">끝낸 판 ' + STATS.g + ' · ' + note + '</p>' +
+    '<div class="stat">' + (L.map((id, i) => { const v = STATS.c[id]; return '<div class="row"><i>' + (i + 1) + '</i><span class="ico">' + cardArt(id) + '</span><span><b>' + CARDS[id].name + '</b><small>뜸 ' + v[0] + ' · 가져감 ' + v[1] + ' · 씀 ' + v[2] + ' · ' + v[3] + '승 ' + v[4] + '패</small></span><span class="v">' + fmt(val(v)) + '</span></div>'; }).join('') || '<p>아직 기록이 모자라요. 몇 판 하고 다시 와 보세요.</p>') + '</div>' +
+    '<div class="acts"><button class="btn" data-act="stcopy">기록 복사</button><button class="btn primary" data-act="stback">닫기</button></div></div>';
+}
+function copyStats() {
+  const text = '체크앤카드 기록 ' + BUILD + ' 판' + STATS.g + '\n' + Object.keys(STATS.c).filter(id => CARDS[id]).map(id => CARDS[id].name + ' ' + STATS.c[id].join('/')).join(', ');
+  const hand = () => { const x = document.createElement('textarea'); x.value = text; document.body.appendChild(x); x.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} x.remove(); toast(ok ? '기록을 복사했어요' : '복사가 막혀 있어요. 화면을 캡처해 주세요'); };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('기록을 복사했어요'), hand); else hand();
+}
+
+/* ================= 탁자 =================
+   판 둘레를 메인 화면의 그 탁자로. 화면마다 빈자리를 재서 초와 물건을 놓고, 수가 쌓일수록 초가 짧아짐 */
+const DESK = { on: true, key: '', f: 0 }; try { DESK.on = localStorage.getItem('check-and-card-desk') !== 'off'; } catch (e) {}
+const DESK_PAL = (() => { const p = t => t.split(' ').map(h => [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16))); return { wood: p('170d10 28161a 40221c 5e3420 7f4a27 a3662f c4873f e2ab5a'), red: p('1c0a14 320f1b 501522 73202a 98302f b94a35'), gold: p('3b2015 6b3f1a a26c22 d49b30 f4cc5c fff0a8'), wax: p('6a4632 a07850 cfae78 f0dca6 fff6d6'), green: p('122421 1b382d 28503a 3d6b48 5d8856'), sky: p('162143 1f2f59 2b4170 3c5987 5a7ca3'), cream: p('48372d 6d5540 947857 b99b70 d8bf90'), fur: p('2b2536 3d3448 564a5e 756679 9a8a96 c4b3b4'), ink: p('0c090e'), fire: p('d8541f f28a2a ffc94d fff6cf') }; })();
+const DESK_CUP = ['..kkkkkkk..', '.kabbbbbck.', 'kawwwwwwwck', 'kbwwwwwwwck', 'kabbbbbbcck', '.kabbbbcck.', '..kabbcck..', '...kbcck...', '....kck....', '....kbk....', '....kbk....', '..kkabckk..', '.kabbbbcck.', '.kkkkkkkkk.'];
+const DESK_CAT = ['....k.....k...............', '...kgk...kgk....kkkkkk....', '...kgpkkkpgk..kkhhhhhhkk..', '...khhhhhhhkkkhgggdggdghk.', '..kggggggggggkggggdggdgggk', '..kggggggggggkggggggdgdggk', '..kgeeggpgeegkggggggggggdk', '..kwwggwgggwwkgggggggggddk', '...kkgggggggkhhhhhhhhgddgk', '..kwwkkkkkwwkdggdggdghkdk.', '...kkk...kkkkkkkkkkkkkkk..'];
+const DESK_FLAME = ['...a....|...b....|..ab....|..bba...|.abcb...|.bccb...|.bcdcb..|abcddb..|abcddcb.|.bcddb..|.abccb..|...bb...', '........|....a...|....b...|...bb...|..abba..|..bccb..|.bccdb..|.bcddcb.|.bcddcb.|.bcddb..|..bccba.|...bb...', '....a...|........|...ab...|...bb...|..abcb..|..bccb..|..bcdcb.|.abcddb.|.bcdddb.|..bcddb.|..bccb..|...bb...', '........|...a....|...b....|..abb...|..bcb...|..bccb..|.abdcb..|.bcddb..|.bcddcb.|.bcddcb.|..bccb..|...bb...'].map(f => f.split('|'));
+const deskStage = () => (G ? Math.min(6, Math.floor(G.ply / 10)) : 0);
+function deskSync() {
+  const el = $('#desk'), show = DESK.on && G && ui.screen !== 'title'; document.documentElement.classList.toggle('on-desk', !!DESK.on); el.hidden = !show; if (!show) return;
+  const box = q => { const b = $(q); let l = 0, t = 0; for (let e = b; e; e = e.offsetParent) { l += e.offsetLeft; t += e.offsetTop; } return { l, t, r: l + b.offsetWidth, b: t + b.offsetHeight }; } /* 판이 흔들리는 중에도 제자리를 잼 */, bd = box('#board'), sd = box('.side'), top = box('.top').b, key = [innerWidth, innerHeight, bd.l, bd.r, bd.b, sd.l, sd.r, sd.t, deskStage()].map(Math.round).join();
+  if (key !== DESK.key && bd.r > bd.l) { DESK.key = key; deskPaint(bd, sd, top, deskStage()); }
+}
+function deskPaint(bd, sd, top, stage) {
+  const Z = innerWidth >= 1100 ? 3 : 2, w = Math.ceil(innerWidth / Z), h = Math.ceil(innerHeight / Z), P = DESK_PAL, k = Math.max(.12, 1 - stage * .147), cv = $('#desk canvas'), g = cv.getContext('2d');
+  cv.width = w; cv.height = h; cv.style.width = w * Z + 'px'; cv.style.height = h * Z + 'px';
+  const N = (...a) => { const v = Math.sin(a[0] * 127.1 + (a[1] || 0) * 311.7 + (a[2] || 0) * 74.7) * 43758.5453; return v - Math.floor(v); }, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), pick = (R, t) => R[clamp(Math.floor(t), 0, R.length - 1)];
+  // 빈자리: 판 왼쪽, 판과 손패 사이, 손패 오른쪽
+  const C = [], T = [], beside = sd.l >= bd.r - 2, area = (x0, x1, y0, y1) => ({ x: x0 / Z, w: (x1 - x0) / Z, y: y0 / Z, h: (y1 - y0) / Z });
+  const candle = (a, fx, fy, len, rad) => { const hh = Math.max(4, Math.round(len * k)); C.push({ x: Math.round(a.x + a.w * fx), y: Math.round(clamp(a.y + a.h * fy, a.y + hh + 20, a.y + a.h - 5)), h: hh, r: rad * (.52 + .48 * k) }); };
+  const thing = (a, n, fx, fy, need) => { if (a.w >= need) T.push({ n, x: Math.round(a.x + a.w * fx), y: Math.round(a.y + a.h * fy) }); };
+  const side = a => a.w >= 23 && a.h > 60, L = area(0, bd.l - 7, top, innerHeight), M = area(bd.r + 7, beside ? sd.l - 2 : innerWidth, top, beside ? innerHeight : bd.b), R = beside ? area(sd.r + 3, innerWidth, top, innerHeight) : area(sd.r + 4, innerWidth, sd.t, innerHeight);
+  if (side(L)) { candle(L, .56, .27, 24, 108); candle(L, L.w > 30 ? .42 : .5, .7, 20, 100); thing(L, 'cup', .5, .47, 23); thing(L, 'cat', .5, .97, 28); }
+  if (side(M)) { candle(M, .5, .24, 21, 100); candle(M, .5, .88, 24, 108); thing(M, 'cards', .5, .45, 32); thing(M, 'books', .5, .63, 32); }
+  if (beside && side(R)) candle(R, .5, .24, 20, 70);
+  if (!beside && R.w > 50 && R.h > 45) { candle(R, .22, .62, 18, 80); thing(R, 'books', .7, .45, 50); thing(R, 'cat', .64, .88, 50); }
+  const lit = C.length ? C : [[-14, 40, 120], [w + 14, 40, 120], [-10, h * .64, 90], [w + 10, h * .64, 90]].map(([x, y, r]) => ({ x, y, h: 0, r: r * (.52 + .48 * k) }));
+  const light = (x, y) => { let v = 0; for (const c of lit) { const d = Math.hypot(x - c.x, (y - (c.y - c.h - 4)) * 1.05) / c.r; if (d < 1) v += Math.pow(1 - d, 1.35); } return Math.min(1.15, v); };
+  const im = g.createImageData(w, h), D = im.data, px = (x, y, c) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= w || y >= h) return; const o = (y * w + x) * 4; D[o] = c[0]; D[o + 1] = c[1]; D[o + 2] = c[2]; D[o + 3] = 255; };
+  const memo = new Map(), lt = (x, y) => { const q = y * 4096 + x; let v = memo.get(q); if (v === undefined) memo.set(q, v = light(x, y)); return v; };
+  for (let y = 0, row = 0; y < h; row++) { // 널빤지
+    const ph = 15 + Math.floor(N(row, 8) * 7), seams = [0, 1, 2].map(q => Math.floor(N(row, q, 3) * w));
+    for (let yy = y; yy < Math.min(h, y + ph); yy++) for (let x = 0; x < w; x++) {
+      const s0 = seams.filter(q => x > q).length, wv = yy + Math.floor(1.6 * Math.sin(x * .045 + row * 2) + .5); let t = Math.floor(1.15 + lt(x - x % 5, yy - yy % 3) * 3.5 + (N(row, s0, 2) - .5) * .9);
+      if (yy === y) t++; if (yy >= y + ph - 1) t -= 2; if (seams.includes(x)) t -= 2; else if (N(wv - y, row, s0) < .24 && N(Math.floor(x / 13), wv, row) < .72) t--;
+      px(x, yy, P.wood[clamp(t, 0, 6)]);
+    }
+    y += ph;
+  }
+  const ca = Math.max(2, Math.round(bd.l / Z) - 6), cb = Math.min(w - 3, Math.round(bd.r / Z) + 6); // 판 밑의 천
+  for (let y = 0; y < h; y++) for (let x = ca - 2; x <= cb + 2; x++) {
+    const l = lt(x - x % 3, y - y % 3), d = Math.min(x - ca, cb - x), t = 1 + Math.floor(l * 1.7 + .3);
+    if (d < 0) { const o = (y * w + x) * 4; if (x >= 0 && x < w) for (let q = 0; q < 3; q++) D[o + q] >>= 1; }
+    else if (d === 2 || d === 3) px(x, y, pick(P.gold, Math.min(4, (d === 2 ? 1 : 0) + Math.floor(l * 3.2))));
+    else if (d === 6 && Math.floor(y / 3) % 2) px(x, y, pick(P.gold, Math.min(3, l * 3)));
+    else px(x, y, P.red[clamp(t - (d < 1 || ((x + y) % 2 && y % 4 === 0) ? 1 : 0), 0, 4)]);
+  }
+  const shade = (x, y, n) => { for (let yy = -2; yy < 3; yy++) { const q = Math.floor(n * Math.sqrt(1 - (yy / 2.6) ** 2)); for (let xx = -q; xx <= q; xx++) { const X = x + xx, Y = y + yy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const o = (Y * w + X) * 4; D[o] *= .42; D[o + 1] *= .4; D[o + 2] *= .5; } } };
+  const rect = (x, y, a, b, c) => { for (let q = 0; q < b; q++) for (let i = 0; i < a; i++) px(x + i, y + q, c); };
+  const stampArt = (x, y, rows, pal) => { const l = light(x, y - rows.length / 2); rows.forEach((rw, q) => [...rw].forEach((ch, i) => { const c = pal[ch]; if (c) px(x - (rw.length >> 1) + i, y - rows.length + q, c[1] == null ? c[0][0] : pick(c[0], c[1] + l * 2.6)); })); };
+  const card = (cx, cy, a, R0) => { const c = Math.cos(a), n = Math.sin(a); for (let y = -17; y < 18; y++) for (let x = -17; x < 18; x++) { const u = x * c + y * 1.45 * n, v = -x * n + y * 1.45 * c, U = Math.abs(u), V = Math.abs(v); if (U > 9 || V > 13) continue; const m = U + V * .72; px(cx + x, cy + y, U > 8.2 || V > 12.2 ? P.ink[0] : Math.max(U - 7, V - 11) > -.4 ? P.gold[u + v < 0 ? 4 : 3] : m > 3 && m < 4.4 ? P.gold[3] : m < 1.6 ? P.gold[5] : R0[m > 9.5 ? 3 : 2]); } };
+  for (const o of T) {
+    if (o.n === 'cup') { shade(o.x + 1, o.y - 1, 7); stampArt(o.x, o.y, DESK_CUP, { k: [P.ink], a: [P.gold, 2], b: [P.gold, 1], c: [P.gold, 0], w: [P.red, 2] }); }
+    else if (o.n === 'cat') { shade(o.x + 1, o.y - 1, 14); stampArt(o.x, o.y, DESK_CAT, { k: [P.ink], h: [P.fur, 3], g: [P.fur, 2], d: [P.fur, 1], w: [P.fur, 4], p: [P.red, 3], e: [P.ink] }); DESK.cat = o; }
+    else if (o.n === 'books') [[P.green, 29], [P.red, 25], [P.sky, 27]].forEach(([R0, n], i) => { const y = o.y - i * 7, x = o.x - (n >> 1) + i % 2, l = light(o.x, y); if (!i) shade(o.x + 1, y, 16); rect(x, y - 7, n, 7, P.ink[0]); rect(x + 1, y - 6, n - 2, 5, pick(R0, 1 + l * 2.6)); rect(x + 1, y - 6, n - 2, 1, pick(R0, 2 + l * 2.4)); rect(x + 3, y - 3, n - 4, 2, pick(P.cream, 1 + l * 2.5)); rect(x + 4, y - 6, 2, 3, pick(P.gold, 2 + l * 2)); });
+    else { shade(o.x + 5, o.y + 10, 10); shade(o.x - 5, o.y + 6, 9); card(o.x + 5, o.y + 2, .4, P.sky); card(o.x - 5, o.y - 2, -.3, P.red); }
+  }
+  for (const c of C) { // 접시, 초, 흘러내린 촛농
+    const { x, y } = c, H = c.h; shade(x + 2, y, 11); [[19, 3], [21, 2], [15, 1]].forEach(([n, t], q) => rect(x - (n >> 1), y - 3 + q, n, 1, P.gold[t])); rect(x - 8, y - 3, 5, 1, P.gold[4]);
+    for (let q = 0; q < H; q++) [2, 3, 3, 2, 2, 1, 0].forEach((t, i) => px(x - 3 + i, y - 3 - H + q, P.wax[Math.min(4, t + (q < H * .45 ? 1 : 0) + (q < 4 ? 1 : 0))]));
+    [[-4, 2, 9, 3], [3, 1, 13, 1], [1, 4, 8, 3]].forEach(([dx, a, b, t]) => { b = Math.min(b, H + 1); if (b > a) rect(x + dx, y - 3 - H + a, 1, b - a, P.wax[t]); });
+    rect(x - 5, y - 5, 3, 2, P.wax[2]); rect(x + 3, y - 4, 2, 1, P.wax[1]); if (k < .5) { rect(x - 8, y - 4, 4, 1, P.wax[2]); rect(x + 4, y - 4, 4, 1, P.wax[2]); } px(x, y - 4 - H, P.ink[0]);
+  }
+  g.putImageData(im, 0, 0);
+  // 불꽃과 둘레 빛: 여덟 장을 미리 구워 두고 그 자리만 갈아 끼움
+  DESK.spots = C.map((c, i) => {
+    const fy = c.y - c.h - 9, X = c.x - 26, Y = fy - 26, F = [];
+    for (let n = 0; n < 8; n++) {
+      const o = g.getImageData(X, Y, 53, 53), d = o.data, br = [0, 1, 0, -1][((n >> 1) + i) & 3], fl = DESK_FLAME[(n + i * 3) & 3];
+      fl.forEach((rw, q) => [...rw].forEach((ch, e) => { const j = 'abcd'.indexOf(ch), yy = c.y - 3 - c.h - fl.length + q - Y, xx = 22 + e; if (j >= 0) { const p = (yy * 53 + xx) * 4; d[p] = P.fire[j][0]; d[p + 1] = P.fire[j][1]; d[p + 2] = P.fire[j][2]; d[p + 3] = 255; } }));
+      for (let yy = 0; yy < 53; yy++) for (let xx = 0; xx < 53; xx++) { const r0 = Math.hypot(xx - 26, yy - 26), m = r0 < 12 + br ? .2 : r0 < 21 + br ? .1 : 0; if (m) { const p = (yy * 53 + xx) * 4; d[p] = d[p] * (1 + m * .6) + 107 * m; d[p + 1] = d[p + 1] * (1 + m * .6) + 63 * m; d[p + 2] = d[p + 2] * (1 + m * .6) + 25 * m; } }
+      const t = document.createElement('canvas'); t.width = t.height = 53; t.getContext('2d').putImageData(o, 0, 0); F.push(t);
+    }
+    return { X, Y, F };
+  });
+  deskTick(true);
+}
+function deskTick(force) {
+  if (!DESK.spots || (!force && (document.hidden || $('#desk').hidden || reducedMotion()))) return;
+  const g = $('#desk canvas').getContext('2d'); DESK.f++; for (const s of DESK.spots) { const im = s.F[(DESK.f + (DESK.chk ? rand(4) : 0)) & 7]; g.drawImage(im, s.X, s.Y); }
+}
+setInterval(deskTick, 125);
+function deskCheck() { // 체크가 되면 불빛이 붉게 출렁임
+  const c = !!(G && !G.over && ui.screen !== 'title' && G.ply > 0 && inCheck(G, G.turn)), key = c ? G.gid + ':' + G.ply : ''; DESK.chk = c; if (key === DESK.chkKey) return; const first = DESK.chkKey === undefined; DESK.chkKey = key; if (!c || first || !DESK.on) return;
+  const el = $('#desk'); el.classList.remove('flare'); void el.offsetWidth; el.classList.add('flare'); setTimeout(() => el.classList.remove('flare'), 950);
+}
 let SEAL_SEEN = []; try { SEAL_SEEN = JSON.parse(localStorage.getItem('check-and-card-sealseen')) || []; } catch (e) {}
 function noteSeals() { // 봉인 조각은 손에 넣은 적이 있어야 도감에 보임. 온라인에서는 내 손패만 셈
   if (!G || ui.screen === 'title') return;
@@ -5927,6 +6050,9 @@ $('#overlay').addEventListener('click', e => {
   else if (a === 'menu') showTitle();
   else if (a === 'close') { $('#overlay').hidden = true; }
   else if (a === 'closeNames') { render(); showSettings(); }
+  else if (a === 'sttab') showStats(act.dataset.v);
+  else if (a === 'stcopy') copyStats();
+  else if (a === 'stback') showSettings();
   else if (a === 'set') changeSetting(act.dataset.v);
   else if (a === 'bktab') showBook(+act.dataset.v);
   else if (a === 'bkcard') { ui.book.id = act.dataset.v; document.querySelectorAll('.bk').forEach(x => x.classList.toggle('on', x === act)); $('#bkInfo').innerHTML = bookInfo(ui.book.id); }
@@ -5970,8 +6096,8 @@ function fitBoard() {
   const wAvail = land ? Math.min(innerWidth * 0.6, innerWidth - 230) : innerWidth - 16 - 8 - 6;
   root.style.setProperty('--bs', Math.max(150, Math.floor(Math.min(hAvail, wAvail))) + 'px');
 }
-addEventListener('resize', fitBoard);
-addEventListener('orientationchange', () => setTimeout(fitBoard, 200));
+addEventListener('resize', () => { fitBoard(); deskSync(); });
+addEventListener('orientationchange', () => setTimeout(() => { fitBoard(); deskSync(); }, 200));
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
@@ -5979,7 +6105,7 @@ $('#btnMore').addEventListener('click', e => { e.stopPropagation(); const t = $(
 $('#tools').addEventListener('click', () => { $('#tools').classList.remove('open'); $('#btnMore').setAttribute('aria-expanded', 'false'); });
 document.addEventListener('click', e => { if (!e.target.closest('#tools') && !e.target.closest('#btnMore')) $('#tools').classList.remove('open'); });
 $('#btnLog').addEventListener('click', () => showModal('<h2>기록</h2><ol class="log">' + $('#log').innerHTML + '</ol>'));
-function showTitle() { ui.screen = 'title'; ui.modal = false; ui.card = null; ui.sel = null; $('#title').hidden = false; $('#overlay').hidden = true; renderTitle(); render(); }
+function showTitle() { ui.screen = 'title'; ui.modal = false; ui.card = null; ui.sel = null; $('#title').hidden = false; $('#overlay').hidden = true; deskSync(); renderTitle(); render(); }
 function enterGame() { ui.screen = 'game'; ui.modal = false; $('#title').hidden = true; ui.revealed = !!NET; ui.handoffAt = 0; render(); }
 function howTo() {
   return '<h2>게임 방법</h2><ol class="howto">' +
@@ -6254,7 +6380,7 @@ const savedRoom = () => { for (const get of [() => sessionStorage, () => localSt
 // 같은 계정이나 같은 브라우저로 두 기기(두 탭)에서 들어가도 백과 흑이 따로 잡힙니다.
 const newSeat = () => 's' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 const MQTT_SRC = 'https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js';
-const BUILD = '12.18-59'; // 올릴 때마다 바꿉니다: 온라인 창에 보여서 최신 파일인지 확인할 수 있어요
+const BUILD = '12.18-60'; // 올릴 때마다 바꿉니다: 온라인 창에 보여서 최신 파일인지 확인할 수 있어요
 const BROKERS = window.CC_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const topicOf = code => 'checkandcard/v1/room/' + code;
 
