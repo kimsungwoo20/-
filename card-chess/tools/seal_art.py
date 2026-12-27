@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""이름 없는 것 그림을 만들어 index.html의 SEAL_ART에 넣습니다.  pip install numpy pillow; python3 tools/seal_art.py [카드 미리보기.png]"""
+"""이름 없는 것의 조각 카드, 석상, 봉인의 문 그림을 만들어 index.html의 SEAL_ART에 넣습니다.  pip install numpy pillow; python3 tools/seal_art.py [카드 미리보기.png]"""
 import base64, io, json, os, re, sys
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -35,19 +35,17 @@ def paper(L, x, y):
     L.d.rectangle([x, y, x + 8, y + 13], fill=rgb(C['o'])); L.d.rectangle([x + 1, y + 1, x + 7, y + 12], fill=rgb(C['p'])); d = L.d; r = rgb(C['r'])
     d.line([(x + 4, y + 2), (x + 4, y + 11)], fill=r); d.line([(x + 2, y + 3), (x + 6, y + 3)], fill=r); d.rectangle([x + 2, y + 5, x + 6, y + 7], outline=r); d.line([(x + 2, y + 10), (x + 6, y + 10)], fill=r)
 def main():
-    (body, eyes), frames, it = seal_sdf.render_all(); art = dict(body)
-    sheet = Image.new('RGBA', (seal_sdf.FW * len(frames), seal_sdf.FH)); [sheet.paste(f, (q * seal_sdf.FW, 0)) for q, (f, _) in enumerate(frames)]; art['head'] = sheet; art['face'] = frames[10][0]
-    ey = Image.new('RGBA', body['body'].size)
-    for x, y in eyes: [ey.putpixel((x + p, y + q), rgb('#ffffff' if p == q == 0 else '#d8433a')) for p in range(2) for q in range(2)]
-    art['eyes'] = ey; art['grab0'], art['grab1'] = it['grab0'], it['grab1']
-    for k, cs, pp in (('iHorn', ((10, 21, 21, 37),), (17, 15)), ('iHeart', ((3, 31, 37, 27),), None), ('iClaw', ((9, 31, 31, 31),), (16, 25))):
+    import wendigo_art
+    it = {'iHeart': seal_sdf.one('iHeart')[1], 'iHorn': wendigo_art.icon('iHorn'), 'iClaw': wendigo_art.icon('iClaw')}
+    art = dict(zip(('stone', 'horn', 'claw', 'core'), wendigo_art.statue())); art['doorF'], art['doorL'] = wendigo_art.door()
+    for k, cs, pp in (('iHorn', ((4, 26, 24, 34),), (8, 22)), ('iHeart', ((3, 31, 37, 27),), None), ('iClaw', ((9, 31, 31, 31),), (16, 25))):
         L = Layer(40, 40, 0); L.im = it[k]; L.d = ImageDraw.Draw(L.im); L.outline(); [chain(L, *c) for c in cs]
         if pp: paper(L, *pp)
         art[k] = L.im
     if len(sys.argv) > 1:
         o = Image.new('RGBA', (640, 200), rgb('#2b2320')); [o.alpha_composite(art[k].resize((160, 160), 0), (q * 170, 5)) for q, k in enumerate(('iHorn', 'iHeart', 'iClaw'))]; o.save(sys.argv[1])
     P = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'index.html'); s = open(P, encoding='utf-8').read()
-    js = 'const SEAL_ART = { ' + ', '.join("%s: '%s'" % (k, uri(v)) for k, v in art.items()) + ' }, SEAL_EYES = ' + json.dumps([f[1] for f in frames]) + ';'
+    js = 'const SEAL_ART = { ' + ', '.join("%s: '%s'" % (k, uri(v)) for k, v in art.items()) + ' };'
     s, n = re.subn(r'^const SEAL_ART = \{.*;$', lambda m: js, s, flags=re.M); assert n == 1
     open(P, 'w', encoding='utf-8').write(s); print('SEAL_ART', len(js) // 1024, 'KB')
 def uri(im):
