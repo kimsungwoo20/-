@@ -121,6 +121,7 @@ async function scenario(name, hostP, joinP, opt = {}) {
   const a = await B.live(19001), b = await B.live(19002), d = await B.dead(19003);
   const sa = await B.slow(19011, 19001, 2500), sb = await B.slow(19012, 19002, 2500);
   if (process.env.ONLY) { await scenario('host A only, join A+B', [19001], [19001, 19002]); process.exit(0); }
+  if (!process.env.FIND) {
   await scenario('2 live + 1 dead', [19001, 19002, 19003], [19001, 19002, 19003]);
   await scenario('host fast A/slow B, join slow A/fast B', [19001, 19012], [19011, 19002]);
   await scenario('host A only, join A+B', [19001], [19001, 19002]);
@@ -130,6 +131,28 @@ async function scenario(name, hostP, joinP, opt = {}) {
   // B의 실시간 구독이 살아 있어야 합니다(예전에는 늦게 끝난 방 찾기가 B 구독을 지워 버렸음).
   const ja = await B.lag(19021, 19001, 0), jb = await B.lag(19022, 19002, 400);
   await scenario('join finds on A, A path dies, B must carry', [19001, 19002], [19021, 19022], { noReload: true, midName: 'cut A', mid: async (A, J) => { await sleep(2500); console.log('   J relays before cut', await J.evaluate(() => JSON.stringify(mqLive().map(m => [m.url.slice(-10), m.client.connected])))); ja.cut(); await sleep(300); } });
+  }
+  // 방 찾기: "방을 찾지 못했어요"가 잘못 뜨던 경우들
+  const find = async (name, hostP, joinP, opt = {}) => {
+    const br = await chromium.launch();
+    try {
+      const A = await page(br, hostP), J = await page(br, joinP);
+      await A.evaluate(() => { showOnline(); netCreate(); }); if (!(await wait(A, () => NET && NET.code, null, 15000))) throw new Error('create failed');
+      const code = await A.evaluate(() => NET.code); if (opt.after) await opt.after();
+      const t0 = Date.now(); await J.evaluate(([c, two]) => { window.TOASTS = []; const o = toast; window.toast = m => { window.TOASTS.push(m); return o(m); }; showOnline(); netJoin(c); if (two) setTimeout(() => netJoin(c), 5); }, [code, opt.two]);
+      if (!(await wait(J, () => NET && NET.code, null, 26000))) throw new Error('join failed: ' + await J.evaluate(() => ($('#netErr') || {}).textContent));
+      const ms = Date.now() - t0; if (!(await wait(A, () => NET.started, null, 6000))) throw new Error('host never saw the joiner');
+      if (opt.two) { await sleep(7500); if (await J.evaluate(() => TOASTS.some(t => /찾지 못/.test(t)))) throw new Error('false not-found after double tap'); }
+      const r = await play(A, J, 4, 'find'); if (r !== 'ok') throw new Error(r); console.log('PASS', name.padEnd(36), 'join ' + ms + 'ms');
+    } catch (e) { fails++; console.log('FAIL', name.padEnd(36), '→', e.message); } await br.close();
+  };
+  await B.forgetful(19031); await B.slow(19032, 19002, 6600);
+  await Promise.all([
+    find('relay forgets rooms', [19031], [19031]),
+    find('room only on joiner\'s slow relay', [19002], [19001, 19032]),
+    find('host relay recovers later', [19001, 19033], [19033], { after: async () => { await sleep(9000); await B.live(19033); } }),
+    find('double tap on join', [19001, 19002], [19001, 19002], { two: true }),
+  ]);
   console.log(fails ? fails + ' FAILED' : 'ALL PASS');
   process.exit(fails ? 1 : 0);
 })();

@@ -6372,16 +6372,16 @@ let NET = null, DB = null, USER = null, UID = null, CAN_WRITE = null;
 const viewer = () => (NET ? NET.me : G.turn);
 const myTurn = () => (NET ? NET.started && NET.me === G.turn : ui.revealed);
 const code4 = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[rand(32)]).join('');
-const cleanCode = raw => String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+const cleanCode = raw => String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/[1I]/g, 'L').slice(0, 4);
 // 브라우저는 localStorage를 몇 초 늦게 기록하기도 해서, 들어가자마자 새로고침해도 방을 잃지 않게 이 탭의 저장소에도 같이 둠
 function keepRoom(v) { for (const get of [() => localStorage, () => sessionStorage]) try { const t = get(); if (v) t.setItem('cc-online', JSON.stringify(v)); else t.removeItem('cc-online'); } catch (e) {} }
 const savedRoom = () => { for (const get of [() => sessionStorage, () => localStorage]) try { const v = JSON.parse(get().getItem('cc-online')); if (v) return v; } catch (e) {} return null; };
 // 자리(백·흑)는 사람 ID가 아니라 방에 들어갈 때마다 새로 만드는 좌석 표로 구분합니다.
 // 같은 계정이나 같은 브라우저로 두 기기(두 탭)에서 들어가도 백과 흑이 따로 잡힙니다.
 const newSeat = () => 's' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-const MQTT_SRC = 'https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js';
-const BUILD = '12.18-60'; // 올릴 때마다 바꿉니다: 온라인 창에 보여서 최신 파일인지 확인할 수 있어요
-const BROKERS = window.CC_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+const MQTT_SRC = ['https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js', 'https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js'];
+const BUILD = '12.18-61'; // 올릴 때마다 바꿉니다: 온라인 창에 보여서 최신 파일인지 확인할 수 있어요
+const BROKERS = window.CC_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt']; // 마지막은 학교처럼 특이한 포트를 막는 와이파이용(443)
 const topicOf = code => 'checkandcard/v1/room/' + code;
 
 /* --- 전송 방식 1: claude.ai 공유 저장소 --- */
@@ -6401,12 +6401,12 @@ const DbT = {
 const MQS = {}; // url → { client, url, handlers }
 const MQFAIL = {}; // 접속에 실패한 서버는 15초 동안 건너뜁니다(매번 8초씩 기다리지 않게)
 let MQ = null; // 아무 서버나 하나(옛 코드 호환용)
-function loadMqtt() {
+function loadMqtt(i = 0) {
   return new Promise((res, rej) => {
     if (window.mqtt) return res(window.mqtt);
-    const s = document.createElement('script'); s.src = MQTT_SRC; s.async = true;
+    const s = document.createElement('script'); s.src = MQTT_SRC[i]; s.async = true;
     s.onload = () => (window.mqtt ? res(window.mqtt) : rej(new Error('온라인 모듈을 불러오지 못했어요')));
-    s.onerror = () => rej(new Error('온라인 모듈을 불러오지 못했어요. 인터넷 연결을 확인해 주세요'));
+    s.onerror = () => i + 1 < MQTT_SRC.length ? loadMqtt(i + 1).then(res, rej) : rej(new Error('온라인 모듈을 불러오지 못했어요. 인터넷 연결을 확인해 주세요'));
     document.head.appendChild(s);
   });
 }
@@ -6429,7 +6429,7 @@ function mqOne(url) {
       h(d);
     });
     client.on('offline', () => { if (NET && NET.link !== false && !mqLive().some(m => m.client.connected)) { NET.link = false; toast('온라인 연결이 끊겼어요. 다시 연결하는 중…'); render(); } });
-    client.on('connect', () => { if (NET && NET.link === false) { NET.link = true; render(); netResync(); } });
+    client.on('connect', () => { if (NET && NET.link === false) { NET.link = true; render(); netResync(); } mqRepost(mq); });
     mqJoined(mq);
     return mq;
   }).catch(e => { delete MQS[url]; MQFAIL[url] = Date.now(); throw e; });
@@ -6467,11 +6467,12 @@ function mqJoined(mq) {
   for (const t in MQSUB) { mq.handlers[t] = MQSUB_CB[t]; mq.client.subscribe(t, { qos: MQSUB[t] }); }
   // 방에 있는 중이면 지금 판을 이 서버에도 올려 둡니다(이 서버로만 들어오는 상대도 방을 찾게).
   // 그 서버에 더 새 판이 있으면 덮어쓰지 않도록, 보관된 판을 먼저 받아 본 뒤에 올립니다.
-  setTimeout(() => {
-    if (NET && NET.t === MqT && NET.lastDoc && NET.lastDoc.v >= NET.ver && mq.client.connected)
-      mq.client.publish(topicOf(NET.code), JSON.stringify(NET.lastDoc), { qos: 1, retain: true });
-  }, 1500);
+  mqRepost(mq);
 }
+const mqGive = mq => { if (NET && NET.t === MqT && NET.lastDoc && NET.lastDoc.v >= NET.ver && mq.client.connected) mq.client.publish(topicOf(NET.code), JSON.stringify(NET.lastDoc), { qos: 1, retain: true }); };
+function mqRepost(mq) { setTimeout(() => mqGive(mq), 1500); }
+// 방에 있는 동안에는 못 붙은 서버에 계속 다시 붙어 봅니다(그 서버로만 들어오는 친구도 만날 수 있게).
+setInterval(() => { if (NET && NET.t === MqT && document.visibilityState !== 'hidden') mqKick().forEach(p => p.catch(() => {})); }, 8000);
 async function mqConnect() { return (await mqAll())[0]; }
 function mqRead(mq, code, ms) {
   const t = topicOf(code);
@@ -6494,9 +6495,32 @@ function mqReadAll(code, ms) {
     ps.forEach(p => p.then(mq => { ok++; if (!cap) cap = setTimeout(() => { if (!done) { done = true; res(null); } }, ms + 500); return mqRead(mq, code, ms); }).then(d => fin(d && d.seats ? d : null), () => fin(null)));
   });
 }
+// 참가할 때의 방 찾기: 한 번 보고 포기하지 않고 최대 18초 동안, 늦게 붙는 서버까지 모두 뒤집니다.
+// 서버가 방 기록을 잃어버렸어도 되게, 방에 있는 기기에 "이 방 있어?"(ask)라고 직접 물어봅니다.
+const FIND_MS = 18000;
+function mqFind(code) {
+  const t = topicOf(code), used = new Set(), t0 = Date.now();
+  return new Promise((res, rej) => {
+    let over = false, iv = 0, sec = 0;
+    const end = (d, err) => {
+      if (over) return; over = true; clearInterval(iv);
+      for (const mq of used) { const live = MQSUB_CB[t]; if (live) mq.handlers[t] = live; else { delete mq.handlers[t]; try { mq.client.unsubscribe(t); } catch (e) {} } }
+      err ? rej(err) : res(d);
+    };
+    const got = d => { const live = MQSUB_CB[t]; if (live) live(d); if (d && d.seats && d.stateJson) end(d); };
+    const ask = mq => mq.client.connected && mq.client.publish(t + '/x', JSON.stringify({ k: 'ask', id: Math.random().toString(36).slice(2, 9) }), { qos: 0 });
+    const kick = () => { const ps = mqKick(); ps.forEach(p => p.then(mq => { if (over || used.has(mq)) return; used.add(mq); mq.handlers[t] = got; mq.client.subscribe(t, { qos: 1 }, () => { if (!over) ask(mq); }); }, () => {})); return ps; };
+    Promise.allSettled(kick()).then(() => { if (!used.size) end(null, new Error('온라인 중계 서버에 연결하지 못했어요. 와이파이가 막고 있을 수 있어요. 데이터나 다른 와이파이로 바꿔 보세요')); });
+    iv = setInterval(() => {
+      if (Date.now() - t0 > FIND_MS) return end(null);
+      if (++sec % 2 === 0) { kick(); used.forEach(ask); }
+      netError('방을 찾는 중… ' + sec + '초 (서버 ' + [...used].filter(m => m.client.connected).length + '/' + brokerList().length + '곳 연결)');
+    }, 1000);
+  });
+}
 const MqT = {
   name: 'mqtt',
-  find(code) { return mqReadAll(code, 6000); },
+  find(code) { return mqFind(code); },
   read(code) { return mqReadAll(code, 2500); },
   probe(code) { return mqReadAll(code, 1200); }, // 새 방 코드가 비어 있는지만 빠르게 확인
   async write(code, doc) {
@@ -6586,11 +6610,12 @@ async function netCreate() {
 async function netJoin(raw, seatTicket) {
   const code = cleanCode(raw);
   if (code.length !== 4) return netError('코드 4자리를 넣어 주세요');
+  if (ui.joining) return; ui.joining = true;
   netError('방에 들어가는 중…');
   try {
     const t = transport();
     let d = await (t.find ? t.find(code) : t.read(code));
-    if (!d || !d.seats || !d.stateJson) throw new Error('그 코드의 방을 찾지 못했어요. 코드를 다시 확인해 주세요. 코드가 맞다면 방을 만든 기기와 인터넷 연결(와이파이·데이터)을 맞추거나, 방을 새로 만들어 보세요');
+    if (!d || !d.seats || !d.stateJson) throw new Error('그 코드의 방을 찾지 못했어요. ' + (DB ? '친구도 이 claude.ai 페이지에서 방을 만들었는지 확인해 주세요' : '① 코드가 맞는지 ② 둘 다 같은 주소의 페이지인지 ③ 방을 만든 친구가 게임 화면을 켜 두고 있는지 확인해 주세요 (서버 ' + mqLive().filter(m => m.client.connected).length + '/' + brokerList().length + '곳 연결)'));
     let me = null, seat = seatTicket || null;
     if (seat && d.seats.w === seat) me = W;
     else if (seat && d.seats.b === seat) me = BL;
@@ -6599,7 +6624,7 @@ async function netJoin(raw, seatTicket) {
     netLeave();
     G = JSON.parse(d.stateJson); LOG = d.log || [];
     attach(code, me, t, d, seat);
-  } catch (e) { netError(netMsg(e)); }
+  } catch (e) { netError(netMsg(e)); } finally { ui.joining = false; }
 }
 function attach(code, me, t, doc, seat) {
   NET = { code, me, t, seat, ver: doc.v, seats: doc.seats, started: !!(doc.seats.w && doc.seats.b), chain: Promise.resolve(), logMark: LOG.length, created: doc.created, lastMsg: Date.now(), link: true };
@@ -6633,7 +6658,7 @@ function onNet(d) {
     if (d.seats.w === seats.w && d.seats.b === seats.b) NET.acked = d.v; else NET.sentV = null;
   }
   if (d.v > NET.ver) {
-    NET.ver = d.v; NET.acked = d.v;
+    NET.ver = d.v; NET.acked = d.v; NET.lastDoc = Object.assign({}, d, { seats }); NET.sentV = d.v; // 받은 판도 갖고 있다가, 방을 찾는 기기에 대신 알려 줍니다
     const wasOver = !!(G && G.over);
     G = JSON.parse(d.stateJson); LOG = d.log || []; NET.logMark = LOG.length;
     if (wasOver && !G.over) { NET.rm = {}; ui.slotKey = null; toast('🔁 재대결 시작! 이번엔 내가 ' + COLOR_NAME[NET.me] + '이에요'); SFX.play('hatch'); }
@@ -6688,7 +6713,9 @@ function sendX(k, extra) {
   try { Promise.resolve(NET.t.sendX(NET.code, m)).catch(() => {}); } catch (e) {}
 }
 function onX(m) {
-  if (!NET || !m || m.seat === NET.seat || NET.seenX[m.id]) return;
+  if (!NET || !m || NET.seenX[m.id]) return;
+  if (m.k === 'ask') { NET.seenX[m.id] = 1; if (NET.t === MqT && Date.now() - (NET.gaveAt || 0) > 700) { NET.gaveAt = Date.now(); mqLive().forEach(mqGive); } return; } // 누가 이 방을 찾는 중: 지금 판을 다시 올려 줌
+  if (m.seat === NET.seat) return;
   NET.seenX[m.id] = 1;
   const from = m.seat === NET.seats.w ? W : m.seat === NET.seats.b ? BL : null; if (!from) return;
   if (m.k === 'emo' && EMOTES[m.e]) showEmote(from, m.e);

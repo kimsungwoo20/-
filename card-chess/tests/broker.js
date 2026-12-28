@@ -21,3 +21,5 @@ module.exports.lag = (port, target, delay) => {
   });
   return new Promise(r => s.listen(port, () => r({ cut: () => { dead = true; socks.splice(0).forEach(x => x.destroy()); }, close: () => { dead = true; socks.forEach(x => x.destroy()); s.close(); } })));
 };
+// 판을 보관(retain)해 주지 않는 중계 서버: 방을 만든 기기가 직접 대답해야 찾을 수 있음
+module.exports.forgetful = port => { const a = aedes({ authorizePublish: (c, p, cb) => { p.retain = false; cb(null); } }); const s = http.createServer(); ws.createServer({ server: s }, a.handle); return new Promise(r => s.listen(port, () => r({}))); };
