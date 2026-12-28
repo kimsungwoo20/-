@@ -155,6 +155,22 @@ const { chromium } = require('playwright');
     startTurn(); evaluate(); doMove(LEGAL.find(m => sqEq(m.from, [0, 1]))); startTurn();
     out.piperPulled = [2, 3].reduce((n, r) => n + [0, 1, 2, 3, 4, 5, 6, 7].filter(c => { const q = pieceAt(G, [r, c]); return q && q.type === 'P' && q.color === 'b'; }).length, 0);
     out.newOk = out.lockstepPawns >= 6 && !CARD_ORDER.includes('bribe') && out.boltPawnOnly && out.chainHit === 1 && shocked.length === 2 && out.shockHeld && out.shockEnds && out.piperPulled >= 6;
+    // 폭군은 상대 카드에 맞고, 보통 킹은 안 맞음 (12.18-62)
+    const tset = (ty, hp, card) => { newGame(); enterGame(); ui.revealed = true; G.slot = null; G.turns.w = G.turns.b = 5; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) G.board[i][j] = null;
+      G.board[7][4] = mk(G, 'w', 'K', { moved: true }); G.board[6][3] = mk(G, 'w', 'P', { moved: true }); G.board[3][3] = mk(G, 'b', 'K', ty ? { moved: true, tyrant: true, hp } : { moved: true }); G.hands.w = [card]; evaluate(); return G.board[3][3]; };
+    const ok1 = (c, s) => !!CARDS[c].steps[0].ok(G, [], s, 'w'); out.tyr = {};
+    for (const [c, s] of [['icetag', [3, 3]], ['dizzy', [3, 3]], ['deflect', [3, 3]], ['missile', [6, 3]]]) { tset(false, 0, c); const n = ok1(c, s); tset(true, 2, c); out.tyr[c] = !n && ok1(c, s); }
+    for (const [c, p] of [['snipe', [[3, 3]]], ['missile', [[6, 3]]], ['thunder', [[3, 3]]]]) { let k = tset(true, 2, c); useCard(0, p); const hurt = k.hp === 1 && !G.over; k = tset(true, 1, c); useCard(0, p); out.tyr[c + 'Hit'] = hurt && !!G.over && G.over.winner === 'w'; }
+    { const k = tset(true, 2, 'dud'); G.meteors.push({ r: 3, c: 3, fall: G.ply }); doMove(LEGAL.find(m => sqEq(m.from, [7, 4]))); out.tyr.meteor = k.hp === 1 && !G.over; }
+    { const k = tset(true, 2, 'fire'); useCard(0, [[4, 3]]); evaluate(); doMove(LEGAL.find(m => sqEq(m.from, [7, 4]))); startTurn(); evaluate(); doMove(LEGAL.find(m => sqEq(m.to, [4, 3]))); out.tyr.fire = k.hp === 1 && !G.over; }
+    { const k = tset(true, 2, 'icetag'); useCard(0, [[3, 3]]); evaluate(); doMove(LEGAL.find(m => sqEq(m.from, [7, 4]))); startTurn(); evaluate(); out.tyr.noDraw = !G.over && LEGAL.length > 0; }
+    // 계승자: 상대 눈에는 안 보이고, 체크메이트 때 새 킹이 됨 / 골렘: 체력 3, 8방향
+    newGame(); enterGame(); ui.revealed = true; G.slot = null; G.turns.w = G.turns.b = 5; G.hands.w = ['heir']; evaluate(); useCard(0, [[7, 0]]); const he = G.board[7][0];
+    const seen = pieceHTML(he).includes('👑'); const cast = G.fx.find(f => f.t === 'cast'); const noLeak = !LOG.some(l => /a1/.test(l.text)) && (!cast || !cast.picks.length); doMove(LEGAL.find(m => sqEq(m.from, [6, 4]))); startTurn(); ui.revealed = true; const hidden = G.turn === 'b' && !pieceHTML(he).includes('👑');
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) G.board[i][j] = null; G.turn = 'w'; G.board[7][7] = mk(G, 'w', 'K', { moved: true }); G.board[3][0] = he; he.frozen = G.ply + 5; G.board[0][0] = mk(G, 'b', 'K', { moved: true }); G.board[7][1] = mk(G, 'b', 'R', { moved: true }); G.board[6][2] = mk(G, 'b', 'R', { moved: true }); evaluate();
+    out.heir = [seen, noLeak, hidden, he.type === 'K' && !G.over];
+    newGame(); enterGame(); G.slot = null; G.turns.w = 5; G.hands.w = ['golem']; useCard(0, [[6, 2], [6, 3], [6, 4]]); const gs = allSquares(s => { const q = pieceAt(G, s); return q && q.type === 'golem'; })[0]; evaluate(); out.golem = [pieceAt(G, gs).hp, LEGAL.filter(m => sqEq(m.from, gs)).length];
+    out.new62 = Object.values(out.tyr).every(Boolean) && out.heir.every(Boolean) && out.golem[0] === 3 && out.golem[1] === 4 && !CARDS.kingswap && !CARD_ORDER.includes('kingswap');
     return out;
   });
   // 앞 단계에서 시작된 컷신이 뒤에서 돌면 시간을 재는 점검이 밀리므로, 끝난 뒤에 진행
@@ -168,6 +184,6 @@ const { chromium } = require('playwright');
   const end = await p.evaluate(() => ({ t: G.turn, shown: !!document.querySelector('#blitz') }));
   r.blitz = { hid, mid, end }; r.blitzOk = hid && mid.t === 'b' && mid.shown && end.t === 'w' && !end.shown;
   console.log(JSON.stringify(r, null, 1)); console.log(errs.slice(0, 3));
-  const ok = r.chkOk && r.new30 && r.iceOk && r.drakeOk && r.sealOk && r.guardOk && r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxOk && r.noteOk && r.giantOk && r.armFirst === 10 && r.armLeft === 3 && !errs.length;
+  const ok = r.new62 && r.chkOk && r.new30 && r.iceOk && r.drakeOk && r.sealOk && r.guardOk && r.blitzOk && r.newOk && r.noAfterimage && r.trojanOk && r.hcannonOk && r.finaleHidden && r.finaleShows && r.rouletteAlwaysKills && r.titanOk && r.rewindOk && r.slotBtn && r.slotOpensOnPiece && r.snipeOwnHit && r.snipeKingSafe && r.snipeAim && r.teamTint && r.foxOk && r.noteOk && r.giantOk && r.armFirst === 10 && r.armLeft === 3 && !errs.length;
   console.log(ok ? '카드 조정 확인 통과' : '카드 조정 확인 실패'); await b.close(); process.exit(ok ? 0 : 1);
 })();
